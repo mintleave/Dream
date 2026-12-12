@@ -10,14 +10,18 @@
 
 ---
 
+仓库地址：<https://github.com/mintleave/Dream>
+
 ## 当前状态
 
-**M0 · 环境就位**（进行中）
+**M0 · 环境就位**（✅ 已完成 2026-12-13）
 
-- [x] 环境自检脚本
+- [x] 环境自检脚本（34 项检查，0 项缺失）
 - [x] 仓库骨架（`.gitignore` / `.gitattributes` / `LICENSE` / 文档）
-- [ ] 安装 VRoid Studio
-- [ ] GitHub 仓库建立
+- [x] 安装 VRoid Studio
+- [x] GitHub 仓库建立并推送首个提交
+
+**M1 · 空跑**（进行中）：新建 UE 5.4 工程 → 能跑能跳 → 定下渲染基线
 
 路线图见 [docs/00-项目启动方案.md](docs/00-项目启动方案.md)。
 
@@ -37,6 +41,12 @@
 ---
 
 ## 快速开始
+
+### 0. 克隆仓库
+
+```powershell
+git clone https://github.com/mintleave/Dream.git D:\Project\Dream
+```
 
 ### 1. 检查环境
 
