@@ -85,23 +85,24 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Install-VRM4U.ps1
 
 ### 4. 打开工程
 
-推荐用这个入口（写死 UE 5.4，不受系统文件关联影响）：
+**必须用 5.4 打开。** 本机 `.uproject` 的双击关联固定成了 UE 5.7，直接双击会报「could not be compiled」——那不是工程坏了，是 5.7 编不动 5.4 的工程。
 
-```
-双击 scripts\Open-Project.cmd
-```
+两个正确入口：
 
-也可以直接双击 `DreamBeach\DreamBeach.uproject`。
+| 方式 | 说明 |
+| --- | --- |
+| 双击 `scripts\Open-Project.cmd` | ✅ 推荐，写死 5.4 路径 |
+| Epic 启动器 → 库 → 5.4.4 → 启动 → 打开项目 | ✅ 官方路径 |
 
 > 首次打开会自动编译插件与着色器，可能要等 10~30 分钟，属于正常现象。
 
-**编译失败怎么办？** 两种常见原因：编辑器没关干净（Live Coding 锁文件），或者双击启动了错误的引擎版本（这台机器同时装了 5.4 和 5.7）。
+**编译失败怎么办？**
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Rebuild-Project.ps1
 ```
 
-脚本会检测编辑器进程、调用引擎构建工具、只把真正的错误行摘出来。
+脚本会检测编辑器进程（Live Coding 会锁文件）、调用引擎构建工具、只把真正的错误行摘出来。
 
 更多问题见 [docs/06-安装与排错.md](docs/06-安装与排错.md)。
 
