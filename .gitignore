@@ -6,10 +6,10 @@
 
 # ---------- 引擎编译产物（体积最大的那批） ----------
 Binaries/
-Build/
 DerivedDataCache/
 Intermediate/
 Saved/
+# 注意：不忽略 Build/ —— UE 工程的 Build/ 目录存放图标与打包脚本，是要提交的
 
 # ---------- 平台/IDE 生成物 ----------
 .vs/
