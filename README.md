@@ -14,14 +14,25 @@
 
 ## 当前状态
 
-**M0 · 环境就位**（✅ 已完成 2026-12-13）
+**M0 · 环境就位**（✅ 2026-12-13）
 
 - [x] 环境自检脚本（34 项检查，0 项缺失）
 - [x] 仓库骨架（`.gitignore` / `.gitattributes` / `LICENSE` / 文档）
 - [x] 安装 VRoid Studio
 - [x] GitHub 仓库建立并推送首个提交
 
-**M1 · 空跑**（进行中）：新建 UE 5.4 工程 → 能跑能跳 → 定下渲染基线
+**M1 · 空跑**（✅ 2026-12-13）
+
+- [x] UE 5.4 C++ 工程 `DreamBeach` 创建，第三人称模板跑通（1080p / 60 FPS / 16.67ms）
+- [x] 卡通渲染基线写入 `DefaultEngine.ini`（关 Lumen / 虚拟阴影 / 距离场，TSR，纹理池 3000MB）
+- [x] VRM4U 与 MotionWarping 接入，附一键安装脚本
+- [x] 工程首次提交入库
+
+**M2 · 角色进场景**（进行中）
+
+- [ ] VRoid Studio 捏出角色并导出 `.vrm`
+- [ ] 导入 UE，材质 / 描边 / 表情正确
+- [ ] 替换 Mannequin 作为可操控角色
 
 路线图见 [docs/00-项目启动方案.md](docs/00-项目启动方案.md)。
 
@@ -79,6 +90,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Install-VRM4U.ps1
 ```
 
 > 首次打开会自动编译插件与着色器，可能要等 10~30 分钟，属于正常现象。
+
+**编译失败怎么办？** 八成是编辑器没关干净（Live Coding 会锁编译文件）。一条命令解决：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Rebuild-Project.ps1
+```
+
+脚本会检测编辑器是否在运行、调用引擎构建工具、并只把真正的错误行摘出来给你看。
 
 ---
 
