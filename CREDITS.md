@@ -10,7 +10,8 @@
 
 | 资产 | 作者 | 来源 | 许可证 | 修改说明 |
 | --- | --- | --- | --- | --- |
-| （暂无） | — | — | — | — |
+| VRM4U（插件，不随仓库分发） | ruyo | https://github.com/ruyo/VRM4U | MIT | 未修改，由 `scripts/Install-VRM4U.ps1` 自动安装 |
+| Epic 第三人称模板（Mannequin 等） | Epic Games | UE 5.4 内置模板 | Unreal Engine EULA | 用作开发期占位角色，发布前替换为 VRoid 角色 |
 
 ---
 

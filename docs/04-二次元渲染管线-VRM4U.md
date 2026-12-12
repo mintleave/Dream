@@ -23,14 +23,25 @@ GitHub：https://github.com/ruyo/VRM4U
 
 ### A1. 装 VRM4U
 
-1. 打开 https://github.com/ruyo/VRM4U/releases
-2. 找 **对应 5.4** 的预编译版本（文件名里带 `5.4`）。如果没有 5.4 的包，就选最接近的 5.x 并看发行说明，或下载源码自己编译（到那一步找我）。
-3. 解压后，把 `VRM4U` 文件夹放到：
-   ```
-   D:\Project\Dream\DreamBeach\Plugins\VRM4U
-   ```
-   （放在**工程**的 Plugins 目录，而不是引擎的，这样换电脑/开源都能带走）
-4. 打开工程 → 编辑 → 插件 → 搜索 `VRM4U` → 勾选 → 重启编辑器。
+**已经帮你装好了**（2026-12-13，版本 `v1.2026.12.11`，对应 UE 5.4）。
+
+装在哪：`DreamBeach\Plugins\VRM4U\`（175MB，**不进 Git 仓库**）
+
+换电脑或别人克隆了仓库怎么装？一条命令：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Install-VRM4U.ps1
+```
+
+脚本会自动：读 `.uproject` 的引擎版本 → 探测 Clash 代理 → 从 GitHub 拉最新对应版本的包 → 解压到位。
+
+> 手动装也行：从 https://github.com/ruyo/VRM4U/releases 下 `VRM4U_5_4_*.zip`，
+> 解压后把 `Plugins\VRM4U` 放到 `DreamBeach\` 下。
+> **注意**：不要放进引擎安装目录（`D:\Epic Games\UE_5.4\Engine\Plugins`），
+> 放工程目录才能随仓库/换机一起带走。
+
+启用：工程里已写入 `DreamBeach.uproject`（`"Name": "VRM4U", "Enabled": true`），
+首次打开编辑器会提示「VRM4U 模块缺失，是否重新编译」→ 选**是** → 等 1~3 分钟。
 
 ### A2. VRoid Studio 导出（关键设置）
 

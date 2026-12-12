@@ -61,9 +61,18 @@ D:\Project\Dream\scripts\Run-EnvCheck.cmd
 | Unreal Engine 5.4 | 引擎 | Epic Games Launcher |
 | Visual Studio 2022（含"使用 C++ 的游戏开发"） | 编译 | https://visualstudio.microsoft.com/ |
 | VRoid Studio | 制作角色 | https://vroid.com/en/studio |
-| VRM4U 插件 | 导入 VRM | https://github.com/ruyo/VRM4U/releases |
 
-### 3. 打开工程
+### 3. 安装 VRM4U 插件
+
+插件解压后约 175MB，**不放进 Git 仓库**，一条命令自动下载安装：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Install-VRM4U.ps1
+```
+
+> 脚本会自动识别工程的引擎版本（5.4）、探测本地 Clash 代理、下载对应版本的官方发布包。
+
+### 4. 打开工程
 
 ```
 双击 DreamBeach\DreamBeach.uproject

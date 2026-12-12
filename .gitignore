@@ -70,6 +70,11 @@ $RECYCLE.BIN/
 art-reference/
 deepseek-*.jpg
 
+# ---------- 第三方插件与下载缓存（体积大，靠脚本获取，不进仓库） ----------
+# VRM4U 解压后 175MB，克隆者运行 scripts/Install-VRM4U.ps1 自动安装
+DreamBeach/Plugins/VRM4U/
+_downloads/
+
 # ---------- 本地个人配置（不同机器路径不同，别提交） ----------
 *.sln.DotSettings.user
 LocalConfig.ini
