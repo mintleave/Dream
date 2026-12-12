@@ -85,19 +85,25 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Install-VRM4U.ps1
 
 ### 4. 打开工程
 
+推荐用这个入口（写死 UE 5.4，不受系统文件关联影响）：
+
 ```
-双击 DreamBeach\DreamBeach.uproject
+双击 scripts\Open-Project.cmd
 ```
+
+也可以直接双击 `DreamBeach\DreamBeach.uproject`。
 
 > 首次打开会自动编译插件与着色器，可能要等 10~30 分钟，属于正常现象。
 
-**编译失败怎么办？** 八成是编辑器没关干净（Live Coding 会锁编译文件）。一条命令解决：
+**编译失败怎么办？** 两种常见原因：编辑器没关干净（Live Coding 锁文件），或者双击启动了错误的引擎版本（这台机器同时装了 5.4 和 5.7）。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Rebuild-Project.ps1
 ```
 
-脚本会检测编辑器是否在运行、调用引擎构建工具、并只把真正的错误行摘出来给你看。
+脚本会检测编辑器进程、调用引擎构建工具、只把真正的错误行摘出来。
+
+更多问题见 [docs/06-安装与排错.md](docs/06-安装与排错.md)。
 
 ---
 
@@ -112,10 +118,15 @@ Dream/
 │  ├─ 03-资产合规清单.md
 │  ├─ 04-二次元渲染管线-VRM4U.md
 │  ├─ 05-交互设计-躺椅.md
+│  ├─ 06-安装与排错.md
 │  └─ reports/                   环境自检报告存档
 ├─ scripts/                      自动化脚本
-│  ├─ Check-UE5Environment.ps1
-│  └─ Run-EnvCheck.cmd
+│  ├─ Check-UE5Environment.ps1   环境自检
+│  ├─ Install-VRM4U.ps1          一键装 VRM4U 插件
+│  ├─ Rebuild-Project.ps1        命令行重新编译
+│  ├─ Open-Project.cmd           用 UE 5.4 打开工程（推荐入口）
+│  └─ Run-EnvCheck.cmd           环境自检的双击入口
+├─ SourceArt/                    美术源文件（角色 .vrm 等）
 ├─ art-reference/                美术参考（本地用，不进仓库）
 └─ DreamBeach/                   UE 工程（M1 创建）
 ```
