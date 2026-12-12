@@ -1,0 +1,84 @@
+# ============================================================
+#  Dream 项目 · Unreal Engine 5 .gitignore
+#  规则：只提交「源码 + 配置 + 内容资产」，不提交可再生的缓存与编译产物。
+#  官方参考：https://github.com/github/gitignore/blob/main/UnrealEngine.gitignore
+# ============================================================
+
+# ---------- 引擎编译产物（体积最大的那批） ----------
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+
+# ---------- 平台/IDE 生成物 ----------
+.vs/
+.vscode/
+.idea/
+*.sln
+*.suo
+*.user
+*.userprefs
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+*.VC.VC.opendb
+*.code-workspace
+.vsconfig
+
+# ---------- 打包产物 ----------
+Packaged/
+StagedBuilds/
+*.pak
+*.sig
+*.ucas
+*.utoc
+
+# ---------- 引擎自动生成的内容 ----------
+Content/Developers/
+Content/Collections/
+Content/__ExternalActors__/
+Content/__ExternalObjects__/
+
+# ---------- 崩溃与日志 ----------
+*.log
+*.dmp
+*.pdb
+crash-*.txt
+Logs/
+
+# ---------- 插件二进制缓存 ----------
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+
+# ---------- 系统垃圾文件 ----------
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# ---------- 临时/备份 ----------
+*.tmp
+*.bak
+*.swp
+*~
+*.autosave
+
+# ---------- 美术参考图（第三方视频截图，仅作本地风格参考，绝不提交） ----------
+art-reference/
+deepseek-*.jpg
+
+# ---------- 本地个人配置（不同机器路径不同，别提交） ----------
+*.sln.DotSettings.user
+LocalConfig.ini
+
+# ============================================================
+#  注意：以下内容必须提交，不要加进忽略列表
+#    Content/**/*.uasset  *.umap   ← 场景与资产本体
+#    Config/*.ini                  ← 项目设置（渲染、输入、打包）
+#    Source/**/*.cpp *.h *.cs      ← C++ 与 C# 源码
+#    *.uproject                    ← 工程描述文件
+#    Plugins/**（源码，不含 Binaries/Intermediate）
+# ============================================================

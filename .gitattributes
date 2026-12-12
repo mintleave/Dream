@@ -1,0 +1,87 @@
+# ============================================================
+#  Dream 项目 · .gitattributes
+#  作用：统一换行符、告诉 Git 哪些是二进制文件（避免合并冲突与仓库膨胀）
+# ============================================================
+
+# 默认：文本文件自动识别换行，仓库内统一用 LF
+* text=auto eol=lf
+
+# ---------- 明确按文本处理（方便 diff 与多人协作） ----------
+*.md        text eol=lf
+*.txt       text eol=lf
+*.ini       text eol=lf
+*.cfg       text eol=lf
+*.json      text eol=lf
+*.uproject  text eol=lf
+*.uplugin   text eol=lf
+*.cpp       text eol=lf
+*.h         text eol=lf
+*.hpp       text eol=lf
+*.cs        text eol=lf
+*.py        text eol=lf
+*.ps1       text eol=crlf
+*.cmd       text eol=crlf
+*.bat       text eol=crlf
+*.sh        text eol=lf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+
+# ---------- 明确按二进制处理（Git 不做换行转换、不做文本合并） ----------
+*.uasset    binary
+*.umap      binary
+*.ubulk     binary
+*.uexp      binary
+*.upk       binary
+*.udk       binary
+*.pak       binary
+*.ucas      binary
+*.utoc      binary
+*.vrm       binary
+*.vrma      binary
+*.fbx       binary
+*.obj       binary
+*.glb       binary
+*.gltf      binary
+*.blend     binary
+*.psd       binary
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.tga       binary
+*.tif       binary
+*.tiff      binary
+*.bmp       binary
+*.exr       binary
+*.hdr       binary
+*.wav       binary
+*.mp3       binary
+*.ogg      binary
+*.mp4       binary
+*.mov       binary
+*.ttf       binary
+*.otf       binary
+*.zip       binary
+*.7z        binary
+*.dll       binary
+*.exe       binary
+*.lib       binary
+*.pdb       binary
+
+# ============================================================
+#  Git LFS（大文件托管）—— 默认关闭
+#  什么时候开：仓库里单个二进制文件 > 20MB，或总量 > 100MB 时。
+#  开启方法：把下面几行的 # 去掉，然后执行
+#      git lfs install
+#      git add .gitattributes
+#      git lfs migrate import --include="*.uasset,*.umap,*.vrm,*.psd,*.png"
+#  注意：必须在「第一次提交大量二进制之前」就决定，事后再改会重写历史。
+#  免费额度：GitHub LFS 1GB 存储 / 1GB 月流量；Gitee 的 LFS 需付费开通。
+# ============================================================
+# *.uasset  filter=lfs diff=lfs merge=lfs -text
+# *.umap    filter=lfs diff=lfs merge=lfs -text
+# *.ubulk   filter=lfs diff=lfs merge=lfs -text
+# *.uexp    filter=lfs diff=lfs merge=lfs -text
+# *.vrm     filter=lfs diff=lfs merge=lfs -text
+# *.psd     filter=lfs diff=lfs merge=lfs -text
+# *.fbx     filter=lfs diff=lfs merge=lfs -text
+# *.blend   filter=lfs diff=lfs merge=lfs -text
