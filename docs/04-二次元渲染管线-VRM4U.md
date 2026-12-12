@@ -61,8 +61,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Install-VRM4U.ps1
 
 ### A3. 导入 UE
 
-1. 把 `.vrm` 直接拖进内容浏览器（Content Browser）。
-2. 弹出导入选项，**重点勾这几个**：
+> **试过并放弃了自动化**：用 `UnrealEditor-Cmd.exe -run=pythonscript` 无界面导入会崩溃。
+> 崩溃点固定在同一处：`UVRM4UImporterFactory::FactoryCreateBinary()` → `UnrealEditor-TextureEditor.dll`。
+> VRM4U 生成纹理时要调用编辑器模块，而 commandlet 模式里没有这些模块。
+> **所以导入这一步必须在图形界面里手动拖**，一次 3 秒，别去自动化它。
+
+操作：
+
+1. 打开工程（`scripts\Open-Project.cmd`）
+2. 内容浏览器（Content Browser）里展开 `Content/Characters/Dream`
+3. 从资源管理器把 `D:\Project\Dream\SourceArt\Character\dream_v1.vrm` **拖进**这个文件夹
+4. 弹出导入选项，**重点勾这几个**：
 
 | 选项 | 值 | 说明 |
 | --- | --- | --- |
