@@ -49,7 +49,9 @@ ADreamBeachCharacter::ADreamBeachCharacter()
 	// Create a camera boom (pulls in towards the player if there is a collision)
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(RootComponent);
-	CameraBoom->TargetArmLength = 400.0f; // The camera follows at this distance behind the character	
+	// 跟拍机位：比模板更近一点、略低于肩，适合「跟拍漫步」的构图
+	CameraBoom->TargetArmLength = 320.0f;
+	CameraBoom->SocketOffset = FVector(0.0f, 40.0f, 40.0f); // 稍微右偏，让角色不挡画面中心	
 	CameraBoom->bUsePawnControlRotation = true; // Rotate the arm based on the controller
 
 	// Create a follow camera
