@@ -15,6 +15,8 @@
 #include "UObject/ConstructorHelpers.h"
 #include "UObject/UnrealType.h"
 #include "Engine/SkeletalMesh.h"
+#include "Animation/SkeletalMeshActor.h"
+#include "Engine/World.h"
 
 DEFINE_LOG_CATEGORY(LogTemplateCharacter);
 
@@ -139,32 +141,69 @@ void ADreamBeachCharacter::SetupMannequinRetarget()
 
 	UE_LOG(LogTemplateCharacter, Log, TEXT("[Dream] 动画实例: %s"), *AnimInst->GetClass()->GetName());
 
-	// 2) 把隐藏的 Mannequin 网格喂给重定向节点（变量名 srcMannequinMesh）
-	bool bFed = false;
-	if (FObjectPropertyBase* Prop = FindFProperty<FObjectPropertyBase>(AnimInst->GetClass(), TEXT("srcMannequinMesh")))
+	// 2) 把隐藏的 Mannequin 网格喂给重定向节点
+	//    变量真名是 mannequin（旧版本叫 srcMannequinMesh），两个都试
+	UClass* AnimClass = AnimInst->GetClass();
+	FObjectPropertyBase* MannequinProp = FindFProperty<FObjectPropertyBase>(AnimClass, TEXT("mannequin"));
+	if (!MannequinProp)
 	{
-		Prop->SetObjectPropertyValue_InContainer(AnimInst, RetargetSourceMesh);
-		bFed = true;
-		UE_LOG(LogTemplateCharacter, Log, TEXT("[Dream] 已设置 srcMannequinMesh -> %s"), *RetargetSourceMesh->GetName());
+		MannequinProp = FindFProperty<FObjectPropertyBase>(AnimClass, TEXT("srcMannequinMesh"));
+	}
+	if (!MannequinProp)
+	{
+		UE_LOG(LogTemplateCharacter, Error, TEXT("[Dream] 找不到 mannequin 属性"));
+		return;
+	}
+
+	UClass* WantClass = MannequinProp->PropertyClass;
+	UE_LOG(LogTemplateCharacter, Log, TEXT("[Dream] 属性 %s 期望类型: %s"),
+		*MannequinProp->GetName(), *GetNameSafe(WantClass));
+
+	UObject* SourceValue = nullptr;
+
+	if (WantClass && RetargetSourceMesh->IsA(WantClass))
+	{
+		// 期望组件（最常见）
+		SourceValue = RetargetSourceMesh;
+		UE_LOG(LogTemplateCharacter, Log, TEXT("[Dream] 直接传入组件 %s"), *RetargetSourceMesh->GetName());
+	}
+	else if (WantClass && WantClass->IsChildOf(AActor::StaticClass()))
+	{
+		// 期望一个 Actor：临时生成一个隐形的骨架网格 Actor 来驱动
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.Owner = this;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+		if (ASkeletalMeshActor* MannequinActor = GetWorld()->SpawnActor<ASkeletalMeshActor>(
+			ASkeletalMeshActor::StaticClass(), GetActorTransform(), SpawnParams))
+		{
+			USkeletalMeshComponent* MannequinComp = MannequinActor->GetSkeletalMeshComponent();
+			MannequinComp->SetSkeletalMeshAsset(RetargetSourceMesh->GetSkeletalMeshAsset());
+			MannequinComp->SetAnimInstanceClass(RetargetSourceMesh->GetAnimClass());
+			MannequinActor->SetActorHiddenInGame(true);
+			MannequinActor->AttachToActor(this, FAttachmentTransformRules::KeepRelativeTransform);
+			SourceValue = MannequinActor;
+			UE_LOG(LogTemplateCharacter, Log, TEXT("[Dream] 生成了隐形 Mannequin Actor 作为驱动源"));
+		}
+	}
+
+	if (SourceValue)
+	{
+		MannequinProp->SetObjectPropertyValue_InContainer(AnimInst, SourceValue);
+		UE_LOG(LogTemplateCharacter, Log, TEXT("[Dream] 已设置 %s -> %s"),
+			*MannequinProp->GetName(), *SourceValue->GetName());
+	}
+	else
+	{
+		UE_LOG(LogTemplateCharacter, Warning, TEXT("[Dream] 类型不匹配，未能设置 mannequin（期望 %s）"),
+			*GetNameSafe(WantClass));
 	}
 
 	// 3) 有些版本还需要 VRM 元数据对象，一并塞进去
-	if (FObjectPropertyBase* MetaProp = FindFProperty<FObjectPropertyBase>(AnimInst->GetClass(), TEXT("mannequinVrmMetaObject")))
+	if (FObjectPropertyBase* MetaProp = FindFProperty<FObjectPropertyBase>(AnimClass, TEXT("EpicSkeletonMeta")))
 	{
-		if (UObject* Meta = LoadObject<UObject>(nullptr, TEXT("/Game/Characters/Dream/VM_dream_v1_VrmMeta.VM_dream_v1_VrmMeta")))
-		{
-			MetaProp->SetObjectPropertyValue_InContainer(AnimInst, Meta);
-			UE_LOG(LogTemplateCharacter, Log, TEXT("[Dream] 已设置 mannequinVrmMetaObject"));
-		}
-	}
-
-	if (!bFed)
-	{
-		UE_LOG(LogTemplateCharacter, Warning, TEXT("[Dream] 没找到 srcMannequinMesh 变量，列出该类全部属性："));
-		for (TFieldIterator<FProperty> It(AnimInst->GetClass()); It; ++It)
-		{
-			UE_LOG(LogTemplateCharacter, Log, TEXT("[Dream]   %s : %s"), *It->GetName(), *It->GetClass()->GetName());
-		}
+		UE_LOG(LogTemplateCharacter, Log, TEXT("[Dream] EpicSkeletonMeta 期望类型: %s"),
+			*GetNameSafe(MetaProp->PropertyClass));
 	}
 }
 
