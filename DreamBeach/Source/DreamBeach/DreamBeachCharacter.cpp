@@ -17,6 +17,10 @@
 #include "Engine/SkeletalMesh.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Engine/Engine.h"
+#include "Kismet/KismetMathLibrary.h"
+#include "DreamInteractableZone.h"
 
 DEFINE_LOG_CATEGORY(LogTemplateCharacter);
 
@@ -25,6 +29,9 @@ DEFINE_LOG_CATEGORY(LogTemplateCharacter);
 
 ADreamBeachCharacter::ADreamBeachCharacter()
 {
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = true;
+
 	// Set size for collision capsule
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
 		
@@ -101,6 +108,185 @@ void ADreamBeachCharacter::BeginPlay()
 	{
 		SetupMannequinRetarget();
 	}
+
+	// 收集场景里所有的可交互区域（数量很少，一次就够）
+	for (TActorIterator<ADreamInteractableZone> It(GetWorld()); It; ++It)
+	{
+		Zones.Add(*It);
+	}
+	UE_LOG(LogTemplateCharacter, Log, TEXT("[Dream] 可交互区域 %d 个"), Zones.Num());
+}
+
+//////////////////////////////////////////////////////////////////////////
+// 交互
+
+void ADreamBeachCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	if (bTransitioning)
+	{
+		TransitionElapsed += DeltaSeconds;
+		const float Alpha = FMath::Clamp(TransitionElapsed / FMath::Max(TransitionDuration, 0.01f), 0.0f, 1.0f);
+		ApplyTransition(Alpha);
+
+		if (Alpha >= 1.0f)
+		{
+			bTransitioning = false;
+			if (bIsLying)
+			{
+				// 躺好了：彻底停住
+				GetCharacterMovement()->StopMovementImmediately();
+			}
+		}
+		return;
+	}
+
+	if (bIsLying)
+	{
+		return;
+	}
+
+	ScanAccumulator += DeltaSeconds;
+	if (ScanAccumulator >= 0.15f)
+	{
+		ScanAccumulator = 0.0f;
+		ScanForInteractables();
+	}
+}
+
+void ADreamBeachCharacter::ScanForInteractables()
+{
+	ADreamInteractableZone* Best = nullptr;
+	float BestDistSq = TNumericLimits<float>::Max();
+
+	const FVector Here = GetActorLocation();
+	for (const TWeakObjectPtr<ADreamInteractableZone>& Weak : Zones)
+	{
+		ADreamInteractableZone* Zone = Weak.Get();
+		if (!Zone || !Zone->IsInRange(Here))
+		{
+			continue;
+		}
+		const float DistSq = FVector::DistSquared2D(Zone->GetActorLocation(), Here);
+		if (DistSq < BestDistSq)
+		{
+			BestDistSq = DistSq;
+			Best = Zone;
+		}
+	}
+
+	if (!bIsLying)
+	{
+		CurrentZone = Best;
+	}
+}
+
+FText ADreamBeachCharacter::GetInteractPrompt() const
+{
+	if (bTransitioning)
+	{
+		return FText::GetEmpty();
+	}
+	if (bIsLying)
+	{
+		return FText::FromString(TEXT("起身"));
+	}
+	if (const ADreamInteractableZone* Zone = CurrentZone.Get())
+	{
+		return Zone->Prompt;
+	}
+	return FText::GetEmpty();
+}
+
+void ADreamBeachCharacter::TryInteract()
+{
+	if (bTransitioning)
+	{
+		return;
+	}
+	if (bIsLying)
+	{
+		StartTransition(false);
+		return;
+	}
+	if (ADreamInteractableZone* Zone = CurrentZone.Get())
+	{
+		StartTransition(true);
+	}
+}
+
+void ADreamBeachCharacter::StartTransition(bool bToLie)
+{
+	const ADreamInteractableZone* Zone = CurrentZone.Get();
+	if (bToLie && !Zone)
+	{
+		return;
+	}
+
+	// 起点 = 当前姿态
+	FromActor = GetActorTransform();
+	FromMesh = GetMesh()->GetRelativeTransform();
+
+	if (bToLie)
+	{
+		// 记下站立姿态，起身时原路返回
+		SavedStandActor = FromActor;
+		SavedStandMesh = FromMesh;
+
+		// 让「身体中心」落在落点上，而不是让 Mesh 的原点（通常在两脚之间）落在落点上。
+		// 这样不用关心骨架原点在哪、胶囊多高，躺下去一定是整个人压在躺椅上。
+		const FVector BodyCenterLocal = GetMesh()->GetComponentTransform()
+			.InverseTransformPosition(GetMesh()->Bounds.Origin);
+		const FQuat LieRot = FRotator(Zone->LieMeshPitch, 0.0f, 0.0f).Quaternion();
+
+		ToActor = FTransform(FRotator(0.0f, Zone->LieYaw, 0.0f), Zone->LieLocation);
+		ToMesh = FTransform(LieRot, -LieRot.RotateVector(BodyCenterLocal));
+
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Cyan,
+				FString::Printf(TEXT("[Dream] 身体中心(局部) = %s"), *BodyCenterLocal.ToString()));
+		}
+		TransitionDuration = LieTransitionTime;
+	}
+	else
+	{
+		ToActor = SavedStandActor;
+		ToMesh = SavedStandMesh;
+		TransitionDuration = StandTransitionTime;
+	}
+
+	bTransitioning = true;
+	TransitionElapsed = 0.0f;
+
+	if (bToLie)
+	{
+		bIsLying = true;
+		GetCharacterMovement()->DisableMovement();
+		GetCharacterMovement()->StopMovementImmediately();
+		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+	else
+	{
+		bIsLying = false;
+		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	}
+
+	UE_LOG(LogTemplateCharacter, Log, TEXT("[Dream] 交互过渡: %s (%.2fs)"),
+		bToLie ? TEXT("躺下") : TEXT("起身"), TransitionDuration);
+}
+
+void ADreamBeachCharacter::ApplyTransition(float Alpha)
+{
+	const FVector NewLoc = FMath::Lerp(FromActor.GetLocation(), ToActor.GetLocation(), Alpha);
+	const FRotator NewRot = FMath::Lerp(FromActor.Rotator(), ToActor.Rotator(), Alpha);
+	SetActorLocationAndRotation(NewLoc, FRotator(0.0f, NewRot.Yaw, 0.0f), false, nullptr, ETeleportType::TeleportPhysics);
+
+	const FVector NewMeshLoc = FMath::Lerp(FromMesh.GetLocation(), ToMesh.GetLocation(), Alpha);
+	const FQuat NewMeshRot = FQuat::Slerp(FromMesh.GetRotation(), ToMesh.GetRotation(), Alpha);
+	GetMesh()->SetRelativeLocationAndRotation(NewMeshLoc, NewMeshRot);
 }
 
 void ADreamBeachCharacter::SetupMannequinRetarget()
@@ -239,6 +425,12 @@ void ADreamBeachCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInpu
 	else
 	{
 		UE_LOG(LogTemplateCharacter, Error, TEXT("'%s' Failed to find an Enhanced Input component! This template is built to use the Enhanced Input system. If you intend to use the legacy system, then you will need to update this C++ file."), *GetNameSafe(this));
+	}
+
+	// 交互键 E：没有绑定任何 Enhanced Input 映射，所以能直接走 InputComponent 的原生按键
+	if (PlayerInputComponent)
+	{
+		PlayerInputComponent->BindKey(EKeys::E, IE_Pressed, this, &ADreamBeachCharacter::TryInteract);
 	}
 }
 

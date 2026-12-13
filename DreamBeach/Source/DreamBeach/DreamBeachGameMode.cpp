@@ -2,6 +2,7 @@
 
 #include "DreamBeachGameMode.h"
 #include "DreamBeachCharacter.h"
+#include "DreamBeachHUD.h"
 #include "UObject/ConstructorHelpers.h"
 
 ADreamBeachGameMode::ADreamBeachGameMode()
@@ -12,4 +13,7 @@ ADreamBeachGameMode::ADreamBeachGameMode()
 	{
 		DefaultPawnClass = PlayerPawnBPClass.Class;
 	}
+
+	// 交互提示用 C++ HUD 画，不依赖任何 UMG 资产
+	HUDClass = ADreamBeachHUD::StaticClass();
 }
