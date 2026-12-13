@@ -234,20 +234,17 @@ void ADreamBeachCharacter::StartTransition(bool bToLie)
 		SavedStandActor = FromActor;
 		SavedStandMesh = FromMesh;
 
-		// 让「身体中心」落在落点上，而不是让 Mesh 的原点（通常在两脚之间）落在落点上。
-		// 这样不用关心骨架原点在哪、胶囊多高，躺下去一定是整个人压在躺椅上。
-		const FVector BodyCenterLocal = GetMesh()->GetComponentTransform()
-			.InverseTransformPosition(GetMesh()->Bounds.Origin);
+		// 让「身体中心」落在落点上，而不是让 Mesh 的原点（在两脚之间）落在落点上。
+		// 注意：不能用 GetMesh()->Bounds 算身体中心——VRM 的包围盒会被弹簧骨和长发撑大，
+		// 算出来的点根本不在人身上（实测直接把角色甩出去两三米）。这里用固定身高来推。
+		const FVector BodyCenterLocal(0.0f, 0.0f, Zone->LieMeshCenterHeight);
 		const FQuat LieRot = FRotator(Zone->LieMeshPitch, 0.0f, 0.0f).Quaternion();
 
 		ToActor = FTransform(FRotator(0.0f, Zone->LieYaw, 0.0f), Zone->LieLocation);
 		ToMesh = FTransform(LieRot, -LieRot.RotateVector(BodyCenterLocal));
 
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Cyan,
-				FString::Printf(TEXT("[Dream] 身体中心(局部) = %s"), *BodyCenterLocal.ToString()));
-		}
+		UE_LOG(LogTemplateCharacter, Log, TEXT("[Dream] 躺下落点 %s / 偏航 %.0f / 身高中心 %.0f"),
+			*Zone->LieLocation.ToString(), Zone->LieYaw, Zone->LieMeshCenterHeight);
 		TransitionDuration = LieTransitionTime;
 	}
 	else

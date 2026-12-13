@@ -14,6 +14,7 @@ ADreamInteractableZone::ADreamInteractableZone()
 	LieLocation = FVector::ZeroVector;
 	LieYaw = 0.0f;
 	LieMeshPitch = -90.0f;
+	LieMeshCenterHeight = 85.0f;
 
 	RangeSphere = CreateDefaultSubobject<USphereComponent>(TEXT("RangeSphere"));
 	RangeSphere->SetSphereRadius(Radius);

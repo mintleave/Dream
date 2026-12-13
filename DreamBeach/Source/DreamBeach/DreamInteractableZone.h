@@ -45,6 +45,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dream|Interact")
 	float LieMeshPitch;
 
+	/**
+	 * 身体中心在 Mesh 局部空间里的高度（厘米）。
+	 * 用它把「身体中心」对齐到 LieLocation，而不是用包围盒——VRM 的包围盒会
+	 * 被弹簧骨/头发撑大，算出来的中心根本不在人身上。
+	 * 162cm 的角色取 85 左右。
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dream|Interact")
+	float LieMeshCenterHeight;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Dream|Interact")
 	USphereComponent* RangeSphere;
 
