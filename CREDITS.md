@@ -12,6 +12,12 @@
 | --- | --- | --- | --- | --- |
 | VRM4U（插件，不随仓库分发） | ruyo | https://github.com/ruyo/VRM4U | MIT | 未修改，由 `scripts/Install-VRM4U.ps1` 自动安装 |
 | Epic 第三人称模板（Mannequin 等） | Epic Games | UE 5.4 内置模板 | Unreal Engine EULA | 用作开发期占位角色，发布前替换为 VRoid 角色 |
+| 椰子树 ×3（tree_palm / tree_palmBend / tree_palmDetailedTall） | Kenney | https://kenney.nl/assets/nature-kit | **CC0 1.0** | 仅放大 4 倍适配比例 |
+| 岩石（rock_largeA） | Kenney | https://kenney.nl/assets/nature-kit | **CC0 1.0** | 仅缩放与旋转 |
+| 长椅带坐垫（benchCushionLow） | Kenney | https://kenney.nl/assets/furniture-kit | **CC0 1.0** | 仅缩放 |
+
+> Kenney 的素材为 CC0（公共领域），**不强制署名**，此处列出仅为尊重作者与方便追溯。
+> 源文件位置：`SourceArt/Environment/kenney/`，导入目标：`/Game/Environment/Meshes`
 
 ---
 
