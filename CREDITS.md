@@ -15,9 +15,13 @@
 | 椰子树 ×3（tree_palm / tree_palmBend / tree_palmDetailedTall） | Kenney | https://kenney.nl/assets/nature-kit | **CC0 1.0** | 仅放大 4 倍适配比例 |
 | 岩石（rock_largeA） | Kenney | https://kenney.nl/assets/nature-kit | **CC0 1.0** | 仅缩放与旋转 |
 | 长椅带坐垫（benchCushionLow） | Kenney | https://kenney.nl/assets/furniture-kit | **CC0 1.0** | 仅缩放 |
+| 沙滩贴图（Ground054 Color / NormalGL） | ambientCG | https://ambientcg.com/view?id=Ground054 | **CC0 1.0** | 平铺 110 次、基色向白沙提亮、乘暖色补偿 |
 
 > Kenney 的素材为 CC0（公共领域），**不强制署名**，此处列出仅为尊重作者与方便追溯。
 > 源文件位置：`SourceArt/Environment/kenney/`，导入目标：`/Game/Environment/Meshes`
+>
+> ambientCG 的贴图为 CC0，源文件位置：`SourceArt/Environment/ambientcg/Ground054/`，
+> 导入目标：`/Game/Environment/Textures`（1K JPG，只取了 Color 与 NormalGL 两张）。
 
 ---
 
