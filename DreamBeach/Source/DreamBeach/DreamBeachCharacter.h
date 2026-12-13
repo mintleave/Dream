@@ -11,6 +11,7 @@ class USpringArmComponent;
 class UCameraComponent;
 class UInputMappingContext;
 class UInputAction;
+class USkeletalMeshComponent;
 struct FInputActionValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
@@ -44,6 +45,19 @@ class ADreamBeachCharacter : public ACharacter
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Input, meta = (AllowPrivateAccess = "true"))
 	UInputAction* LookAction;
 
+	/**
+	 * 隐藏的"驱动网格"：一个不可见的 Mannequin，用模板自带的 ABP_Quinn 播动画，
+	 * 再由 VRM4U 的运行时重定向把姿势复制到二次元角色身上。
+	 * 好处：不需要烘焙/重定向任何动画资源，Mannequin 的全部动作直接可用。
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Dream|Retarget", meta = (AllowPrivateAccess = "true"))
+	USkeletalMeshComponent* RetargetSourceMesh;
+
+public:
+	/** 关闭后角色会回到它自己蓝图里设置的动画蓝图（便于排查） */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dream|Retarget")
+	bool bEnableMannequinRetarget = true;
+
 public:
 	ADreamBeachCharacter();
 	
@@ -63,6 +77,10 @@ protected:
 	
 	// To add mapping context
 	virtual void BeginPlay();
+
+private:
+	/** 把隐藏 Mannequin 的姿势实时重定向到二次元角色身上 */
+	void SetupMannequinRetarget();
 
 public:
 	/** Returns CameraBoom subobject **/
