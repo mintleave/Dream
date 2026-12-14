@@ -90,3 +90,6 @@ LocalConfig.ini
 
 # Windows 快捷方式（不进仓库）
 *.lnk
+
+# Fab 下载的第三方资产（许可不允许再分发，不进仓库）
+DreamBeach/Plugins/Beach chair*/
