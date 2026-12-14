@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """生成可平铺的水面法线贴图（v2：改用可平铺的值噪声叠加，去掉正弦叠加的「鳞片感」）
 
 上一版是整数波数正弦叠加 -> 形状太规整，运行时近处看像鱼鳞。
@@ -38,7 +38,7 @@ def value_noise(size, cells):
 
 height = np.zeros((SIZE, SIZE))
 amp = 1.0
-for cells, mult in [(6, 1.0), (12, 0.55), (24, 0.30), (48, 0.16), (96, 0.08)]:
+for cells, mult in [(3, 1.0), (6, 0.55), (12, 0.30), (24, 0.14), (48, 0.07)]:
     height += value_noise(SIZE, cells) * amp * mult
     amp *= 1.0
 
@@ -58,7 +58,7 @@ for dy in range(3):
         gy += ky[dy, dx] * patch
 
 # 归一化梯度，让绝大多数坡度落在可控范围（不要像鳞片那么陡）
-scale = 55.0
+scale = 40.0
 nx = -gx * scale
 ny = gy * scale
 
@@ -79,3 +79,4 @@ os.makedirs(OUT, exist_ok=True)
 img.save(os.path.join(OUT, NAME))
 print("saved", os.path.join(OUT, NAME), img.size)
 print("slope stats: max|n| =", float(np.abs(nx).max()), float(np.abs(ny).max()), "limit", float(limit))
+

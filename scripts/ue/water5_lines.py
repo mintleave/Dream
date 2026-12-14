@@ -1,0 +1,113 @@
+﻿import unreal, traceback
+log = lambda m: unreal.log("[WATER5] {}".format(m))
+MAT="/Game/Materials"; TEXDIR="/Game/Environment/Textures"; OUT="D:\\Project\\Dream\\_downloads"
+SRC = r"D:\Project\Dream\SourceArt\Environment\Generated\T_WaterNormal.png"
+mel = unreal.MaterialEditingLibrary
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+try:
+    unreal.EditorLoadingAndSavingUtils.load_map("/Game/Maps/L_Beach")
+    actor_sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    world = unreal.EditorLevelLibrary.get_editor_world()
+    def expr(m, cls, x, y):
+        return mel.create_material_expression(m, cls, x, y)
+    def const(m, v, x, y):
+        e = expr(m, unreal.MaterialExpressionConstant, x, y); e.set_editor_property("r", float(v)); return e
+    def vec3(m, r, g, b, x, y):
+        e = expr(m, unreal.MaterialExpressionConstant3Vector, x, y)
+        e.set_editor_property("constant", unreal.LinearColor(r, g, b, 1.0)); return e
+    def link(a, o, b, i):
+        if not mel.connect_material_expressions(a, o, b, i): raise RuntimeError("link " + i)
+
+    # 重新导入更平滑的法线
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", SRC)
+    task.set_editor_property("destination_path", TEXDIR)
+    task.set_editor_property("destination_name", "T_WaterNormal")
+    task.set_editor_property("automated", True)
+    task.set_editor_property("save", True)
+    task.set_editor_property("replace_existing", True)
+    tools.import_asset_tasks([task])
+    tex = unreal.load_asset(TEXDIR + "/T_WaterNormal")
+    if tex:
+        tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+        tex.set_editor_property("srgb", False)
+        unreal.EditorAssetLibrary.save_loaded_asset(tex, only_if_is_dirty=False)
+    log("法线 v3 导入")
+
+    m = unreal.load_asset(MAT + "/M_Sea_Gradient")
+    mel.delete_all_material_expressions(m); m.set_editor_property("two_sided", False)
+    wp = expr(m, unreal.MaterialExpressionWorldPosition, -2600, 0)
+    axis = vec3(m, 0.0, -1.0, 0.0, -2600, 160)
+    dot = expr(m, unreal.MaterialExpressionDotProduct, -2350, 0)
+    link(wp, "", dot, "A"); link(axis, "", dot, "B")
+    div = expr(m, unreal.MaterialExpressionDivide, -2150, 0)
+    link(dot, "", div, "A"); link(const(m, 60000.0, -2350, 240), "", div, "B")
+    add = expr(m, unreal.MaterialExpressionAdd, -1950, 0)
+    link(div, "", add, "A"); link(const(m, 1.0, -2150, 240), "", add, "B")
+    inv = expr(m, unreal.MaterialExpressionDivide, -1750, 0)
+    link(const(m, 1.0, -1950, 240), "", inv, "A"); link(add, "", inv, "B")
+    om = expr(m, unreal.MaterialExpressionSubtract, -1550, 0)
+    link(const(m, 1.0, -1750, 240), "", om, "A"); link(inv, "", om, "B")
+    near = vec3(m, 0.10, 0.24, 0.34, -1550, 380)
+    far = vec3(m, 0.05, 0.11, 0.22, -1550, 540)
+    grad = expr(m, unreal.MaterialExpressionLinearInterpolate, -1150, 200)
+    link(near, "", grad, "A"); link(far, "", grad, "B"); link(om, "", grad, "Alpha")
+    fres = expr(m, unreal.MaterialExpressionFresnel, -1550, 700)
+    fres.set_editor_property("exponent", 3.0)
+    sky = vec3(m, 0.34, 0.28, 0.42, -1550, 880)
+    col = expr(m, unreal.MaterialExpressionLinearInterpolate, -800, 200)
+    link(grad, "", col, "A"); link(sky, "", col, "B"); link(fres, "", col, "Alpha")
+    mel.connect_material_property(col, "", unreal.MaterialProperty.MP_BASE_COLOR)
+
+    # --- 单层法线，平铺 10m，随距离压平 ---
+    xaxis = vec3(m, 1.0, 0.0, 0.0, -2600, 1100)
+    yaxis = vec3(m, 0.0, 1.0, 0.0, -2600, 1220)
+    ux = expr(m, unreal.MaterialExpressionDotProduct, -2350, 1100)
+    link(wp, "", ux, "A"); link(xaxis, "", ux, "B")
+    uy = expr(m, unreal.MaterialExpressionDotProduct, -2350, 1220)
+    link(wp, "", uy, "A"); link(yaxis, "", uy, "B")
+    us = expr(m, unreal.MaterialExpressionDivide, -2100, 1100)
+    link(ux, "", us, "A"); link(const(m, 1000.0, -2350, 1340), "", us, "B")
+    vs = expr(m, unreal.MaterialExpressionDivide, -2100, 1220)
+    link(uy, "", vs, "A"); link(const(m, 1000.0, -2350, 1440), "", vs, "B")
+    t = expr(m, unreal.MaterialExpressionTime, -2600, 1600)
+    mu = expr(m, unreal.MaterialExpressionMultiply, -1900, 1100)
+    link(t, "", mu, "A"); link(const(m, 0.010, -2100, 1340), "", mu, "B")
+    mv = expr(m, unreal.MaterialExpressionMultiply, -1900, 1220)
+    link(t, "", mv, "A"); link(const(m, 0.004, -2100, 1440), "", mv, "B")
+    au = expr(m, unreal.MaterialExpressionAdd, -1700, 1100)
+    link(us, "", au, "A"); link(mu, "", au, "B")
+    av = expr(m, unreal.MaterialExpressionAdd, -1700, 1220)
+    link(vs, "", av, "A"); link(mv, "", av, "B")
+    uv = expr(m, unreal.MaterialExpressionAppendVector, -1500, 1160)
+    link(au, "", uv, "A"); link(av, "", uv, "B")
+    ts = expr(m, unreal.MaterialExpressionTextureSample, -1300, 1160)
+    ts.set_editor_property("texture", unreal.load_asset(TEXDIR + "/T_WaterNormal"))
+    link(uv, "", ts, "UVs")
+    # 远处法线压平（距离越大越像镜面），消掉地平线附近的纹理拉丝
+    fade = expr(m, unreal.MaterialExpressionMultiply, -1300, 1500)
+    link(om, "", fade, "A"); link(const(m, 0.75, -1500, 1600), "", fade, "B")
+    flat = vec3(m, 0.0, 0.0, 1.0, -1300, 1700)
+    nb = expr(m, unreal.MaterialExpressionLinearInterpolate, -1000, 1300)
+    link(ts, "RGB", nb, "A"); link(flat, "", nb, "B"); link(fade, "", nb, "Alpha")
+    mel.connect_material_property(nb, "", unreal.MaterialProperty.MP_NORMAL)
+
+    mel.connect_material_property(const(m, 0.13, -800, 460), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.connect_material_property(const(m, 0.95, -800, 560), "", unreal.MaterialProperty.MP_SPECULAR)
+    mel.recompile_material(m); unreal.EditorAssetLibrary.save_loaded_asset(m, only_if_is_dirty=False)
+    log("海面：单层法线 / 平铺 10m / 远处压平")
+    unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
+    for name, loc, pitch, yaw, fov in [("w5_eye", (250.0, 1500.0, 165.0), -3.0, -90.0, 85.0)]:
+        rt = unreal.RenderingLibrary.create_render_target2d(world, 1600, 900)
+        rt.set_editor_property("render_target_format", unreal.TextureRenderTargetFormat.RTF_RGBA8)
+        cap = actor_sub.spawn_actor_from_class(unreal.SceneCapture2D, unreal.Vector(*loc), unreal.Rotator(roll=0.0, pitch=pitch, yaw=yaw))
+        comp = cap.get_component_by_class(unreal.SceneCaptureComponent2D)
+        comp.set_editor_property("texture_target", rt)
+        comp.set_editor_property("capture_source", unreal.SceneCaptureSource.SCS_FINAL_COLOR_LDR)
+        comp.set_editor_property("fov_angle", fov)
+        comp.capture_scene()
+        unreal.RenderingLibrary.export_render_target(world, rt, OUT, name + ".png")
+        cap.destroy_actor(); log("截图 " + name)
+except Exception:
+    log(traceback.format_exc())
+open(r"D:\Project\Dream\_downloads\p53_done.txt","w").write("ok")
