@@ -4,6 +4,11 @@
 > 结论先说：**插件水体已经能渲染出来**（之前完全看不见的根因找到了），
 > 但当前「无 Landscape」的简化方案效果不达标，已把可玩的基线**回退到自建 Sea**；
 > 插件资产、材质实例、脚本和自动截图工具都留在仓库里，下一步继续。
+>
+> **第二轮进展（见第 7 节）**：冰凌状伪影的根因已锁定——
+> 水体材质在 `UseWaterInfoTexture=True` 时采样了无效的 WaterInfo（无 Landscape），
+> 关掉后水面干净但失去深度色/特色；同时发现之前材质参数没生效是因为 `save_asset` 默认只存脏包。
+> 下一步仍是 **Landscape 让 WaterInfo 变有效**。
 
 ---
 
@@ -133,3 +138,79 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 `
 - `.../WaterBodyOceanComponent.cpp`：`FillWaterZoneWithOcean`（100）、`OnPostActorCreated`（500）
 - `.../GerstnerWaterWaves.cpp`：`RecomputeWaves`（199）、`GenerateGerstnerWaves_Implementation`（232）
 - `.../WaterInfoRendering.cpp`、`WaterViewExtension.cpp`
+
+---
+
+## 7. 第二轮：伪影根因锁定 + 材质调参的坑（2026-12-15 深夜）
+
+### 7.1 冰凌状伪影 = `UseWaterInfoTexture=True` 采样了无效的 WaterInfo
+
+做了严格的 A/B 对照（材质参数确认真正落盘后）：
+
+| 配置 | 结果 |
+| --- | --- |
+| `UseWaterInfoTexture=True`（默认）+ 无 Landscape | 浅水→深水过渡处出现**冰凌状伪影带**（白/青竖条 + 深蓝缝隙），即之前反复看到的「冰崖」 |
+| `UseWaterInfoTexture=False` | **伪影完全消失**，水面干净通透，沙底可见；但只剩很淡的反射/雾感，**没有深度色、浪纹也不明显** |
+
+其他变量（波浪开关、固定水深、泡沫、吸收散射、SSR、距离场、海床长度）都**不是**伪影的决定因素：
+伪影带的位置永远跟着「水变深/变不透明」的过渡走（改海床长度，伪影带跟着海床边缘移動）。
+
+对比图（`docs/reports/water-plugin/`）：
+- `01-waterinfo-on-artifact.png`：WaterInfo 开 → 冰凌伪影
+- `02-waterinfo-off-clean.png` / `03-waterinfo-off-wide.png`：WaterInfo 关 → 干净但发空
+
+**结论**：Water 插件这套材质的「深度色/浅水过渡/岸边表现」都依赖 **WaterInfoTexture**；
+没有 Landscape 时 `UpdateWaterInfoTexture` 走 fallback（`GroundZMin = WaterZMin - 3000`，
+日志确认 `groundZMin=-5010`，RT 内容基本是均匀常量），材质按它算深度 → 在真水深过渡处对不上 → 炸成冰凌。
+**给沙滩加 Landscape（让 WaterInfo 反映真实地形/水深）是继续 A 方案的前提。**
+
+### 7.2 重要坑：`EditorAssetLibrary.save_asset` 默认只存「脏」包 → 材质参数白改
+
+- `MEL.set_material_instance_*` 改完，**同一进程里读回是生效的**、`save_asset(path)` 也返回 True，
+  但**默认 `only_if_is_dirty=True`，包没被标脏就不会写盘**——下次启动读到的还是旧值；
+- 正确写法：`mic.modify()` + `unreal.EditorAssetLibrary.save_asset(path, False)`；
+- **必须另起一个编辑器进程读回验证**（同进程 `load_asset` 拿到的是缓存对象，验证无效）。
+- 之前整整一轮「材质/浪/固定水深/WaterInfo 都没变化」的实验全部因此失效（只有最早创建资产时写入的
+  `Enable Ocean Foam=False / Water Roughness=0.05 / Water Specular=0.35` 生效了）。
+
+顺带确认：`Water_Material_Ocean` 继承链是 `MI_Ocean_Beach → Water_Material_Ocean → Water_Material_Inst → Water_Material`，
+运行时水体绘制用的 MID `WaterMID_x` 的 parent 确实是 `MI_Ocean_Beach`，参数能传到；
+`MEL.get_material_instance_*` 返回值是 False 不代表失败，读回为准。
+
+### 7.3 新增运行时调试：`-DreamWaterDump`
+
+`Shot-Play.ps1 -WaterDump`（或给游戏加 `-DreamWaterDump`）会在截图前约 1 秒：
+- 打印 `AWaterZone`：`WaterZoneIndex`、`center/extent`、`groundZMin`、`WaterHeightExtents`、`WaterInfoTexture`；
+- 把 `WaterInfoTexture` 导出成 `Saved/WaterDump/waterinfo.png`
+  （实测 1024×1024；无 Landscape 时内容基本均匀，说明没有真实地形深度）；
+- 打印 `UWaterMeshComponent::GetUsedMaterialsSet()`（确认实际绘制用的材质/父材质）；
+- 打印水体 MID 的关键参数（`WaterBodyIndex/WaterZoneIndex/Roughness/Specular/FixedWaterDepth/Absorption/Scattering`），
+  用来验证材质参数是否真的传到了渲染端。
+
+`DreamBeach.Build.cs` 因此加了 `"Water"` 依赖（运行时模块可直接读 Water 插件状态）。
+
+### 7.4 当前状态（第二轮结束）
+
+- `L_Beach`：**仍为自建 `Sea` 基线**（`Ocean`/`WaterZone`/`Seabed` 已移除），Play 效果与之前一致；
+- `/Game/Environment/Water/MI_Ocean_Beach`：已重置为「默认值 + `UseWaterInfoTexture=False` + `Enable Ocean Foam=False`」
+  的干净基线（用 `save_asset(path, False)` 确认落盘）；
+- 探索脚本：`water40_setup_test.py`（重建插件水场景+轻浪+海床）、`water41_seabed.py`（海床长度）、
+  `water43_mic.py`（按 `DREAM_MIC="sw:Name=0;sc:Name=1.5;vec:Name=r,g,b,a"` 改材质并落盘校验）；
+- 场景重建步骤（下一轮继续时用）：
+  1. `DREAM_TEST=waves_on DREAM_SEABED=long` 跑 `water40_setup_test.py` + `water41_seabed.py`（或手动）
+  2. `Shot-Play.ps1 -View "0,7000,600,-8,-90,75" -Name "xxx" -Delay 10 -WaterDump` 对比
+  3. 要回退：`water35_restore_custom.py`
+
+### 7.5 下一步
+
+1. **加 Landscape**：让 `UpdateWaterInfoTexture` 收集到真正的 ground（目前只能收集 `ALandscapeProxy` 的
+   `ULandscapeComponent`），WaterInfo 的深度/高度才有意义。难点：Python 没有 Landscape 创建 API
+   （编辑器「New Landscape」是 EdMode 的 UI 流程）；可选路线：
+   - 在编辑器里手工建一块平地 Landscape（Landscape 模式 → New → 填平 → Import heightmap 或 Flat），
+     然后把沙地材质/海床逻辑迁到 Landscape 上；
+   - 或写编辑器 C++ 工具做 Landscape 导入（`ALandscape` 导入流程/`FLandscapeImportHelper`），下轮评估；
+   - 或者把沙地材质赋给 Landscape，海床用 Landscape 的地形起伏（岸线自然化）。
+2. Landscape 到位后重测 `UseWaterInfoTexture=True`：伪影应消失，再调
+   Absorption/Scattering（浅水青绿→远处蓝紫）、泡沫、浪高/波长（朝岸、别太密）、太阳高光带。
+3. 若 Landscape 路线成本过高：退回自建海做「假清澈」（近岸浅青渐变 + 透沙），
+   插件材质则用 `UseWaterInfoTexture=False` 的干净水面做反射/高光层叠加——两条路都可行，按效果择优。

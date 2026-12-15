@@ -39,15 +39,18 @@ M6 阶段统一调：线宽、颜色、以及是否对头发单独收窄。
 ### 2b. 海面：Water 插件（A 方案）— 进行中
 
 **现状**（详见 `docs/10-Water插件.md`）：
-- 已找到之前「插件水完全看不见」的根因（Ocean 只放在离岸 300 m 外），修正后插件水面能在 Play 里渲染；
-- 但当前「无 Landscape」的简化方案效果不达标：近岸水几乎完全透明（读不出是水），
-  中远距离有一条破碎冰凌状伪影带；材质/浪/SSR/DF 层面的对照实验均无实质改善；
-- `L_Beach` 已**回退到自建 `Sea`** 作为可玩基线；插件材质实例 `/Game/Environment/Water/MI_Ocean_Beach`、
-  轻浪参数、`scripts/ue/water*.py` 调查脚本、自动 Play 截图工具（`Shot-Play.ps1`）均已保留。
+- 之前「插件水完全看不见」的根因已修：Ocean 只放在离岸 300 m 外（见第 1 节）；
+- **冰凌状伪影根因已锁定**：水体材质 `UseWaterInfoTexture=True` 时采样了无效 WaterInfo（无 Landscape）
+  → 关掉后水面干净通透，但失去深度色/浪纹（只剩淡淡反射）；
+- **材质调参大坑**：`EditorAssetLibrary.save_asset` 默认只存脏包 → 之前一轮参数修改实际没落盘；
+  正确写法是 `mic.modify()` + `save_asset(path, False)`，并另起进程校验（见第 7.2 节）；
+- `L_Beach` 目前是**自建 `Sea` 基线**；`MI_Ocean_Beach` 已重置为「默认 + WaterInfo 关 + 泡沫关」干净基线；
+  自动 Play 截图（`Shot-Play.ps1`）与 `-DreamWaterDump`（导出 WaterInfo/材质/MID 状态）已就位。
 
-**下一步**：给沙滩加 Landscape（WaterInfo 才能反映地形/水深）→ 重测伪影与浅水透明；
-然后按「近岸青绿见沙、浪线朝岸、远处蓝紫、太阳高光带」调材质与浪。
-若 Landscape 路线成本过高，再回退自建海打磨「假清澈」。
+**下一步**：**给沙滩加 Landscape**，让 `UpdateWaterInfoTexture` 能收集到真实地形（目前只认 `ALandscapeProxy`），
+从而拿到有效 WaterInfo；再开回 `UseWaterInfoTexture=True` 重测伪影与浅水过渡，然后调色/浪/高光。
+难点：Python 没有 Landscape 创建 API，需编辑器手工建或写 C++ 导入工具（下轮评估）。
+若成本过高，则退回自建海做「假清澈」，或把「WaterInfo 关」的干净水面当反射层叠加。
 
 ### 3. 12 个材质槽 = 12 次 DrawCall
 
