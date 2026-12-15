@@ -13,7 +13,6 @@ class ADreamBeachGameMode : public AGameModeBase
 
 public:
 	ADreamBeachGameMode();
+
+	virtual void BeginPlay() override;
 };
-
-
-
