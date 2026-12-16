@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     启动 UE 编辑器跑一个 Python 脚本（-ExecutePythonScript），等脚本写完成标记后关闭编辑器并打印日志。

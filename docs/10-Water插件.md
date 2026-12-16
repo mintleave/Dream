@@ -20,6 +20,10 @@
 > 排查发现远水的深色带由 `target_wave_mask_depth`（WaveDepthFalloff）控制，它同时决定浪的衰减与
 > 「深水色/不透明度」出现的深度——于是 mask 250 → 900，并把 Gerstner 振幅/波长加大来补偿浪的观感；
 > 近岸仍是通透青绿 + 见沙底。新图 16–21；参数已写进 `water44_landscape.py`。
+>
+> **阅读提示**：本文是**按时间顺序的完整调查日志**（保留了当时被推翻的误判，便于后来者理解过程）。
+> 想直接看可复用的结论 → [11-踩坑与经验手册](11-踩坑与经验手册.md) 第 2 节；
+> 想按图核对证据 → [reports/water-plugin/README.md](reports/water-plugin/README.md)（01–21 逐图索引）。
 
 ---
 

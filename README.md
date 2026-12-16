@@ -8,9 +8,26 @@
 > 这个项目的另一半目标是：**给第一次接触 UE5 的人一条能走通的路。**
 > 所有踩过的坑都写进 `docs/`，所有能自动化的都写进 `scripts/`。
 
+### 📚 经验文档入口
+
+- **想抄经验** → [docs/11-踩坑与经验手册.md](docs/11-踩坑与经验手册.md)：按主题提炼的 14 条速查 + Water 插件 / Landscape / 编辑器 Python 自动化 / 自动截图 / 开源合规，每条带「现象 → 原因 → 解法 → 怎么验证 → 源码 file:line」，还记录了**被推翻的误判**。
+- **想深挖水面** → [docs/10-Water插件.md](docs/10-Water插件.md)（完整调查日志）+ [docs/reports/water-plugin/README.md](docs/reports/water-plugin/README.md)（21 张 A/B 对比图逐张索引）。
+- **用 AI 协作** → [AGENTS.md](AGENTS.md)（给 AI agent 的硬规则、命令、任务手册）。
+- **全部文档导航** → [docs/README.md](docs/README.md)。
+
 ---
 
 仓库地址：<https://github.com/mintleave/Dream>
+
+## 效果预览
+
+`2026-12-16` 水面（Water 插件 + Landscape，淡紫远水；固定机位 Play 截图）：
+
+![水边玩家视角](docs/reports/water-plugin/16-far-lavender-user.png)
+![俯视：清澈见底](docs/reports/water-plugin/20-far-lavender-lookdown.png)
+![高机位全景](docs/reports/water-plugin/19-far-lavender-wide.png)
+
+> 更多对比图（冰凌伪影 → 干净 → 淡紫远水）见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md)。
 
 ## 当前状态
 
@@ -41,14 +58,29 @@
 - [x] 待机 / 走路 / 跑步 / 跳跃 全部可用
 - [ ] 动作气质调优（「不够少女」，见 [docs/TODO.md](docs/TODO.md) 第 1 条）
 
-**M4 · 海滩场景**（下一步）
+**M4 · 海滩场景**（✅ 2026-12-13，M4.5 修复海面/地平线）
 
-- [ ] 沙地、海面、天空
-- [ ] 遮阳伞、躺椅等道具
-- [ ] 三点布光 + 卡通投影
-- [ ] 对照参考图调氛围
+- [x] 程序化生成海滩关卡 `L_Beach`（沙地 / 海面 / 天空 / 道具 / 布光），默认地图切换
+- [x] 沙地换 ambientCG Ground054 真实贴图（CC0）；海面改世界坐标渐变，修掉地平线深蓝硬带
+- [x] 黄昏紫色调：Sun / FillLight / SkyLight / HeightFog / PPV 基线；程序化 SkyAtmosphere
+- [x] 遮阳伞、躺椅、长椅、棕榈树（×3）、岩石、沙滩球、椰子
 
-路线图见 [docs/00-项目启动方案.md](docs/00-项目启动方案.md)。
+**M5 · 交互**（✅ 2026-12-13 实现）
+
+- [x] 走近躺椅 → HUD 提示 → 按 E 躺下 / 起身（纯 C++，零 UMG；见 [docs/09](docs/09-M5交互实现.md)）
+- [ ] 实机试玩确认 E 键与躺姿观感（见 [docs/TODO.md](docs/TODO.md)）
+
+**M6 · 打磨与开源**（进行中）
+
+- [x] Water 插件海面：Ocean spline 岛洞 → Landscape → WaterInfo → 清澈见底 → 淡紫远水
+      （[docs/10](docs/10-Water插件.md)、[docs/11](docs/11-踩坑与经验手册.md) 第 2 节）
+- [x] 自动 Play 固定机位截图（`Shot-Play.ps1`）+ 编辑器 Python 运行器（`Run-EditorScript.ps1`）
+- [x] 文档体系：踩坑手册、文档导航、逐图索引、`AGENTS.md`
+- [ ] 泡沫/白沫线、太阳高光带、岸线自然化、浅水带加宽（[docs/TODO.md](docs/TODO.md) 2b）
+- [ ] 动作气质、描边、帽子；音效 / 打包 / 发布
+- [ ] 开源前：VRM 许可证重导出、模板资产清理、Git LFS 决策
+
+路线图见 [docs/00-项目启动方案.md](docs/00-项目启动方案.md)；剩余待办见 [docs/TODO.md](docs/TODO.md)。
 
 ---
 
@@ -126,33 +158,43 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Rebuild-Project.ps1
 
 ```
 Dream/
-├─ docs/                         设计文档与决策记录
-│  ├─ 00-项目启动方案.md
-│  ├─ 01-硬件评估与性能预算.md
-│  ├─ 02-环境配置与代理.md
-│  ├─ 03-资产合规清单.md
-│  ├─ 04-二次元渲染管线-VRM4U.md
-│  ├─ 05-交互设计-躺椅.md
-│  ├─ 06-安装与排错.md
-│  └─ reports/                   环境自检报告存档
+├─ README.md / AGENTS.md         项目说明 / 给 AI 与协作者的硬规则与任务手册
+├─ docs/                         设计文档 + 踩坑记录（导航见 docs/README.md）
+│  ├─ README.md                  文档导航：按目标选阅读路线
+│  ├─ 00-项目启动方案.md … 10-Water插件.md / 11-踩坑与经验手册.md
+│  ├─ TODO.md                    待办与已知问题
+│  └─ reports/                   验收截图与对比图；water-plugin/ 有逐图索引（01–21）
 ├─ scripts/                      自动化脚本
-│  ├─ Check-UE5Environment.ps1   环境自检
-│  ├─ Install-VRM4U.ps1          一键装 VRM4U 插件
-│  ├─ Rebuild-Project.ps1        命令行重新编译
 │  ├─ Open-Project.cmd           用 UE 5.4 打开工程（推荐入口）
-│  └─ Run-EnvCheck.cmd           环境自检的双击入口
-├─ SourceArt/                    美术源文件（角色 .vrm 等）
+│  ├─ Run-EnvCheck.cmd / Check-UE5Environment.ps1   环境自检
+│  ├─ Rebuild-Project.ps1        命令行重新编译
+│  ├─ Shot-Play.ps1              Play 固定机位截图（-WaterDump / -PlayerAt）
+│  ├─ Install-VRM4U.ps1 / Inspect-VRM.ps1
+│  └─ ue/                        编辑器内 Python + 运行器
+│     ├─ Run-EditorScript.ps1    跑 -ExecutePythonScript、等 done 标记、收日志
+│     ├─ water44_landscape.py    ★ 重建水面 + Landscape + 材质（要重来就跑它）
+│     ├─ water46_tune.py         调水材质 / 浪 / 衰减
+│     ├─ water47_restore_custom.py / water45_nolandscape.py   回退 / A-B
+│     └─ water1…water48         按调查顺序保留的探索脚本（见 docs/11 §9.3）
+├─ SourceArt/                    美术源文件（角色 .vrm、贴图源）
 ├─ art-reference/                美术参考（本地用，不进仓库）
-└─ DreamBeach/                   UE 工程（M1 创建）
+└─ DreamBeach/                   UE 工程
+   ├─ Source/DreamBeach/         C++：GameMode / Character / HUD / InteractableZone / LandscapeBuilder
+   ├─ Content/                   地图 L_Beach、材质、Water MIC、贴图、角色…
+   └─ Config/                    DefaultEngine.ini（渲染基线、WaterBodyCollision 等）
 ```
 
 ---
 
 ## 开发约定
 
-- **提交信息**遵循 Conventional Commits：`feat:` / `fix:` / `docs:` / `chore:` / `art:`
+- **提交信息**遵循 Conventional Commits：`feat:` / `fix:` / `tune:` / `docs:` / `chore:` / `art:`
 - **每个里程碑结束打一个 tag**：`git tag m1-hello`
 - **资产进仓库前先过一遍** [资产合规清单](docs/03-资产合规清单.md)
+- **踩坑记录**：写到对应主题文档，并在 [docs/11-踩坑与经验手册.md](docs/11-踩坑与经验手册.md) 补一行；
+  被推翻的旧结论写进其 §2.8「误判修正史」，不要静默改掉
+- **新截图**：水相关放 `docs/reports/water-plugin/` 并更新其 `README.md`（编号不复用）
+- **新文档 / 脚本 / 工作方式**：同步更新 [docs/README.md](docs/README.md)、本文件与 [AGENTS.md](AGENTS.md)
 
 ---
 

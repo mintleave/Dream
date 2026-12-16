@@ -38,7 +38,7 @@ M6 阶段统一调：线宽、颜色、以及是否对头发单独收窄。
 
 ### 2b. 海面：Water 插件（A 方案）— 已接通，继续打磨
 
-**现状**（详见 `docs/10-Water插件.md` 第 8 节）：
+**现状**（完整过程见 `docs/10-Water插件.md` 第 8、9 节；提炼版见 `docs/11-踩坑与经验手册.md` 第 2 节）：
 - **冰凌伪影已解决**：真正直接原因是 `WaterBodyOcean` 的 spline 是「海洋中间的岛洞」，
   默认 ±100 m 的洞正好盖住岸边浅水 → 近岸 WaterInfo 没有水面数据（B=0 → 材质解出离谱的 waterZ）。
   把洞挪到干沙滩下面后伪影消失；`L_Beach` 已换成 **BeachLandscape + 插件 Ocean** 的新基线（自建 Sea 删除）。
@@ -61,6 +61,13 @@ M6 阶段统一调：线宽、颜色、以及是否对头发单独收窄。
 4. 岸线自然化（剖面 X 方向起伏/弯曲岸线）；浅水通透带加宽 / 沙底色调。
 5. 发布前评估性能（Landscape 32×32 组件、WaterInfo 2048²）。
 - 回退到自建海：`water47_restore_custom.py`。
+
+### 2c. 实机确认 M5 交互（E 键 / 躺姿）
+
+`09-M5交互实现.md` 的交互（走近躺椅 → HUD 提示 → E 躺下/起身）已实现，但**还没在 Play 里人工确认**：
+- E 键是否被 Enhanced Input 吃掉（我们走的是原生 `BindKey`，IMC 里不能有 E）；
+- 躺姿观感（固定 `LieMeshCenterHeight=85`、相机在身体上方是否别扭）。
+有空在 Play 里走到躺椅旁试一次，把结果/截图补进 `docs/09`。
 
 ### 3. 12 个材质槽 = 12 次 DrawCall
 
@@ -109,8 +116,9 @@ M6 阶段统一调：线宽、颜色、以及是否对头发单独收窄。
 
 ### 8. Git LFS 决策
 
-仓库当前约 420MB。如果继续加资产，克隆会变慢。
-M6 时决定：启用 LFS / 清理资产 / 把大文件放 Release。
+仓库当前约 **527MB**（2026-12-16；其中 `Content/Characters/Mannequins/` 模板资产约 388MB、`L_Beach.umap` 11.6MB、`dream_v1.vrm` 15.3MB）。
+如果继续加资产，克隆会变慢。M6 时决定：启用 LFS / 清理模板资产 / 把大文件放 Release。
+（`.gitattributes` 里的 LFS 规则已备好、默认注释；**须在首次大量二进制提交前决定**，事后改要重写历史。）
 
 ---
 
@@ -120,4 +128,11 @@ M6 时决定：启用 LFS / 清理资产 / 把大文件放 Release。
 - [x] UE 5.4 C++ 工程 + 渲染基线（M1）
 - [x] VRoid 角色导入 + MToon 材质修正 + 描边修复（M2）
 - [x] 骨骼重定向链路打通 + 运行时重定向跑通（M3）
+- [x] 海滩场景 `L_Beach`（沙地/海面/天空/道具/布光/黄昏紫调）（M4）
 - [x] 海面 60km + 世界坐标渐变 + 地平线硬带修复 + 沙地真实贴图（M4.5）
+- [x] M5 交互：`ADreamInteractableZone` + `ADreamBeachCharacter` + `ADreamBeachHUD`（待 2c 实机确认）
+- [x] Water 插件水面：Ocean spline 岛洞真凶 → C++ Landscape → WaterInfo 数值诊断 → 清澈见底 → 淡紫远水
+      （docs/10 第 7–9 节；docs/11 第 2 节）
+- [x] 经验沉淀（2026-12-16）：`docs/11-踩坑与经验手册.md`、`docs/README.md`、
+      `docs/reports/water-plugin/README.md`、`AGENTS.md`、根 README 导航/预览/状态更新
+- [x] 自动 Play 截图（`Shot-Play.ps1`：固定机位 / `-WaterDump` / `-PlayerAt`）与编辑器脚本运行器（`Run-EditorScript.ps1`）

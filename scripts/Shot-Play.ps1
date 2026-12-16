@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     自动运行游戏（-game）并截一张固定机位的 Play 画面。
