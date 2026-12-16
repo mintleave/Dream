@@ -47,15 +47,19 @@ M6 阶段统一调：线宽、颜色、以及是否对头发单独收窄。
   `M_Sand_Final` 改成世界坐标 UV，同一材质铺 Landscape。
 - **清澈见底**：材质 `Scattering` 是浑浊度关键（默认 (1,1,1) 时 30 cm 水深就不透明）；
   降到 (0.02,0.035,0.055) 后俯视能看见沙底；`Absorption` 保持默认 (10,150,350)。
-- **浪往岸边滚**：`Ocean.target_wave_mask_depth` 2000 → 250，浪能进浅水；5 个 Gerstner 波、波长 3.2~15 m、振幅 6~24 cm。
-- 自动 Play 截图（`Shot-Play.ps1`）、`-DreamWaterDump`（WaterInfo 数值反解/RT 导出/spline/材质状态）、
+- **浪往岸边滚**：`Ocean.target_wave_mask_depth` 是隐藏总开关（同时影响浪强和「深水色/不透明度」出现深度）：
+  2000 → 250 浪进浅水，但远水在 30~100 m 就变成深蓝带；第四轮按反馈把 mask 调到 **900**（远水变淡紫/长春花蓝），
+  并把 Gerstner 振幅加到 10~40 cm、波长 4~18 m 补偿浪的观感。详见 `docs/10-Water插件.md` 第 9 节。
+- 自动 Play 截图（`Shot-Play.ps1`，支持 `-PlayerAt "x,y"` 把角色传送到指定位置再拍）、
+  `-DreamWaterDump`（WaterInfo 数值反解/RT 导出/spline/材质状态）、
   编辑器脚本运行器（`scripts/ue/Run-EditorScript.ps1`）都已就位；素材/参数可复现（`water44_landscape.py`）。
 
 **下一步（打磨）**：
-1. 泡沫/岸线（`Enable Ocean Foam` + 泡沫参数 / `BeachFoam` 层；岸线湿沙）。
-2. 太阳高光带（`Water Roughness/Specular`、`Water Fresnel *`、`Water Distant Normal *`）。
-3. 岸线自然化（剖面 X 方向起伏/弯曲岸线）；浅水通透带加宽 / 沙底色调。
-4. 发布前评估性能（Landscape 32×32 组件、WaterInfo 2048²）。
+1. 远水浓淡 = `target_wave_mask_depth`（900；想更淡用 1200~2000，想浪更强用 600~700）；等用户看效果再微调。
+2. 泡沫/岸线（`Enable Ocean Foam` + 泡沫参数 / `BeachFoam` 层；岸线湿沙）。
+3. 太阳高光带（`Water Roughness/Specular`、`Water Fresnel *`、`Water Distant Normal *`）。
+4. 岸线自然化（剖面 X 方向起伏/弯曲岸线）；浅水通透带加宽 / 沙底色调。
+5. 发布前评估性能（Landscape 32×32 组件、WaterInfo 2048²）。
 - 回退到自建海：`water47_restore_custom.py`。
 
 ### 3. 12 个材质槽 = 12 次 DrawCall

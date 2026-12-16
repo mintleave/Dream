@@ -15,6 +15,11 @@
 > 把洞挪到干沙滩后伪影消失。同时用 C++ 工具建了 2016 m × 2016 m 的 `BeachLandscape`（沙滩+海床），
 > WaterInfo 有了真实地形；再靠降低材质 `Scattering` 做出「清澈见底」。**L_Beach 现在已经是
 > 插件水 + Landscape 的新基线**（自建 Sea 已删除，可用 `water47_restore_custom.py` 回退）。
+>
+> **第四轮进展（见第 9 节）**：按反馈把远处水面从「深蓝/靛蓝」调成**淡紫色**。
+> 排查发现远水的深色带由 `target_wave_mask_depth`（WaveDepthFalloff）控制，它同时决定浪的衰减与
+> 「深水色/不透明度」出现的深度——于是 mask 250 → 900，并把 Gerstner 振幅/波长加大来补偿浪的观感；
+> 近岸仍是通透青绿 + 见沙底。新图 16–21；参数已写进 `water44_landscape.py`。
 
 ---
 
@@ -315,7 +320,7 @@ Python 没有创建 Landscape 的 API（编辑器「New Landscape」是 EdMode �
 - `Enable Ocean Foam=True` + 默认泡沫参数：截图里没看出明显泡沫（已关，列为待办）；
   泡沫参数（`Foam Distance`、`FoamContrast`、`Front Foam Scale`、`Foam Boost`、`Foam Opacity`…）还没调。
 
-**最终效果图**（1366×768；`Shot-Play.ps1` 固定机位）：
+**最终效果图**（1366×768；`Shot-Play.ps1` 固定机位；第三轮版本，远水偏蓝，第四轮已调淡——见第 9 节）：
 - `09-landscape-sea-player.png`：玩家视角 `250,4150,150,-4,-90,90`
 - `10-landscape-sea-eye.png`：岸边平视 `250,1500,165,-3,-90,85`
 - `11-landscape-sea-close.png`：贴近水线 `250,650,110,-12,-90,85`
@@ -353,3 +358,73 @@ Python 没有创建 Landscape 的 API（编辑器「New Landscape」是 EdMode �
    或微调 `Absorption`（(5,75,175) 之类，让近岸沙底更接近原色）。
 5. **性能**：2 km² / 32×32 组件、WaterInfo 2048² 每次重建；5070 目前无压力，发布前可评估减配。
 6. 场景一致性：道具/角色/交互落点还在 `z=0` 平地；若再改剖面要一起挪。
+
+---
+
+## 9. 第四轮：远水调成「淡紫色」——`WaveDepthFalloff` 是隐藏总开关
+
+> 用户反馈（角色站在水边的截图）：「远处的颜色有点怪，有点太浓了，我喜欢淡紫色」。
+> 结果：远水从「深蓝 + 暗靛蓝浪带」变成**淡紫/长春花蓝**（和天空/雾的紫粉统一），近岸仍是通透青绿 + 见沙底，
+> 浪保留（加大振幅补偿）。新图 **16–21**；参数已写进 `water44_landscape.py`。
+
+### 9.1 排查：这些参数**都不是**远水深色带的原因
+
+固定机位 `250,-150,170,-8,-90,90`（水面上方 1.7m 低机位，和用户截图构图接近）逐项 A/B：
+
+| 改动 | 结果 |
+| --- | --- |
+| `Absorption` 调成淡紫 (140,100,200) | 近岸也变粉紫（青绿没了）；远水暗带**还是暗**（只是偏紫） |
+| `Scattering` 加大到 (0.05~0.08, 0.03~0.055, 0.09~0.13) | 远水略偏紫，暗带不变 |
+| `Water Fresnel Specular=0` / `Water Specular=0` | 暗带仍在 |
+| 关掉远海裙边（`FarDistanceMeshExtent=0`） | 没变化（远海裙边只在 ±1000 m 外，屏幕上是 1px 线） |
+| 改 `Water Albedo`、两层法线强度设 0、`Water Opacity Mask Offset=-300` | 都没用（法线设 0 只让近处变光滑） |
+| `SkyLight.lower_hemisphere_is_black=False` | 没变化 |
+| Gerstner 振幅改 0.5~2cm / steepness 改 0.06 | 暗带形状都不变 |
+| **`Enable Waves=False`** | **暗带消失**，远水变淡紫（但大浪没了） |
+| **`target_wave_mask_depth=5000`** | **暗带消失**，全程淡色（浪被衰减得几乎看不见） |
+| **`target_wave_mask_depth` 800 / 900 / 1200** | 暗带明显变淡、远水淡紫；800~1200 差别不大 |
+
+**结论**：远水那条深色带来自 **`WaveDepthFalloff`（`target_wave_mask_depth`）**。
+从实验看，这个衰减系数不只是乘在浪高/法线上，还控制水体「深水色/不透明度」出现的深度
+（材质函数 `WaveDepthFalloff` 会改材质属性，具体公式没逐行读；行为是实测的）：
+
+- `mask = 250`（第三轮）：`1-exp(-depth/(mask/2))` 在水深 1m 处 ≈0.55、2m 处 ≈0.80、5m 处 ≈0.98
+  → 30~100m 就进入「深水色」→ 一条深蓝带（用户觉得太浓）；
+- `mask = 5000`：整个 0~6m 水深范围系数只有 0.04~0.21 → 永远到不了深水色 → 全海淡紫，但浪也几乎被抹平；
+- `mask = 900`（采用）：1m≈0.20、2m≈0.36、3m≈0.49、5m≈0.67 → 30~100m 保持通透淡紫，只有最远处（深水）略微加深。
+  因为浪也被衰减到 0.2~0.5，于是把 Gerstner 振幅从 6~24cm 加到 **10~40cm**、波长 4~18m 来补偿观感
+  （更大的涌浪也更符合「不要太密」）。
+
+调法：想更淡/更紫 → mask 再大（1200~2000）；觉得浪太弱 → mask 调小（600~700，会换回一点远水颜色）；
+想更偏紫而不是蓝可把 `Absorption` 的 R 提高（代价是近岸青绿变淡，当前没动）。
+
+### 9.2 最终参数（第四轮）
+
+- `Ocean.target_wave_mask_depth = 900`
+- Gerstner：`num_waves=5, seed=7, randomness=0.5, min_wavelength=400, max_wavelength=1800,
+  wavelength_falloff=1.4, min_amplitude=10, max_amplitude=40, amplitude_falloff=1.25,
+  wind_angle_deg=90, direction_angular_spread_deg=20, small/large_wave_steepness=0.25/0.22`
+- MIC 同第 8 节（WaterInfo 开、Waves 开、Foam 关、Absorption 默认、Scattering=(0.02,0.035,0.055)），
+  其余被实验改过的参数（Water Albedo / Fresnel Specular / Water Specular / Roughness / Opacity Mask Offset /
+  Near-Distant Normal Strength）在 `water44_landscape.py` 里显式恢复默认，保证可复现。
+- 新增调试/调参入口：
+  - `water46_tune.py`：`DREAM_FAR_EXTENT`（关远海裙边）、`DREAM_FAR_MAT`（换远海材质）、
+    `DREAM_SKY_PROPS`（改 SkyLight 属性，如 `lower_hemisphere_is_black=False;intensity=1.5`）、`DREAM_SKYLOG=1`；
+  - `Shot-Play.ps1 -PlayerAt "250,500"`（→ `-DreamPlayerAt=x,y`）：截图前把角色传送到指定坐标，
+    用来拍「角色站在水边、机位在身后」这种玩家视角构图（`16` 即如此）；
+  - `water48_inspect_mat.py`：尝试沿材质属性连线 dump Water 材质节点（目前 MaterialAttributes 入口没走通，留作工具）。
+
+### 9.3 新图（第四轮，淡紫远水）
+
+- `16-far-lavender-user.png`：水边低机位 + 角色（机位 `250,800,165,-8,-90,90`，角色在 `250,500`）——对应用户截图构图
+- `17-far-lavender-eye.png`：`250,1500,165,-3,-90,85`
+- `18-far-lavender-close.png`：`250,650,110,-12,-90,85`
+- `19-far-lavender-wide.png`：`0,7000,600,-8,-90,75`
+- `20-far-lavender-lookdown.png`：`250,-1000,250,-30,-90,80`（俯视见沙底）
+- `21-far-lavender-player.png`：`250,4150,150,-4,-90,90`
+
+### 9.4 下一步
+
+1. 按反馈微调：远水浓淡 = `target_wave_mask_depth` 一个旋钮（见 9.1 调法）；浪强 = 振幅/波长 + mask。
+2. 泡沫/白沫线、太阳高光带、岸线自然化、浅水带加宽（见 8.5）。
+3. 拍更多「玩家视角」构图对比（`-PlayerAt` 已可用）。

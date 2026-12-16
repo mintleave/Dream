@@ -11,13 +11,17 @@
    —— 注意 Ocean 的 spline 定义的是海洋网格中间的「岛洞」，必须从默认 ±100m 挪到干沙滩下面（见下面的注释）；
 5. 保存地图 + 打印材质参数清单，供后续调参。
 
-调好的参数（第三轮末尾，water46_tune.py 调出来的）：
-  - 浪：5 个 Gerstner 波，波长 3.2~15m，振幅 6~24cm，风向 90°（朝岸），方向扩散 20°
-  - target_wave_mask_depth = 250（浪能进到浅水；默认 2000 时近岸浪几乎被衰减光）
+调好的参数（第四轮末尾；详见 docs/10-Water插件.md 第 8、9 节）：
+  - 浪：5 个 Gerstner 波，波长 4~18m，振幅 10~40cm，风向 90°（朝岸），方向扩散 20°
+  - target_wave_mask_depth = 900（WaveDepthFalloff 同时管「浪的衰减」和「深水色出现得多快」：
+      250 → 30~100m 就变深蓝（旧版）；5000 → 全程淡色但浪几乎没了；900 是折中）
   - 材质：UseWaterInfoTexture=True / Enable Waves=True / Enable Ocean Foam=False
           Absorption 默认 (10,150,350,8)；Scattering=(0.02,0.035,0.055,0.5)
           （Scattering 是水体浑浊度/不透明度：默认 (1,1,1) 时 30cm 水深就完全不透明，
-            降到 0.02~0.055 才有「清澈见底」；详见 docs/10-Water插件.md 第 8 节）
+            降到 0.02~0.055 才有「清澈见底」；详见第 8 节）
+          其余参数保持默认（Water Fresnel Specular=0.225、Water Specular=0.225、
+          Water Albedo=(0.85,0.85,0.85)、Water Opacity Mask Offset=-24、
+          Default Near/Distant Normal Strength=0.25/0.3）
 """
 import traceback
 import unreal
@@ -263,6 +267,14 @@ try:
     # 清澈见底的关键：Scattering 控制水体浑浊度（默认 (1,1,1) 时 30cm 水深就完全不透明）
     MEL.set_material_instance_vector_parameter_value(mic, "Absorption", unreal.LinearColor(10.0, 150.0, 350.0, 8.0))
     MEL.set_material_instance_vector_parameter_value(mic, "Scattering", unreal.LinearColor(0.02, 0.035, 0.055, 0.5))
+    # 其余曾被 water46_tune.py 试过的参数显式恢复默认，保证从任何状态跑本脚本都得到同一套结果
+    MEL.set_material_instance_vector_parameter_value(mic, "Water Albedo", unreal.LinearColor(0.85, 0.85, 0.85, 0.5))
+    MEL.set_material_instance_scalar_parameter_value(mic, "Water Fresnel Specular", 0.225)
+    MEL.set_material_instance_scalar_parameter_value(mic, "Water Specular", 0.225)
+    MEL.set_material_instance_scalar_parameter_value(mic, "Water Roughness", 0.02)
+    MEL.set_material_instance_scalar_parameter_value(mic, "Water Opacity Mask Offset", -24.0)
+    MEL.set_material_instance_scalar_parameter_value(mic, "Default Near Normal Strength", 0.25)
+    MEL.set_material_instance_scalar_parameter_value(mic, "Default Distant Normal Strength", 0.3)
     unreal.EditorAssetLibrary.save_asset(mic_path, False)
     log("MIC saved: {}".format(mic_path))
     dump_mi(mic)
@@ -279,15 +291,15 @@ try:
     ocean.set_actor_label("Ocean")
     comp = ocean.get_component_by_class(unreal.WaterBodyComponent)
     comp.set_editor_property("ocean_extents", unreal.Vector2D(200000.0, 200000.0))
-    comp.set_editor_property("target_wave_mask_depth", 250.0)  # 浪在浅水的衰减范围：越小浪越靠近岸边
+    comp.set_editor_property("target_wave_mask_depth", 900.0)  # 见文件头：同时影响浪强与「深水色」出现的深度
     ocean.set_water_material(mic)
 
     waves = unreal.new_object(unreal.GerstnerWaterWaves, outer=ocean, name="BeachWaves")
     gen = unreal.new_object(unreal.GerstnerWaterWaveGeneratorSimple, outer=waves, name="BeachWaveGen")
-    vals = dict(num_waves=5, seed=7, randomness=0.5, min_wavelength=320.0, max_wavelength=1500.0,
-                wavelength_falloff=1.4, min_amplitude=6.0, max_amplitude=24.0, amplitude_falloff=1.25,
+    vals = dict(num_waves=5, seed=7, randomness=0.5, min_wavelength=400.0, max_wavelength=1800.0,
+                wavelength_falloff=1.4, min_amplitude=10.0, max_amplitude=40.0, amplitude_falloff=1.25,
                 wind_angle_deg=90.0, direction_angular_spread_deg=20.0, small_wave_steepness=0.25,
-                large_wave_steepness=0.2, steepness_falloff=1.0)
+                large_wave_steepness=0.22, steepness_falloff=1.0)
     for k, v in vals.items():
         gen.set_editor_property(k, v)
     waves.set_editor_property("gerstner_wave_generator", gen)

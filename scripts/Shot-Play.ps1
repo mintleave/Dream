@@ -18,6 +18,7 @@ param(
     [int]$ResX = 1366,
     [int]$ResY = 768,
     [string]$ExecCmds = '',
+    [string]$PlayerAt = '',
     [switch]$WaterDump,
     [switch]$KeepGame
 )
@@ -41,6 +42,7 @@ $argList = @(
     "-DreamShot=$($Delay.ToString([System.Globalization.CultureInfo]::InvariantCulture)):$Name"
 )
 if ($ExecCmds) { $argList += "-ExecCmds=$ExecCmds" }
+if ($PlayerAt) { $argList += "-DreamPlayerAt=$PlayerAt" }
 if ($WaterDump) { $argList += '-DreamWaterDump' }
 Start-Process $ue -ArgumentList $argList | Out-Null
 

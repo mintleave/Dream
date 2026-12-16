@@ -10,6 +10,7 @@
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "ImageUtils.h"
@@ -221,6 +222,30 @@ namespace
 					Cam->GetCameraComponent()->SetFieldOfView(Fov);
 					PC->SetViewTarget(Cam);
 					UE_LOG(LogTemp, Log, TEXT("[Dream] 固定机位 (%s)"), *ViewSpec);
+				}
+			}
+		}
+
+		// -DreamPlayerAt=x,y：把角色传送到指定坐标（用于拍和玩家视角类似的构图）
+		{
+			const TCHAR* Cmd = FCommandLine::Get();
+			const FString Key = TEXT("-DreamPlayerAt=");
+			if (const TCHAR* Found = FCString::Strstr(Cmd, *Key))
+			{
+				const TCHAR* Start = Found + Key.Len();
+				const TCHAR* End = Start;
+				while (*End && !FChar::IsWhitespace(*End))
+				{
+					++End;
+				}
+				TArray<FString> XY;
+				FString(static_cast<int32>(End - Start), Start).ParseIntoArray(XY, TEXT(","), false);
+				APlayerController* PC = UGameplayStatics::GetPlayerController(GameMode, 0);
+				APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+				if (XY.Num() >= 2 && Pawn)
+				{
+					Pawn->SetActorLocation(FVector(FCString::Atof(*XY[0]), FCString::Atof(*XY[1]), 250.0f), false, nullptr, ETeleportType::TeleportPhysics);
+					UE_LOG(LogTemp, Log, TEXT("[Dream] 角色传送到 (%s)"), *FString(static_cast<int32>(End - Start), Start));
 				}
 			}
 		}

@@ -96,6 +96,65 @@ try:
     if mic_spec:
         set_mic(mic_spec)
 
+    # ---- 诊断/调参用：远海裙边（WaterZone 的 WaterMeshComponent.FarDistanceMaterial/Extent）
+    # DREAM_FAR_EXTENT="0" 关掉远海裙边；DREAM_FAR_MAT="none" 把远海材质置空；DREAM_FAR_MAT="/Water/..." 换材质
+    fe = os.environ.get("DREAM_FAR_EXTENT", "")
+    fm = os.environ.get("DREAM_FAR_MAT", "")
+    if fe or fm:
+        zone = None
+        for a in unreal.EditorLevelLibrary.get_all_level_actors():
+            if a.get_actor_label() == "WaterZone":
+                zone = a
+                break
+        if zone is None:
+            raise RuntimeError("地图里没有 WaterZone")
+        wmc = zone.get_component_by_class(unreal.WaterMeshComponent)
+        if wmc is None:
+            raise RuntimeError("WaterZone 上没有 WaterMeshComponent")
+        try:
+            log("far mat before = {}".format(wmc.get_editor_property("far_distance_material")))
+            log("far extent before = {}".format(wmc.get_editor_property("far_distance_mesh_extent")))
+        except Exception as ex:
+            log("far props query fail: {}".format(ex))
+        if fm:
+            target = None if fm.lower() in ("none", "null", "") else unreal.load_asset(fm)
+            try:
+                wmc.set_editor_property("far_distance_material", target)
+                log("far mat -> {}".format(target))
+            except Exception as ex:
+                log("set far mat fail: {}".format(ex))
+        if fe:
+            try:
+                wmc.set_editor_property("far_distance_mesh_extent", float(fe))
+                log("far extent -> {}".format(wmc.get_editor_property("far_distance_mesh_extent")))
+            except Exception as ex:
+                log("set far extent fail: {}".format(ex))
+
+    sky_props = os.environ.get("DREAM_SKY_PROPS", "")
+    skylog = os.environ.get("DREAM_SKYLOG", "")
+    if sky_props or skylog:
+        for a in unreal.EditorLevelLibrary.get_all_level_actors():
+            if a.get_class().get_name() == "SkyLight":
+                c = a.get_component_by_class(unreal.SkyLightComponent)
+                if skylog:
+                    log("--- skylight {} at {} ---".format(a.get_actor_label(), a.get_actor_location()))
+                    for p in ("source_type", "real_time_capture", "intensity", "light_color", "cubemap",
+                              "lower_hemisphere_is_black", "sky_distance_threshold", "cast_shadows", "mobility",
+                              "volumetric_scattering_intensity"):
+                        try:
+                            log("  {} = {}".format(p, c.get_editor_property(p)))
+                        except Exception as ex:
+                            log("  {} fail: {}".format(p, ex))
+                for item in [x.strip() for x in sky_props.split(";") if x.strip()]:
+                    k, v = item.split("=", 1)
+                    vl = v.strip().lower()
+                    val = True if vl in ("1", "true") else (False if vl in ("0", "false") else float(v))
+                    try:
+                        c.set_editor_property(k, val)
+                        log("skylight {} -> {}".format(k, c.get_editor_property(k)))
+                    except Exception as ex:
+                        log("skylight {} set fail: {}".format(k, ex))
+
     log("save_current_level -> {}".format(unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()))
 except Exception:
     log(traceback.format_exc())
