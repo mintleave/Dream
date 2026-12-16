@@ -9,6 +9,12 @@
 > 水体材质在 `UseWaterInfoTexture=True` 时采样了无效的 WaterInfo（无 Landscape），
 > 关掉后水面干净但失去深度色/特色；同时发现之前材质参数没生效是因为 `save_asset` 默认只存脏包。
 > 下一步仍是 **Landscape 让 WaterInfo 变有效**。
+>
+> **第三轮进展（见第 8 节，已解决）**：冰凌伪影的**真正直接原因**是 `WaterBodyOcean` 的 spline
+> 定义的是「海洋中间的岛洞」，默认 ±100 m 的洞正好盖住岸边浅水 → 近岸 WaterInfo 里没有水面数据；
+> 把洞挪到干沙滩后伪影消失。同时用 C++ 工具建了 2016 m × 2016 m 的 `BeachLandscape`（沙滩+海床），
+> WaterInfo 有了真实地形；再靠降低材质 `Scattering` 做出「清澈见底」。**L_Beach 现在已经是
+> 插件水 + Landscape 的新基线**（自建 Sea 已删除，可用 `water47_restore_custom.py` 回退）。
 
 ---
 
@@ -164,6 +170,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 `
 日志确认 `groundZMin=-5010`，RT 内容基本是均匀常量），材质按它算深度 → 在真水深过渡处对不上 → 炸成冰凌。
 **给沙滩加 Landscape（让 WaterInfo 反映真实地形/水深）是继续 A 方案的前提。**
 
+> ⚠️ **第三轮修正（见第 8 节）**：上面「无 Landscape → WaterInfo 无效 → 冰凌」只是链条的一半。
+> 加上 Landscape 后冰凌**仍在**；继续查 WaterInfo 数值才发现真正直接原因是 **Ocean spline 默认 ±100 m
+> 的「岛洞」盖住了岸边**，WaterInfo 近岸根本没有水面数据（B=0 → 材质解出 `waterZ = groundZ - 256`）。
+> 把 spline 洞挪到干沙滩后冰凌立刻消失。Landscape 仍然必需——它让沙底可见、水深/浅水过渡真实，
+> 否则整片沙滩会被当成 5 m 深海淹没（A/B 见第 8.1 节）。
+
 ### 7.2 重要坑：`EditorAssetLibrary.save_asset` 默认只存「脏」包 → 材质参数白改
 
 - `MEL.set_material_instance_*` 改完，**同一进程里读回是生效的**、`save_asset(path)` 也返回 True，
@@ -214,3 +226,130 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 `
    Absorption/Scattering（浅水青绿→远处蓝紫）、泡沫、浪高/波长（朝岸、别太密）、太阳高光带。
 3. 若 Landscape 路线成本过高：退回自建海做「假清澈」（近岸浅青渐变 + 透沙），
    插件材质则用 `UseWaterInfoTexture=False` 的干净水面做反射/高光层叠加——两条路都可行，按效果择优。
+
+---
+
+## 8. 第三轮：Landscape + Ocean spline 的「岛洞」= 冰凌真凶；水面调清
+
+> 结果：冰凌伪影消失；`L_Beach` 换成 **BeachLandscape（沙滩+海床）+ 插件 Ocean** 的新基线；
+> 水面做到「近岸清澈见底（能看见沙底纹理）、浪从海面往岸边滚、远处蓝紫」。
+> 对比图在 `docs/reports/water-plugin/` 的 09–15。
+
+### 8.1 真正根因：`WaterBodyOcean` 的 spline 定义的是「海洋中间的岛洞」
+
+给沙滩加上 Landscape 后，`UseWaterInfoTexture=True` 的冰凌带**还在**——说明「无 Landscape」不是直接原因。
+于是给 `-DreamWaterDump` 加了**数值采样**（`ReadFloat16Pixels` 读回 WaterInfo RT，把
+R,G=速度编码 / B=归一化水面 Z / A=归一化地面 Z 反解成世界 Z），结果一目了然：
+
+| 采样点（x=0） | 反解 groundZ | 反解 waterZ | 说明 |
+| --- | --- | --- | --- |
+| y = -900 m … -30 m | 与剖面一致（-593 … -436） | -10（正常） | 正常水面：R=G=0.5, B=0.5 |
+| y = -10 m … +30 m（岸边浅水/沙滩） | 与剖面一致（-274 … 0） | **-530 … -256（离谱）** | R=G=0, **B=0** → 该处根本没有水面数据 |
+| x = ±50 m, y = -5 m | -162 | -10（正常） | 说明洞在 **x∈[-100,100]** 范围内 |
+
+同时 dump 出 `spline pts=4: (10000,-10000,-10) (10000,10000,-10) (-10000,10000,-10) (-10000,-10000,-10)`
+——**Ocean 的 spline 是 ±100 m 的方块**。查 `UWaterBodyOceanComponent::GenerateWaterBodyMesh`：
+spline 多边形被当作 **island（海洋网格中间挖掉的洞）**，所以 `|x|<100 m、y∈[-100,100] m` 这块
+**根本没有 Ocean 网格**；WaterInfo 的 Color/Depth pass 只画 WaterBody 的 info mesh → 近岸 B=0；
+merge shader 对 `B<=0` 的像素走 `DecodeWaterInfoZHeight` 的 `WaterZ = GroundZ - 256`，
+材质拿到远低于海底的「水面高度」→ 深水色/泡沫/折射全乱 → 冰凌状伪影。改海床长度时洞的边界没变，
+所以之前观察到的「伪影位置随水深过渡移动」其实是它跟着「洞边界 + 岸线」走。
+
+**修法**：把 spline 4 个点挪到干沙滩下面（`y=100..120 m`，那里本来就没可见水面）：
+```python
+spline = ocean.get_water_spline()
+spline.set_location_at_spline_point(i, unreal.Vector(±10000, 10000..12000, -10), WORLD, True)
+comp.on_water_body_changed(True, False, True)   # 重建 WaterInfoMesh（否则读到的还是旧洞位置）
+```
+冰凌立刻消失。
+
+**A/B 对照（spline 已修好）**：
+- 有 Landscape + `UseWaterInfoTexture=True`：干净、深度色正确（`09`~`13`）；
+- **删掉 Landscape**（`water45_nolandscape.py`）：**没有冰凌**，但整片沙滩被当成 5 m 深海淹没
+  （WaterInfo fallback `groundZMin=-5010`、depth=5000 cm → 水面全不透明，看不见沙底，`14-ab-nolandscape-flooded.png`）。
+- 所以两件事各自的作用要分清：**spline 洞 = 冰凌；Landscape = 沙底/水深/透明度真实**。两者都需要。
+
+### 8.2 Landscape：C++ 工具 `UDreamLandscapeBuilder::CreateLandscapeFromYProfile`
+
+Python 没有创建 Landscape 的 API（编辑器「New Landscape」是 EdMode 的 UI 流程），
+而 `ALandscapeProxy::Import`（`Runtime/Landscape`，和编辑器 New Landscape 走同一条路径）
+本身是公开的 C++ API。于是在游戏模块加了一个 BlueprintCallable 工具，Python 直接调：
+
+- `Source/DreamBeach/DreamLandscapeBuilder.h/.cpp`；`DreamBeach.Build.cs` 加 `"Landscape"` 依赖。
+- 输入一条**一维 Y 剖面**（每个顶点世界高度 cm，X 方向等高）；内部 `SpawnActor<ALandscape>` +
+  `Import(..., 0, 0, SizeX-1, SizeY-1, SectionsPerComponent, QuadsPerSection, ...)`。
+- `water44_landscape.py` 里建 **32×32 组件 × 63 quads/组件、XY=100 cm/顶点、Z=100**
+  → 2016 m × 2016 m，中心 `(0,-200m)`：
+  - y=+808 m 沙滩 z=0（道具/出生点都在 z≈0 的平地）；
+  - y=0 水线 z=-10（与 Ocean 水位一致）；
+  - y=-1208 m 海床 z=-620（水深 0→6 m 渐变；`CTRL` 表在脚本里，改它就能调岸线坡度）。
+- `L_Beach.umap` 体积几乎没涨（115 KB）：高度场是 1D 等高的，压缩后很小。
+- 原来场景里的 `Sea`、`Seabed`、`Ground_Sand` 全部删掉：**Landscape 就是沙滩+海床**；
+  道具/角色碰撞都直接落在 Landscape 上（已验证角色正常站在沙滩上、影子和原来一致）。
+- `M_Sand_Final` 改成**世界坐标 UV**：`WorldPosition → ComponentMask(RG) → ×(1/363.6)`，
+  与原来平面 `tiling 110 / 400 m` 等价（3.64 m 一个贴图周期）；基色（0.97,0.92,0.88、权重 88%）、
+  法线 20%（与 `sand2_clean.py` 一致）、粗糙度 0.93、高光 0.10 全部沿用。
+  这样同一份材质平地/平面都能用，`water47_restore_custom.py` 回退时平面也正常。
+- 新增脚本：`water44_landscape.py`（重建整套水+地形）、`water45_nolandscape.py`（A/B 删 Landscape）、
+  `water46_tune.py`（改 MIC / 浪 / 衰减，支持 `DREAM_MIC2`/`DREAM_WAVES`/`DREAM_MASK_DEPTH`）、
+  `water47_restore_custom.py`（回退到自建海基线）；以及 `scripts/ue/Run-EditorScript.ps1`
+  （启动编辑器跑 `-ExecutePythonScript`、轮询 done 文件、结束后杀编辑器并打印 `[Wxx]` 日志）。
+
+### 8.3 调参：为什么之前水「不透明、不透底」——关键是 Scattering
+
+- 材质是 `MSM_SingleLayerWater`（`Water_Material` → `WaterAttributes` 层 → SingleLayerWater 输出）。
+  真正控制「浑浊度/透不透」的是 **`Scattering`**，`Absorption` 更多决定深水色调：
+  - 默认 `Scattering=(1,1,1,0.5)`：水深 30 cm 就完全不透明（俯视只看到蓝，看不到沙底）；
+  - 只把 `Absorption` 降到 (2,25,60) 几乎没变化；
+  - 把 `Scattering` 降到 0（`15-ab-scattering-zero-water-clear.png`）：**从水面上方俯视立刻清澈见底**，
+    沙纹 + 浪面高光都在；
+  - 最终取 `Scattering=(0.02,0.035,0.055,0.5)`（留一点蓝色散射/体色），`Absorption` 保持默认 (10,150,350,8)；
+    `Water Opacity Mask Offset` 调 -24 / -100 看不出可见差别（保持默认）。
+  - 说明：`Scattering` 和 `Absorption` 在材质里不是直接当 SingleLayerWater 系数用的（数值量级被材质重新映射过），
+    上面的数值是**实测**结论，不是公式推出来的。
+- **浪往岸边滚**：`Ocean` 的 `target_wave_mask_depth` 默认 2000 cm，材质里
+  `ComputeWaveDepthAttenuationFactorNew = 1 - exp(-depth / (mask/2))` → 2 m 以浅的浪几乎被衰减光；
+  降到 **250** 后浪能进到浅水。Gerstner 参数（`GerstnerWaterWaveGeneratorSimple`）：
+  5 个波、波长 320–1500 cm、振幅 6–24 cm、`seed=7`、`randomness=0.5`、`wind_angle_deg=90`（朝岸）、
+  `direction_angular_spread_deg=20`、`small/large_wave_steepness=0.25/0.2`。
+- `Enable Ocean Foam=True` + 默认泡沫参数：截图里没看出明显泡沫（已关，列为待办）；
+  泡沫参数（`Foam Distance`、`FoamContrast`、`Front Foam Scale`、`Foam Boost`、`Foam Opacity`…）还没调。
+
+**最终效果图**（1366×768；`Shot-Play.ps1` 固定机位）：
+- `09-landscape-sea-player.png`：玩家视角 `250,4150,150,-4,-90,90`
+- `10-landscape-sea-eye.png`：岸边平视 `250,1500,165,-3,-90,85`
+- `11-landscape-sea-close.png`：贴近水线 `250,650,110,-12,-90,85`
+- `12-landscape-sea-wide.png`：高机位全景 `0,7000,600,-8,-90,75`
+- `13-landscape-sea-lookdown-clear.png`：水面上方俯视（**清澈见底**，能看见沙底纹理）`250,-1000,250,-30,-90,80`
+
+### 8.4 当前状态（第三轮结束）
+
+- `L_Beach`：`BeachLandscape` + `Ocean`/`WaterZone`（(0,0,-10)，zone 2000 m，WaterInfo RT 2048²）
+  + 原有道具/角色/光照/雾；自建 `Sea`/`Ground_Sand`/`Seabed` 已删除。
+- `/Game/Environment/Water/MI_Ocean_Beach`：**未改动**（仍是「默认 + WaterInfo 关 + 泡沫关」干净基线）；
+  新资产 **`MI_Ocean_Beach_Landscape`**：WaterInfo 开、Waves 开、Foam 关、Scattering=(0.02,0.035,0.055)、
+  Absorption 默认、其余默认。
+- `M_Sand_Final`：世界坐标 UV（材质外观与之前一致）。
+- 复现：
+  ```
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 -Script scripts\ue\water44_landscape.py -DoneFile _downloads\p93_done.txt
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -View "250,4150,150,-4,-90,90" -Name "check" -Delay 12
+  ```
+- 回退到第三轮之前的自建海：`Run-EditorScript.ps1 -Script scripts\ue\water47_restore_custom.py -DoneFile _downloads\p96_done.txt`
+  （或 `git checkout` 地图/材质/删掉 Landscape 相关资产与源码依赖）。
+- 调试：`-DreamWaterDump` 现在会：打印 Zone 中心/范围/groundZMin/height extents、RT 尺寸、导出 RT PNG、
+  **逐点打印 WaterInfo 反解出来的 groundZ/waterZ/depth**、打印 Ocean spline 点、各 PrimitiveComponent 的包围盒、
+  WaterMesh 实际材质、MID 关键参数。
+
+### 8.5 下一步
+
+1. **泡沫/岸线**：开 `Enable Ocean Foam` 调泡沫参数（或 `BeachFoam` 层），做浪拍岸的白色泡沫线；
+   也可以给 Landscape 加 `WaterBrush` / 岸线湿沙变深。
+2. **太阳高光带**：调 `Water Roughness/Specular`、`Water Fresnel Specular/Roughness`、`Water Distant Normal*`，
+   让夕阳在水面拉出更明显的高光路径（参考之前自建海的 M6 金色反光带）。
+3. **岸线自然化**：目前剖面 X 方向等高（直岸线）；可以给 C++ 工具加 X 方向起伏/弯曲岸线
+   （或 2D 高度场 + 噪声），浪拍岸会更自然。
+4. **浅水区宽度/沙底色调**：改 `water44_landscape.py` 的 `CTRL` 剖面（岸坡更缓 → 浅水通透带更宽）
+   或微调 `Absorption`（(5,75,175) 之类，让近岸沙底更接近原色）。
+5. **性能**：2 km² / 32×32 组件、WaterInfo 2048² 每次重建；5070 目前无压力，发布前可评估减配。
+6. 场景一致性：道具/角色/交互落点还在 `z=0` 平地；若再改剖面要一起挪。

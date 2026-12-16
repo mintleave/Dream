@@ -6,6 +6,7 @@
 #include "UObject/ConstructorHelpers.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/PrimitiveComponent.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -22,8 +23,10 @@
 #include "Serialization/MemoryWriter.h"
 #include "TimerManager.h"
 #include "UnrealClient.h"
+#include "WaterBodyActor.h"
 #include "WaterBodyComponent.h"
 #include "WaterMeshComponent.h"
+#include "WaterSplineComponent.h"
 #include "WaterZoneActor.h"
 
 namespace
@@ -66,6 +69,41 @@ namespace
 				{
 					UE_LOG(LogTemp, Warning, TEXT("[DreamWater] RT export failed"));
 				}
+
+				// 数值采样：直接读 RT 的 RGBA（R,G=速度编码；B=归一化水面 Z；A=归一化地面 Z），
+				// 反解成世界 Z，用来确认 WaterInfo 里到底写进了什么。
+				TArray<FFloat16Color> Pixels;
+				FTextureRenderTargetResource* RTRes = RT->GameThread_GetRenderTargetResource();
+				if (RTRes && RTRes->ReadFloat16Pixels(Pixels) && Pixels.Num() == RT->SizeX * RT->SizeY)
+				{
+					const float GroundZMin = Zone->GetGroundZMin();
+					const FVector InfoCenter = Zone->GetDynamicWaterInfoCenter();
+					const FVector InfoExtent = Zone->GetDynamicWaterInfoExtent();
+					auto Sample = [&](float X, float Y)
+					{
+						const int32 PX = FMath::Clamp(FMath::RoundToInt(((X - (InfoCenter.X - InfoExtent.X * 0.5f)) / InfoExtent.X) * RT->SizeX), 0, RT->SizeX - 1);
+						const int32 PY = FMath::Clamp(FMath::RoundToInt(((Y - (InfoCenter.Y - InfoExtent.Y * 0.5f)) / InfoExtent.Y) * RT->SizeY), 0, RT->SizeY - 1);
+						const FFloat16Color& P = Pixels[PY * RT->SizeX + PX];
+						const float R = P.R;
+						const float G = P.G;
+						const float B = P.B;
+						const float A = P.A;
+						const float GroundZ = A * (H.Y - GroundZMin) + GroundZMin;
+						const float WaterZ = (B > 0.f) ? (B * (H.Y - H.X) + H.X) : (GroundZ - 256.f);
+						UE_LOG(LogTemp, Log, TEXT("[DreamWater] sample x=%.0f y=%.0f px=(%d,%d) rgba=(%.3f,%.3f,%.3f,%.3f) groundZ=%.1f waterZ=%.1f depth=%.1f"),
+							X, Y, PX, PY, R, G, B, A, GroundZ, WaterZ, WaterZ - GroundZ);
+					};
+					for (float Y : { -90000.f, -60000.f, -30000.f, -10000.f, -5000.f, -1000.f, 0.f, 1000.f, 5000.f, 30000.f })
+					{
+						Sample(0.f, Y);
+					}
+					Sample(-50000.f, -5000.f);
+					Sample(50000.f, -5000.f);
+				}
+				else
+				{
+					UE_LOG(LogTemp, Warning, TEXT("[DreamWater] ReadFloat16Pixels failed"));
+				}
 			}
 
 			if (const UWaterMeshComponent* WMC = Zone->GetWaterMeshComponent())
@@ -90,6 +128,33 @@ namespace
 				UE_LOG(LogTemp, Log, TEXT("[DreamWater] Body=%s idx=%d hasWaves=%d maxWave=%.2f targetMaskDepth=%.1f zone=%s"),
 					*Body->GetName(), Body->GetWaterBodyIndex(), Body->HasWaves() ? 1 : 0, Body->GetMaxWaveHeight(),
 					Body->TargetWaveMaskDepth, Body->GetWaterZone() ? *Body->GetWaterZone()->GetName() : TEXT("NULL"));
+
+				if (const UWaterSplineComponent* Spline = Body->GetWaterSpline())
+				{
+					FString SplineStr;
+					const int32 NumPts = Spline->GetNumberOfSplinePoints();
+					for (int32 i = 0; i < NumPts; ++i)
+					{
+						const FVector P = Spline->GetLocationAtSplinePoint(i, ESplineCoordinateSpace::World);
+						SplineStr += FString::Printf(TEXT("(%.0f,%.0f,%.0f) "), P.X, P.Y, P.Z);
+					}
+					UE_LOG(LogTemp, Log, TEXT("[DreamWater] spline pts=%d: %s"), NumPts, *SplineStr);
+				}
+				// 信息网格组件在 Water 插件的 Private 头里，这里遍历 owner 上的 PrimitiveComponent 看名字/包围盒
+				if (const AActor* Owner = Body->GetOwner())
+				{
+					for (UActorComponent* Comp : Owner->GetComponents())
+					{
+						if (const UPrimitiveComponent* Prim = Cast<UPrimitiveComponent>(Comp))
+						{
+							const FBox B = Prim->Bounds.GetBox();
+							UE_LOG(LogTemp, Log, TEXT("[DreamWater] comp %s (%s) bounds=(%.0f,%.0f,%.0f)-(%.0f,%.0f,%.0f) visible=%d registered=%d"),
+								*Prim->GetName(), *Prim->GetClass()->GetName(),
+								B.Min.X, B.Min.Y, B.Min.Z, B.Max.X, B.Max.Y, B.Max.Z,
+								Prim->IsVisible() ? 1 : 0, Prim->IsRegistered() ? 1 : 0);
+						}
+					}
+				}
 
 				if (UMaterialInstanceDynamic* MID = Body->GetWaterMaterialInstance())
 				{

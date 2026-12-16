@@ -36,21 +36,27 @@ M6 阶段统一调：线宽、颜色、以及是否对头发单独收窄。
 
 ## 🟡 中优先级（M4/M5 做完再处理）
 
-### 2b. 海面：Water 插件（A 方案）— 进行中
+### 2b. 海面：Water 插件（A 方案）— 已接通，继续打磨
 
-**现状**（详见 `docs/10-Water插件.md`）：
-- 之前「插件水完全看不见」的根因已修：Ocean 只放在离岸 300 m 外（见第 1 节）；
-- **冰凌状伪影根因已锁定**：水体材质 `UseWaterInfoTexture=True` 时采样了无效 WaterInfo（无 Landscape）
-  → 关掉后水面干净通透，但失去深度色/浪纹（只剩淡淡反射）；
-- **材质调参大坑**：`EditorAssetLibrary.save_asset` 默认只存脏包 → 之前一轮参数修改实际没落盘；
-  正确写法是 `mic.modify()` + `save_asset(path, False)`，并另起进程校验（见第 7.2 节）；
-- `L_Beach` 目前是**自建 `Sea` 基线**；`MI_Ocean_Beach` 已重置为「默认 + WaterInfo 关 + 泡沫关」干净基线；
-  自动 Play 截图（`Shot-Play.ps1`）与 `-DreamWaterDump`（导出 WaterInfo/材质/MID 状态）已就位。
+**现状**（详见 `docs/10-Water插件.md` 第 8 节）：
+- **冰凌伪影已解决**：真正直接原因是 `WaterBodyOcean` 的 spline 是「海洋中间的岛洞」，
+  默认 ±100 m 的洞正好盖住岸边浅水 → 近岸 WaterInfo 没有水面数据（B=0 → 材质解出离谱的 waterZ）。
+  把洞挪到干沙滩下面后伪影消失；`L_Beach` 已换成 **BeachLandscape + 插件 Ocean** 的新基线（自建 Sea 删除）。
+- **Landscape 已加**：`UDreamLandscapeBuilder::CreateLandscapeFromYProfile`（C++，游戏模块）建了
+  2016 m × 2016 m 的 `BeachLandscape`（沙滩 z=0 → 水线 y=0 z=-10 → 海床 z=-620），
+  `M_Sand_Final` 改成世界坐标 UV，同一材质铺 Landscape。
+- **清澈见底**：材质 `Scattering` 是浑浊度关键（默认 (1,1,1) 时 30 cm 水深就不透明）；
+  降到 (0.02,0.035,0.055) 后俯视能看见沙底；`Absorption` 保持默认 (10,150,350)。
+- **浪往岸边滚**：`Ocean.target_wave_mask_depth` 2000 → 250，浪能进浅水；5 个 Gerstner 波、波长 3.2~15 m、振幅 6~24 cm。
+- 自动 Play 截图（`Shot-Play.ps1`）、`-DreamWaterDump`（WaterInfo 数值反解/RT 导出/spline/材质状态）、
+  编辑器脚本运行器（`scripts/ue/Run-EditorScript.ps1`）都已就位；素材/参数可复现（`water44_landscape.py`）。
 
-**下一步**：**给沙滩加 Landscape**，让 `UpdateWaterInfoTexture` 能收集到真实地形（目前只认 `ALandscapeProxy`），
-从而拿到有效 WaterInfo；再开回 `UseWaterInfoTexture=True` 重测伪影与浅水过渡，然后调色/浪/高光。
-难点：Python 没有 Landscape 创建 API，需编辑器手工建或写 C++ 导入工具（下轮评估）。
-若成本过高，则退回自建海做「假清澈」，或把「WaterInfo 关」的干净水面当反射层叠加。
+**下一步（打磨）**：
+1. 泡沫/岸线（`Enable Ocean Foam` + 泡沫参数 / `BeachFoam` 层；岸线湿沙）。
+2. 太阳高光带（`Water Roughness/Specular`、`Water Fresnel *`、`Water Distant Normal *`）。
+3. 岸线自然化（剖面 X 方向起伏/弯曲岸线）；浅水通透带加宽 / 沙底色调。
+4. 发布前评估性能（Landscape 32×32 组件、WaterInfo 2048²）。
+- 回退到自建海：`water47_restore_custom.py`。
 
 ### 3. 12 个材质槽 = 12 次 DrawCall
 
