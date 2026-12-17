@@ -93,3 +93,6 @@ LocalConfig.ini
 
 # Fab 下载的第三方资产（许可不允许再分发，不进仓库）
 DreamBeach/Plugins/Beach chair*/
+
+# Python cache
+__pycache__/

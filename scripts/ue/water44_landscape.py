@@ -1,27 +1,32 @@
 # -*- coding: utf-8 -*-
-"""Water 插件第三轮：给沙滩加 Landscape（让 WaterInfo 拿到真实地形深度）。
+"""Water 插件整套场景重建（第三~五轮；一条命令得到当前所有水面/岸线效果）。
 
 做的事：
 1. 删掉自建海 / 旧海床 / 旧沙地平面 / 旧 Water 设置；
 2. 重建 M_Sand_Final：UV 改「世界 XY / 364cm」——这样同一份材质既能铺平面也能铺 Landscape；
 3. 调 C++ 工具 DreamLandscapeBuilder.CreateLandscapeFromYProfile 建一块 2016m x 2016m 的 Landscape：
-   y=+808m 干沙滩(z=0) → y=0 水线(z=-10) → y=-1208m 深海(z=-620)；
+   y=+808m 干沙滩(z=0) → 水线(z=-10) → y=-1208m 深海(z=-620)；
+   第五轮起岸线随 X 弯曲（SHORE_BEND：水线 y = bend(x)，见下），不再是笔直一条线；
 4. 在 (0,0,-10) 重建 WaterZone + Ocean（轻浪、朝岸），材质用 MI_Ocean_Beach 的副本 MI_Ocean_Beach_Landscape
    （保留 MI_Ocean_Beach 作为干净基线），打开 UseWaterInfoTexture；
    —— 注意 Ocean 的 spline 定义的是海洋网格中间的「岛洞」，必须从默认 ±100m 挪到干沙滩下面（见下面的注释）；
-5. 保存地图 + 打印材质参数清单，供后续调参。
+5. 保存地图 + 打印材质参数清单，供后续调参；
+6. 调用 water50_shorefoam.py：自建岸线白沫带（M_ShoreFoam + T_FoamMask + 平面 ShoreFoam）。
 
-调好的参数（第四轮末尾；详见 docs/10-Water插件.md 第 8、9 节）：
+调好的参数（第五轮末尾；详见 docs/10-Water插件.md 第 8~10 节）：
   - 浪：5 个 Gerstner 波，波长 4~18m，振幅 10~40cm，风向 90°（朝岸），方向扩散 20°
   - target_wave_mask_depth = 900（WaveDepthFalloff 同时管「浪的衰减」和「深水色出现得多快」：
       250 → 30~100m 就变深蓝（旧版）；5000 → 全程淡色但浪几乎没了；900 是折中）
+  - 岸线弯曲：SHORE_BEND（A1=180cm/L1=70m/P1=0.6 + A2=55cm/L2=19m/P2=1.1）→ 水线 ±2.35m 起伏
   - 材质：UseWaterInfoTexture=True / Enable Waves=True / Enable Ocean Foam=False
           Absorption 默认 (10,150,350,8)；Scattering=(0.02,0.035,0.055,0.5)
           （Scattering 是水体浑浊度/不透明度：默认 (1,1,1) 时 30cm 水深就完全不透明，
             降到 0.02~0.055 才有「清澈见底」；详见第 8 节）
-          其余参数保持默认（Water Fresnel Specular=0.225、Water Specular=0.225、
-          Water Albedo=(0.85,0.85,0.85)、Water Opacity Mask Offset=-24、
+          Water Fresnel Specular=0.55 / Water Specular=0.65 / Water Roughness=0.06
+          （第五轮调「太阳高光带」：默认 0.225/0.225/0.02 时反光偏细碎，调大后水面拉出更宽更亮的金色光路）
+          其余保持默认（Water Albedo=(0.85,0.85,0.85)、Water Opacity Mask Offset=-24、
           Default Near/Distant Normal Strength=0.25/0.3）
+  - 岸线白沫：自建（water50_shorefoam.py）；内置 Enable Ocean Foam 不用（A/B 见 docs/10 第 10 节）
 """
 import traceback
 import unreal
@@ -36,8 +41,17 @@ MIC_NEW = "/Game/Environment/Water/MI_Ocean_Beach_Landscape"
 OUT = r"D:\Project\Dream\_downloads"
 DONE = OUT + r"\p93_done.txt"
 
+# ---------------------------------------------------------------- 岸线弯曲
+# 第五轮：把笔直岸线弯成自然弧形。水线（z=-10 等高线）位置 = bend(x)：
+#   y_s(x) = A1*sin(2πx/L1 + P1) + A2*sin(2πx/L2 + P2)      [cm]
+# 传给 C++ DreamLandscapeBuilder.CreateLandscapeFromYProfile 的 ShoreBend* 参数。
+# ★ 白沫带材质 M_ShoreFoam 里用的是同一组数（scripts/ue/water50_shorefoam.py 顶部），改这里必须同步改那里！
+SHORE_BEND = dict(
+    shore_bend_amplitude_cm=180.0, shore_bend_wavelength_cm=7000.0, shore_bend_phase_rad=0.6,
+    shore_bend_amplitude2_cm=55.0, shore_bend_wavelength2_cm=1900.0, shore_bend_phase2_rad=1.1)
+
 # ---------------------------------------------------------------- 地形剖面
-# (世界 Y cm, 世界 Z cm)。水线在水面 z=-10 处，约 y=0。
+# (世界 Y cm, 世界 Z cm)。水线在水面 z=-10 处，约 y=0（岸线弯曲后约 y=bend(x)）。
 CTRL = [
     (80800.0, 0.0),      # 沙滩最内侧
     (6000.0, 0.0),       # 道具区/出生点都在 z=0 的平地上
@@ -237,7 +251,9 @@ try:
         components_x=CX, components_y=CY,
         quads_per_component=QPC, sections_per_component=SPC,
         xy_scale=XY, z_scale=ZS,
-        material=sand_mat)
+        material=sand_mat,
+        **SHORE_BEND)
+    log("shore bend: " + ", ".join("{}={}".format(k, v) for k, v in SHORE_BEND.items()))
     log("landscape -> {}".format(land))
     if land is None:
         raise RuntimeError("Landscape 创建失败")
@@ -264,14 +280,21 @@ try:
     MEL.set_material_instance_static_switch_parameter_value(mic, "Enable Waves", True)
     MEL.set_material_instance_static_switch_parameter_value(mic, "UseFixedWaterDepth", False)
     MEL.set_material_instance_static_switch_parameter_value(mic, "Enable Ocean Foam", False)
+    # 第五轮 A/B 过内置海沫：只有 Height Bias >= ~0.7 才出现「浪尖白沫」，分布在开阔水面、不是岸线白沫带，
+    # 且会把青绿浅水染成奶白 → 决定不用内置海沫，岸线白沫走自建 M_ShoreFoam + 平面（water50_shorefoam.py）。
+    # 这里把试过的泡沫参数显式恢复默认，保证重建后状态干净。
+    for k, v in (("Height Bias", -1.0), ("Depth for DF Foam", 64.0), ("Foam Distance", 256.0),
+                 ("Foam Boost", 1.0), ("FoamContrast", 1.0), ("Foam Dpeth Min", 64.0)):
+        MEL.set_material_instance_scalar_parameter_value(mic, k, v)
     # 清澈见底的关键：Scattering 控制水体浑浊度（默认 (1,1,1) 时 30cm 水深就完全不透明）
     MEL.set_material_instance_vector_parameter_value(mic, "Absorption", unreal.LinearColor(10.0, 150.0, 350.0, 8.0))
     MEL.set_material_instance_vector_parameter_value(mic, "Scattering", unreal.LinearColor(0.02, 0.035, 0.055, 0.5))
+    # 第五轮「太阳高光带」：默认 0.225 / 0.225 / 0.02 → 0.55 / 0.65 / 0.06（A/B 见 docs/10 第 10 节）
+    MEL.set_material_instance_scalar_parameter_value(mic, "Water Fresnel Specular", 0.55)
+    MEL.set_material_instance_scalar_parameter_value(mic, "Water Specular", 0.65)
+    MEL.set_material_instance_scalar_parameter_value(mic, "Water Roughness", 0.06)
     # 其余曾被 water46_tune.py 试过的参数显式恢复默认，保证从任何状态跑本脚本都得到同一套结果
     MEL.set_material_instance_vector_parameter_value(mic, "Water Albedo", unreal.LinearColor(0.85, 0.85, 0.85, 0.5))
-    MEL.set_material_instance_scalar_parameter_value(mic, "Water Fresnel Specular", 0.225)
-    MEL.set_material_instance_scalar_parameter_value(mic, "Water Specular", 0.225)
-    MEL.set_material_instance_scalar_parameter_value(mic, "Water Roughness", 0.02)
     MEL.set_material_instance_scalar_parameter_value(mic, "Water Opacity Mask Offset", -24.0)
     MEL.set_material_instance_scalar_parameter_value(mic, "Default Near Normal Strength", 0.25)
     MEL.set_material_instance_scalar_parameter_value(mic, "Default Distant Normal Strength", 0.3)
@@ -327,6 +350,14 @@ try:
                                        if a.get_class().get_name() in ("Landscape", "WaterZone", "WaterBodyOcean",
                                                                         "StaticMeshActor", "DirectionalLight",
                                                                         "SkyLight", "ExponentialHeightFog"))))
+
+    # ------------------------------------------------------------ 6) 岸线白沫带（water50，可单独重跑）
+    try:
+        foam_script = r"D:\Project\Dream\scripts\ue\water50_shorefoam.py"
+        log("calling water50_shorefoam.py ...")
+        exec(compile(open(foam_script, encoding="utf-8").read(), foam_script, "exec"), {"__name__": "__main__"})
+    except Exception:
+        log("water50 调用失败:\n" + traceback.format_exc())
 except Exception:
     log(traceback.format_exc())
 

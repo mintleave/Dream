@@ -24,7 +24,13 @@ ALandscape* UDreamLandscapeBuilder::CreateLandscapeFromYProfile(
 	int32 SectionsPerComponent,
 	float XYScale,
 	float ZScale,
-	UMaterialInterface* Material)
+	UMaterialInterface* Material,
+	float ShoreBendAmplitudeCm,
+	float ShoreBendWavelengthCm,
+	float ShoreBendPhaseRad,
+	float ShoreBendAmplitude2Cm,
+	float ShoreBendWavelength2Cm,
+	float ShoreBendPhase2Rad)
 {
 	UWorld* World = (GEngine != nullptr)
 		? GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::LogAndReturnNull)
@@ -51,6 +57,44 @@ ALandscape* UDreamLandscapeBuilder::CreateLandscapeFromYProfile(
 		return nullptr;
 	}
 
+	const double SizeXCm = static_cast<double>(ComponentsX) * QuadsPerComponent * XYScale;
+	const double SizeYCm = static_cast<double>(ComponentsY) * QuadsPerComponent * XYScale;
+	const FVector ActorLocation(
+		WorldCenter.X - SizeXCm * 0.5,
+		WorldCenter.Y - SizeYCm * 0.5,
+		WorldCenter.Z);
+
+	// ---- 岸线弯曲：bend(worldX) = A1*sin(2πX/L1+P1) + A2*sin(2πX/L2+P2)，单位 cm。
+	// 高度采样位置从 worldY 改成 worldY - bend(worldX)，于是水线（z=-10 的等高线）就是 y = bend(x)。
+	// 振幅全为 0 时 bend 恒为 0 → 与旧版「X 方向等高」完全一致。
+	const bool bBent = ShoreBendAmplitudeCm != 0.f || ShoreBendAmplitude2Cm != 0.f;
+	const double InvL1 = (ShoreBendWavelengthCm > 0.f) ? (2.0 * UE_DOUBLE_PI / static_cast<double>(ShoreBendWavelengthCm)) : 0.0;
+	const double InvL2 = (ShoreBendWavelength2Cm > 0.f) ? (2.0 * UE_DOUBLE_PI / static_cast<double>(ShoreBendWavelength2Cm)) : 0.0;
+	if (bBent && (ShoreBendWavelengthCm <= 0.f || ShoreBendWavelength2Cm <= 0.f))
+	{
+		UE_LOG(LogDreamLandscape, Error, TEXT("CreateLandscapeFromYProfile: ShoreBend 波长必须 > 0 (L1=%.1f L2=%.1f)"), ShoreBendWavelengthCm, ShoreBendWavelength2Cm);
+		return nullptr;
+	}
+	auto BendAt = [&](double WorldX) -> double
+	{
+		if (!bBent)
+		{
+			return 0.0;
+		}
+		return static_cast<double>(ShoreBendAmplitudeCm) * FMath::Sin(WorldX * InvL1 + static_cast<double>(ShoreBendPhaseRad))
+			+ static_cast<double>(ShoreBendAmplitude2Cm) * FMath::Sin(WorldX * InvL2 + static_cast<double>(ShoreBendPhase2Rad));
+	};
+	// 在 YProfileZ 上按世界 Y 做线性插值（profile 每 XYScale cm 一个采样点）。
+	auto ProfileAt = [&](double WorldY) -> double
+	{
+		const double F = (WorldY - ActorLocation.Y) / static_cast<double>(XYScale);
+		if (F <= 0.0) { return static_cast<double>(YProfileZ[0]); }
+		if (F >= static_cast<double>(SizeY - 1)) { return static_cast<double>(YProfileZ[SizeY - 1]); }
+		const int32 I0 = static_cast<int32>(F);
+		const double T = F - static_cast<double>(I0);
+		return static_cast<double>(YProfileZ[I0]) * (1.0 - T) + static_cast<double>(YProfileZ[I0 + 1]) * T;
+	};
+
 	// 高度编码：localHeight = (H - 32768) / 128，世界高度 = WorldCenter.Z + localHeight * ZScale
 	const double EncodeScale = 128.0 / static_cast<double>(ZScale);
 	const double HeightLimit = 32768.0 * static_cast<double>(ZScale) / 128.0;
@@ -58,29 +102,29 @@ ALandscape* UDreamLandscapeBuilder::CreateLandscapeFromYProfile(
 	HeightData.SetNumUninitialized(static_cast<int32>(static_cast<int64>(SizeX) * SizeY));
 	double MinZ = TNumericLimits<double>::Max();
 	double MaxZ = -TNumericLimits<double>::Max();
+	double MaxAbsBend = 0.0;
 	for (int32 Y = 0; Y < SizeY; ++Y)
 	{
-		const double Z = static_cast<double>(YProfileZ[Y]);
-		MinZ = FMath::Min(MinZ, Z);
-		MaxZ = FMath::Max(MaxZ, Z);
-		const uint16 H = static_cast<uint16>(FMath::Clamp<int32>(FMath::RoundToInt(32768.0 + Z * EncodeScale), 0, 65535));
 		uint16* const Row = HeightData.GetData() + static_cast<int64>(Y) * SizeX;
+		const double WorldY = ActorLocation.Y + static_cast<double>(Y) * XYScale;
 		for (int32 X = 0; X < SizeX; ++X)
 		{
-			Row[X] = H;
+			const double WorldX = ActorLocation.X + static_cast<double>(X) * XYScale;
+			const double Bend = BendAt(WorldX);
+			MaxAbsBend = FMath::Max(MaxAbsBend, FMath::Abs(Bend));
+			const double Z = bBent ? ProfileAt(WorldY - Bend) : static_cast<double>(YProfileZ[Y]);
+			MinZ = FMath::Min(MinZ, Z);
+			MaxZ = FMath::Max(MaxZ, Z);
+			Row[X] = static_cast<uint16>(FMath::Clamp<int32>(FMath::RoundToInt(32768.0 + Z * EncodeScale), 0, 65535));
 		}
 	}
 	if (MinZ < -HeightLimit || MaxZ > HeightLimit)
 	{
 		UE_LOG(LogDreamLandscape, Warning, TEXT("CreateLandscapeFromYProfile: 高度 [%.1f, %.1f] 超出 ZScale=%.1f 可表示范围 ±%.1f，已钳制"), MinZ, MaxZ, ZScale, HeightLimit);
 	}
-
-	const double SizeXCm = static_cast<double>(ComponentsX) * QuadsPerComponent * XYScale;
-	const double SizeYCm = static_cast<double>(ComponentsY) * QuadsPerComponent * XYScale;
-	const FVector ActorLocation(
-		WorldCenter.X - SizeXCm * 0.5,
-		WorldCenter.Y - SizeYCm * 0.5,
-		WorldCenter.Z);
+	UE_LOG(LogDreamLandscape, Display,
+		TEXT("CreateLandscapeFromYProfile: shore bend A1=%.0fcm L1=%.0fcm P1=%.2f A2=%.0fcm L2=%.0fcm P2=%.2f -> max |bend| = %.1f cm"),
+		ShoreBendAmplitudeCm, ShoreBendWavelengthCm, ShoreBendPhaseRad, ShoreBendAmplitude2Cm, ShoreBendWavelength2Cm, ShoreBendPhase2Rad, MaxAbsBend);
 
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;

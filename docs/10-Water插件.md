@@ -21,9 +21,16 @@
 > 「深水色/不透明度」出现的深度——于是 mask 250 → 900，并把 Gerstner 振幅/波长加大来补偿浪的观感；
 > 近岸仍是通透青绿 + 见沙底。新图 16–21；参数已写进 `water44_landscape.py`。
 >
+> **第五轮进展（见第 10 节）**：① 岸线自然化——C++ 建地形工具加了 `ShoreBend*` 参数，
+> 水线从直线变成 `y = 180·sin(2πx/70m+0.6) + 55·sin(2πx/19m+1.1)` 的弧线（±2.35 m）；
+> ② 岸线白沫带——内置 `Enable Ocean Foam` 实测只出「浪尖白沫」且染白浅水（已放弃，A/B 见 10.2），
+> 改为**自建** `M_ShoreFoam` + `T_FoamMask` + `ShoreFoam` 平面（Unlit/Translucent，世界坐标 UV + swash 进退）；
+> ③ 太阳高光带——`Water Specular 0.225→0.65`、`Water Fresnel Specular 0.225→0.55`、`Water Roughness 0.02→0.06`。
+> 新图 22–29；`water44_landscape.py` 末尾会自动调用 `water50_shorefoam.py`，一条命令可复现。
+>
 > **阅读提示**：本文是**按时间顺序的完整调查日志**（保留了当时被推翻的误判，便于后来者理解过程）。
 > 想直接看可复用的结论 → [11-踩坑与经验手册](11-踩坑与经验手册.md) 第 2 节；
-> 想按图核对证据 → [reports/water-plugin/README.md](reports/water-plugin/README.md)（01–21 逐图索引）。
+> 想按图核对证据 → [reports/water-plugin/README.md](reports/water-plugin/README.md)（01–29 逐图索引）。
 
 ---
 
@@ -430,5 +437,152 @@ Python 没有创建 Landscape 的 API（编辑器「New Landscape」是 EdMode �
 ### 9.4 下一步
 
 1. 按反馈微调：远水浓淡 = `target_wave_mask_depth` 一个旋钮（见 9.1 调法）；浪强 = 振幅/波长 + mask。
-2. 泡沫/白沫线、太阳高光带、岸线自然化、浅水带加宽（见 8.5）。
+2. 泡沫/白沫线、太阳高光带、岸线自然化、浅水带加宽（见 8.5）→ **第五轮已完成前三项，见第 10 节**。
 3. 拍更多「玩家视角」构图对比（`-PlayerAt` 已可用）。
+
+---
+
+## 10. 第五轮：弧形岸线 + 岸线白沫带 + 太阳高光带（2026-12-17）
+
+> 第五轮目标（承接 8.5 的待办）：**岸线自然化**、**浪拍岸的白沫线**、**太阳高光带**。
+> 结果：三件都落地。新图 22–29；新脚本 `water50_shorefoam.py` + `gen_foam_mask.py`；
+> `water44_landscape.py` 末尾会自动调用 `water50`，一条命令重建全部。
+> 本轮没有改浪/水色（mask 900、Scattering、Absorption 都保持第四轮的值）。
+
+### 10.1 一览
+
+| 项 | 做法 | 文件 |
+| --- | --- | --- |
+| 岸线自然化 | C++ 地形工具加 `ShoreBend*`：水线 `y = 180·sin(2πx/70m + 0.6) + 55·sin(2πx/19m + 1.1)`（±2.35 m），地形高度 `z(x,y)=profile(y-bend(x))` | `DreamBeach/Source/DreamBeach/DreamLandscapeBuilder.*`、`water44_landscape.py` 的 `SHORE_BEND` |
+| 岸线白沫带 | **自建**：`T_FoamMask`（可平铺蕾丝遮罩）+ `M_ShoreFoam`（Unlit/Translucent，世界坐标 UV + swash）+ `ShoreFoam` 平面（z=-9.75） | `scripts/gen_foam_mask.py`、`scripts/ue/water50_shorefoam.py` |
+| 太阳高光带 | MIC：`Water Specular 0.225→0.65`、`Water Fresnel Specular 0.225→0.55`、`Water Roughness 0.02→0.06` | `water44_landscape.py` |
+| 内置 Ocean Foam | **放弃**（只出浪尖白沫、染白浅水）→ `Enable Ocean Foam=False`、`r.GenerateMeshDistanceFields=False` 保持 | 本节 10.2 的 A/B |
+
+### 10.2 内置 `Enable Ocean Foam` 的 A/B（结论：不用它）
+
+第 8 节写「默认参数下没看出泡沫」，这轮把原因补齐了：
+
+- **内置海沫的着色器要查 global distance field** → 我们的渲染基线 `r.GenerateMeshDistanceFields=False` 时它根本不出东西。
+  把它临时改成 `True`（改了 `DefaultEngine.ini`）后，泡沫只在 **`Height Bias` 接近 1** 时才出现（默认 -1）：
+
+| `Height Bias`（其余默认，Ocean Foam 开、DF 开） | 画面 |
+| --- | --- |
+| -1（默认）/ 0.4 / 0.6 | 基本看不到泡沫（和关掉没区别） |
+| **0.8** | **大片白色浪尖白沫**：开阔水面一片奶白，青绿浅水被冲淡；**不是**沿岸的蕾丝白沫带（图 `23-builtin-ocean-foam-crest.png`） |
+
+- 也试过在 `Height Bias=-1` 下把 DF 泡沫相关参数拉大（`Depth for DF Foam=300` / `Foam Distance=2000` /
+  `Foam Boost=5` / `FoamContrast=2` / `Foam Dpeth Min=10`）：**仍看不到泡沫**，没找到「岸线泡沫带」的调法。
+- 所以：内置海沫 = 浪尖白沫（whitecaps），不是我们要的「浪拍岸白沫线」；而且它把浅水染白，和第四轮调好的
+  青绿/淡紫冲突 → **放弃内置海沫**，保持 `Enable Ocean Foam=False`。
+- **DF 开关已改回 `False`**（`DefaultEngine.ini` 只留一行注释说明试过）。改回前后同机位截图对比：
+  平均像素差 0.69 / 768 级、仅 0.17% 像素差 >8（是白沫 swash 的相位差），**画面无差别** → 不开 DF 不增加构建/显存成本。
+- 顺带修正第 8 节的说法：当时「默认泡沫没效果」不全是参数问题，**DF 没开 + Height Bias 默认**两个条件一起才让它完全没显示。
+- 新素材：`23-builtin-ocean-foam-crest.png`（Height Bias=0.8 的浪尖白沫）；对照 `16`（关泡沫的第四轮）。
+
+### 10.3 岸线自然化：`ShoreBend*`（C++，向后兼容）
+
+`UDreamLandscapeBuilder::CreateLandscapeFromYProfile` 新增 6 个带默认值的参数（全 0 = 旧行为）：
+
+```cpp
+float ShoreBendAmplitudeCm = 0.f,  float ShoreBendWavelengthCm = 7000.f,  float ShoreBendPhaseRad = 0.f,
+float ShoreBendAmplitude2Cm = 0.f, float ShoreBendWavelength2Cm = 2300.f, float ShoreBendPhase2Rad = 0.f
+```
+
+- 高度采样：`Z(x,y) = profile(y − bend(x))`，`bend(x)=A1·sin(2πx/L1+P1)+A2·sin(2πx/L2+P2)`（cm）。
+  于是水线（z=-10 等高线）就是 `y = bend(x)`；地形仍是 1 m 一个顶点，按 `YProfileZ` 线性插值采样（`ProfileAt`）。
+- 采用值（`water44_landscape.py` 的 `SHORE_BEND`）：**A1=180 cm, L1=70 m, P1=0.6；A2=55 cm, L2=19 m, P2=1.1**
+  → `max|bend| = 235 cm`（日志 `LogDreamLandscape: ... max |bend| = 235.0 cm`）。
+- 70 m 波长让大岸线有「湾」，19 m 波长在玩家机位（视野 ±8 m）里也能看出岸线不是直的。
+- 地形/WaterInfo/浪都自动跟着新岸线走（WaterInfo 从 Landscape 高度重算）；道具都在 y≥3 m 的干沙上（bend 最大 2.35 m），没挪任何东西。
+- 验证：`22-curved-shore-no-foam-wide.png`（弯曲岸线、无白沫）对比 `19`（旧直岸线同机位）。
+- ★ **白沫带材质 `M_ShoreFoam` 里用的是同一组 A1/L1/P1/A2/L2/P2**（写在 `water50_shorefoam.py` 的 `BEND`）。
+  改岸线弯曲必须同步改两处，否则白沫带会和岸线错位。
+
+### 10.4 岸线白沫带：自建 `M_ShoreFoam` + `ShoreFoam` 平面
+
+**为什么自建**：见 10.2——内置海沫做不出岸线蕾丝带。所以用一个贴在水面上的半透明平面 + 程序化材质：
+
+1. **`T_FoamMask`**（`scripts/gen_foam_mask.py`，1024²，8bit 灰度，`SourceArt/Environment/Generated/T_FoamMask.png`）
+   - 用 FFT 周期噪声（`spectral_noise`，天然四边无缝）：中频噪声（β=2.2，波数 3~30）阈值化成**密集泡沫网**
+     （`smoothstep(0.46,0.56,f)`，白多黑少），再用更细的噪声（波数 8~55）挖**孔洞**（`hmix=0.8`）。
+   - 平均亮度 0.448。**第一版是「大块泡沫团 + 大片空档」（mean 0.25）→ 画面是零散的白色雪块；
+     换成密集蕾丝网后才有「白沫片」的感觉**（这是本轮最主要的迭代）。
+   - 导入设置：`srgb=False`、`compression_settings=TC_MASKS`（导入后 set + save）。
+2. **`M_ShoreFoam`**（`/Game/Materials/M_ShoreFoam`，Unlit + Translucent + TwoSided，87 个节点，`water50_shorefoam.py` 建）
+   - 世界坐标：`x=WP.R`、`y=WP.G`；`bend(x)` 同地形；`d = y − bend(x)`（d>0 = 沙滩方向）。
+   - **swash 前缘**：`edge = 10 + 35·sin(2πt/5.5)` cm（±35 cm，5.5 s 一个来回）。
+   - **覆盖度**：`u = edge − d`；`cov = saturate(u/55) · saturate(1 − (u−130)/135)`
+     （前缘向海 55 cm 内迅速变密，130 cm 内满，265 cm 处消失）。
+   - **两层纹理**（世界 UV + 时间漂移，朝岸方向）：
+     A：平铺 200 cm，pan `(0.010, −0.045)`；B：平铺 70 cm，pan `(0.021, −0.060)`；
+     `tex = saturate(0.72·A + 0.50·B)`。
+   - **溶解**：`alpha = saturate((cov + tex − 1) · 1.5) · Foam Opacity`（`Foam Opacity`=0.92 是**标量参数**，可在 MIC 里调）
+     → cov=1 时是「带孔洞的泡沫片」，cov 小的地方只剩细丝 → 前缘是破碎蕾丝边而不是硬线。
+   - **颜色**：`Emissive = (0.93,0.90,0.98) · (0.82 + 0.22·tex) · Foam Brightness`（`Foam Brightness` 也是标量参数）。
+   - 节点小抄：`MaterialExpressionSaturate` 直接可用（不用 Clamp）；单输入节点的引脚名是 `''`（探针会显示 `'None'`）；
+     `AppendVector` 接 TextureSample 的 `UVs`。可跑 `water49_matprobe.py` 查引脚名。
+3. **`ShoreFoam` Actor**：`/Engine/BasicShapes/Plane`，scale `(1600, 14, 1)` = **1600 m × 14 m**，
+   位置 `(0, −100, −9.75)`（水面 −10 上方 2.5 cm；覆盖 y∈[-800, 600] cm 足够罩住 bend ±235 + 白沫带 265）；
+   `cast_shadow=False`。
+   - 为什么敢放在固定 z：近岸浪被 `target_wave_mask_depth=900` 衰减得很小——白沫带最远到 `d≈−265 cm`，
+     水深约 7 cm，衰减系数 ≈0.02 → 浪高 ≤2 cm，低于平面抬高量 2.5 cm；平面若落到沙滩下方会被不透明沙地深度测试挡住，不会漏到沙上。
+   - 代价：几乎为零（一个 2 三角形平面 + 一个 unlit 透明材质；贴图 1024²）。
+4. **调参**：`Foam Opacity` / `Foam Brightness` 可直接改 MIC（`MI_ShoreFoam` 或直接对 `M_ShoreFoam` 的实例化）；
+   其余（swash 幅度/周期、平铺、权重、溶解系数、颜色）在 `water50_shorefoam.py` 顶部常量里，改完重跑 water50。
+5. **对照与迭代**：`22`（无白沫）vs `27`（白沫，同机位）；`16` vs `24`（水边玩家机位前后）。
+   迭代顺序：稀疏大块（丑）→ 密集蕾丝 + 溶解（`foamline_b/c`）→ `SOLVE_GAIN 2.0→1.5` 边缘柔化、纹理加明暗（`c`）
+   → `TILE 320/110→200/70` 更细碎的泡沫（`d`，采用）。
+6. 已知/未做：泡沫是贴在「标称水面」上的平面，不随浪起伏；swash 是单一正弦；
+   白色偏「雪白」不是带光的泡沫；没做湿沙变深/第二道浪线。需要的话下一轮可加。
+
+### 10.5 太阳高光带（只动 3 个标量）
+
+| 组 | `Water Specular` | `Water Fresnel Specular` | `Water Roughness` | 画面 |
+| --- | --- | --- | --- | --- |
+| 第四轮基线 | 0.225 | 0.225 | 0.02 | 反光细碎、偏窄（`16`/`22`） |
+| S1 | 0.50 | 0.45 | 0.045 | 光路变宽变亮、出现暖金色（测试图，未入库） |
+| **S2（采用）** | **0.65** | **0.55** | **0.06** | 光路更宽更亮，从地平线一路铺到近岸（`24`/`25`/`28`） |
+
+- 验证：`24`（水边玩家）、`25`（贴近水线）、`28`（俯视：光路 + 清澈见底仍成立）、`27`（全景）。
+- 记得第四轮的结论：这几个参数**不影响**远水那条深色带（那条只归 `target_wave_mask_depth`）——本轮也没动 mask。
+- A/B 工具：`water46_tune.py` 的 `DREAM_MIC2="sw:...;sc:...;vec:..."`（例：`sc:Water Specular=0.65;sc:Water Fresnel Specular=0.55;sc:Water Roughness=0.06`）。
+
+### 10.6 第五轮最终参数（`water44_landscape.py` / `water50_shorefoam.py` 为准）
+
+| 对象 | 值 |
+| --- | --- |
+| `BeachLandscape` | 2016 m×2016 m，32×32 组件×63 quad，`M_Sand_Final`；**岸线 bend：A1=180,L1=7000,P1=0.6; A2=55,L2=1900,P2=1.1** |
+| `Ocean` / `WaterZone` | (0,0,-10)，extents 200000，RT 2048²；spline 岛洞仍在干沙滩下 (±10000, 10000..12000)；`target_wave_mask_depth=900`；Gerstner 同第四轮 |
+| `MI_Ocean_Beach_Landscape` | WIT=True、Waves=True、Foam=False；Absorption (10,150,350,8)；Scattering (0.02,0.035,0.055,0.5)；**Water Specular 0.65 / Water Fresnel Specular 0.55 / Water Roughness 0.06**；其余默认 |
+| `M_ShoreFoam` | Unlit/Translucent/TwoSided，87 节点；参数 `Foam Opacity=0.92`、`Foam Brightness=1.0`；常量见 10.4 |
+| `ShoreFoam` | Plane 1600 m×14 m @ (0,−100,−9.75)，无阴影，材质 `M_ShoreFoam` |
+| 新增资产 | `/Game/Environment/Textures/T_FoamMask`、`/Game/Materials/M_ShoreFoam`；`SourceArt/Environment/Generated/T_FoamMask.png` |
+| 渲染基线 | `r.GenerateMeshDistanceFields=False`（试过 True，只为内置海沫；已改回） |
+
+### 10.7 复现 & 新踩的坑
+
+```powershell
+# 0) 本轮改了 C++（DreamLandscapeBuilder）→ 先编译
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Rebuild-Project.ps1 -Force
+# 1) 全套重建（地形+水+材质 → 末尾自动 exec water50 建白沫）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 -Script scripts\ue\water44_landscape.py -DoneFile _downloads\p93_done.txt
+# 2) 只重建白沫（改白沫常量/贴图后；改贴图先 python scripts\gen_foam_mask.py）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 -Script scripts\ue\water50_shorefoam.py -DoneFile _downloads\p99_done.txt
+```
+
+- **`.py` 不要用 PowerShell `Set-Content -Encoding UTF8` 保存**：本机会写成带 BOM → 被 `exec(compile(...))` 时报
+  `SyntaxError: invalid non-printable character U+FEFF`（本轮 water44 自动调用 water50 失败一次）。
+  用 `edit`/`write` 工具或 Python 写；`.ps1` 反过来必须 UTF-8 **带** BOM。
+- **材质节点引脚名别猜**：`MaterialEditingLibrary.get_material_expression_input_names(e)` 能拿到（单输入引脚显示 `'None'`，
+  但 `connect_material_expressions` 要用 `''`）；`MaterialExpressionSaturate` 可用；`AppendVector(A,B)` 输出 float2 接 `UVs`。
+  探针脚本 `water49_matprobe.py`（会临时建 `/Game/__Probe/M_Probe`）——注意别在探针里 `delete_asset` 正在使用的材质，会触发 ensure。
+- **改完 `DefaultEngine.ini` 的 CVar 要重启**（`Shot-Play.ps1` 每次起新进程，天然满足）。
+- **白沫带和岸线的 bend 必须同参数**（见 10.3 ★）。
+- 白沫动画/相位依赖材质 Time，不同次截图 foam 形状会略有不同（同机位对比时别被这一点误导）。
+
+### 10.8 下一步
+
+1. 等用户看第五轮效果（白沫带/高光/弧线岸线）再定浓淡：白沫太大/太亮 → `Foam Opacity` 或 `SOLVE_GAIN`；
+   岸线弯得太厉害 → 改 `SHORE_BEND`（同时改 `water50` 的 `BEND`）。
+2. 可选增强：湿沙变深带、第二道远一点的浪线、泡沫随浪起伏（WPO）。
+3. 第五轮之前的待办仍在：浅水带加宽 / 沙底色调、动作气质、描边、帽子、音效、打包、VRM 许可证、LFS 决策（见 `TODO.md`）。

@@ -10,8 +10,8 @@
 
 ### 📚 经验文档入口
 
-- **想抄经验** → [docs/11-踩坑与经验手册.md](docs/11-踩坑与经验手册.md)：按主题提炼的 14 条速查 + Water 插件 / Landscape / 编辑器 Python 自动化 / 自动截图 / 开源合规，每条带「现象 → 原因 → 解法 → 怎么验证 → 源码 file:line」，还记录了**被推翻的误判**。
-- **想深挖水面** → [docs/10-Water插件.md](docs/10-Water插件.md)（完整调查日志）+ [docs/reports/water-plugin/README.md](docs/reports/water-plugin/README.md)（21 张 A/B 对比图逐张索引）。
+- **想抄经验** → [docs/11-踩坑与经验手册.md](docs/11-踩坑与经验手册.md)：按主题提炼的 18 条速查 + Water 插件 / Landscape / 编辑器 Python 自动化 / 自动截图 / 开源合规，每条带「现象 → 原因 → 解法 → 怎么验证 → 源码 file:line」，还记录了**被推翻的误判**。
+- **想深挖水面** → [docs/10-Water插件.md](docs/10-Water插件.md)（完整调查日志）+ [docs/reports/water-plugin/README.md](docs/reports/water-plugin/README.md)（29 张 A/B 对比图逐张索引）。
 - **用 AI 协作** → [AGENTS.md](AGENTS.md)（给 AI agent 的硬规则、命令、任务手册）。
 - **全部文档导航** → [docs/README.md](docs/README.md)。
 
@@ -21,13 +21,13 @@
 
 ## 效果预览
 
-`2026-12-16` 水面（Water 插件 + Landscape，淡紫远水；固定机位 Play 截图）：
+`2026-12-17` 水面（Water 插件 + Landscape：淡紫远水、弧形岸线、蕾丝白沫带、太阳高光带；固定机位 Play 截图）：
 
-![水边玩家视角](docs/reports/water-plugin/16-far-lavender-user.png)
-![俯视：清澈见底](docs/reports/water-plugin/20-far-lavender-lookdown.png)
-![高机位全景](docs/reports/water-plugin/19-far-lavender-wide.png)
+![水边玩家视角](docs/reports/water-plugin/24-shore-foam-user.png)
+![贴近水线：白沫带与高光](docs/reports/water-plugin/25-shore-foam-close.png)
+![高机位全景](docs/reports/water-plugin/27-shore-foam-wide.png)
 
-> 更多对比图（冰凌伪影 → 干净 → 淡紫远水）见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md)。
+> 更多对比图（冰凌伪影 → 干净 → 淡紫远水 → 弧形岸线/白沫带/高光）见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md)。
 
 ## 当前状态
 
@@ -74,10 +74,11 @@
 
 - [x] Water 插件海面：Ocean spline 岛洞 → Landscape → WaterInfo → 清澈见底 → 淡紫远水
       （[docs/10](docs/10-Water插件.md)、[docs/11](docs/11-踩坑与经验手册.md) 第 2 节）
+- [x] 水面第五轮：弧形岸线（C++ `ShoreBend*`）+ 自建岸线白沫带（`M_ShoreFoam`）+ 太阳高光带
+      （[docs/10](docs/10-Water插件.md) 第 10 节；图 22–29）
 - [x] 自动 Play 固定机位截图（`Shot-Play.ps1`）+ 编辑器 Python 运行器（`Run-EditorScript.ps1`）
 - [x] 文档体系：踩坑手册、文档导航、逐图索引、`AGENTS.md`
-- [ ] 泡沫/白沫线、太阳高光带、岸线自然化、浅水带加宽（[docs/TODO.md](docs/TODO.md) 2b）
-- [ ] 动作气质、描边、帽子；音效 / 打包 / 发布
+- [ ] 浅水带加宽、湿沙带、第二道浪线；动作气质、描边、帽子；音效 / 打包 / 发布（[docs/TODO.md](docs/TODO.md) 2b）
 - [ ] 开源前：VRM 许可证重导出、模板资产清理、Git LFS 决策
 
 路线图见 [docs/00-项目启动方案.md](docs/00-项目启动方案.md)；剩余待办见 [docs/TODO.md](docs/TODO.md)。

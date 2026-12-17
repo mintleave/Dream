@@ -24,7 +24,12 @@ class DREAMBEACH_API UDreamLandscapeBuilder : public UBlueprintFunctionLibrary
 
 public:
 	/**
-	 * 创建一块 Landscape：X 方向等高，高度由 YProfileZ 给出（每个 Y 顶点一个世界高度，单位 cm）。
+	 * 创建一块 Landscape：高度由 YProfileZ 给出（每个 Y 顶点一个世界高度，单位 cm）。
+	 *
+	 * 默认 X 方向等高（笔直岸线）。给出 ShoreBend* 参数后，岸线会随世界 X 弯曲：
+	 *   有效 Y = 世界 Y - (A1*sin(2π*X/L1 + P1) + A2*sin(2π*X/L2 + P2))
+	 * 即水线（z=-10 的等高线）偏移 y = bend(x)，形成自然的弧形海岸。
+	 * **材质里若要做跟随岸线的白沫带，必须用同一组 A1/L1/P1/A2/L2/P2**（见 scripts/ue/water50_shorefoam.py）。
 	 *
 	 * @param YProfileZ            从 Y 最小端到 Y 最大端，每个顶点的世界高度（cm，绝对世界 Z，不是相对值）。
 	 *                             长度必须 = ComponentsY * QuadsPerComponent + 1。
@@ -35,6 +40,12 @@ public:
 	 * @param XYScale              水平比例（cm / 顶点，常用 100 = 1m 一个顶点）。
 	 * @param ZScale               垂直比例（常用 100；可表示 ±256m）。
 	 * @param Material             地形材质（可为空）。
+	 * @param ShoreBendAmplitudeCm       第一项岸线弯曲振幅（cm，0 = 笔直）；建议 100~250。
+	 * @param ShoreBendWavelengthCm      第一项岸线弯曲波长（cm）；建议 5000~9000。
+	 * @param ShoreBendPhaseRad          第一项相位（弧度）。
+	 * @param ShoreBendAmplitude2Cm      第二项岸线弯曲振幅（cm，给岸线加一点不规则度）；建议 40~100。
+	 * @param ShoreBendWavelength2Cm     第二项波长（cm）；建议 2000~3500。
+	 * @param ShoreBendPhase2Rad         第二项相位（弧度）。
 	 * @return 新建的 ALandscape；参数非法或失败返回 nullptr。
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Dream|Landscape", meta = (WorldContext = "WorldContextObject"))
@@ -48,5 +59,11 @@ public:
 		int32 SectionsPerComponent,
 		float XYScale,
 		float ZScale,
-		UMaterialInterface* Material);
+		UMaterialInterface* Material,
+		float ShoreBendAmplitudeCm = 0.f,
+		float ShoreBendWavelengthCm = 7000.f,
+		float ShoreBendPhaseRad = 0.f,
+		float ShoreBendAmplitude2Cm = 0.f,
+		float ShoreBendWavelength2Cm = 2300.f,
+		float ShoreBendPhase2Rad = 0.f);
 };

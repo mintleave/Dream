@@ -7,7 +7,8 @@
 > 说明：
 > - 除 `05` 外都是 `-game`（Play）截图，1366×768；`Shot-Play.ps1` 固定机位（参数见 [`10-Water插件.md`](../../10-Water插件.md) §4/§9）。
 > - 轮次：**第二轮** = 定位「关 WIT 后干净」；**第三轮** = 找真凶（Ocean spline 岛洞）+ 加 Landscape + 调清；
->   **第四轮** = 远水调成淡紫。
+>   **第四轮** = 远水调成淡紫；**第五轮** = 弧形岸线 + 自建岸线白沫带 + 太阳高光带（22–29）。
+> - 第五轮起「水边玩家机位」的常规构图是 `250,800,165,-8,-90,90` + `-PlayerAt "250,500"`（16/24 同机位，可直接前后对比）。
 > - 编号 **06–08** 是第三轮中途（沙地法线选错 → 紫斑）的过渡图，已删除，编号保留不复用。
 > - 最终参数以 `scripts/ue/water44_landscape.py` 为准；旧图只代表当时状态。
 
@@ -31,17 +32,34 @@
 | `19-far-lavender-wide.png` | 第四轮 | `0,7000,600,-8,-90,75` | 全景：海色与天空/雾统一 |
 | `20-far-lavender-lookdown.png` | 第四轮 | `250,-1000,250,-30,-90,80` | 俯视：仍清澈见底（沙底纹理 + 浪纹） |
 | `21-far-lavender-player.png` | 第四轮 | `250,4150,150,-4,-90,90` | 出生点玩家机位最终效果 |
+| `22-curved-shore-no-foam-wide.png` | 第五轮 A/B | `0,7000,600,-8,-90,75`（岸线弯曲已生效，**还没加白沫**） | 岸线从「一条直线」变成自然弧线（`SHORE_BEND`，水线 ±2.35m 起伏）；与 `19` 同机位对比 |
+| `23-builtin-ocean-foam-crest.png` | 第五轮 A/B | 水边玩家机位；`r.GenerateMeshDistanceFields=True` + `Enable Ocean Foam=True` + `Height Bias=0.8` | 内置海沫**只出浪尖白沫**（整片奶白、浅水青绿被冲淡），不是岸线白沫带 → 放弃内置，改自建（见下） |
+| `24-shore-foam-user.png` | 第五轮 | 水边玩家机位 `250,800,165,-8,-90,90` + `-PlayerAt "250,500"` | **最终**：岸线白沫带（自建 `M_ShoreFoam`）+ 弧形岸线 + 太阳高光带；与 `16` 同机位对比 |
+| `25-shore-foam-close.png` | 第五轮 | `250,650,110,-12,-90,85` | 贴近水线：白沫蕾丝/孔洞、swash 前缘、高光 |
+| `26-shore-foam-eye.png` | 第五轮 | `250,1500,165,-3,-90,85` | 平视：白沫带沿弧线横贯画面，浪/水色/远水淡紫保持 |
+| `27-shore-foam-wide.png` | 第五轮 | `0,7000,600,-8,-90,75` | 全景：弧形岸线 + 远处一条白沫线；与 `22` 对比白沫的作用 |
+| `28-sun-highlight-lookdown.png` | 第五轮 | `250,-1000,250,-30,-90,80` | 俯视：高光参数调大后的光路更宽更亮；沙底仍清澈可见 |
+| `29-shore-foam-player.png` | 第五轮 | `250,4150,150,-4,-90,90` | 出生点玩家机位：整场最终效果（白沫线在远处可见） |
 
 ## 复现 / 重拍
 
 ```powershell
-# 1) 重建水+地形（会删除并重建 BeachLandscape / Ocean / WaterZone，重建 M_Sand_Final、MI_Ocean_Beach_Landscape）
+# 0) 第五轮改了 C++（DreamLandscapeBuilder 加了 ShoreBend 参数）→ 先编译一次
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Rebuild-Project.ps1 -Force
+
+# 1) 重建水+地形+白沫（一条命令：Landscape / Ocean / WaterZone / M_Sand_Final / MI_Ocean_Beach_Landscape
+#    → 末尾自动 exec water50_shorefoam.py 建 M_ShoreFoam + ShoreFoam 平面）
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 `
     -Script scripts\ue\water44_landscape.py -DoneFile _downloads\p93_done.txt
 
-# 2) 固定机位截图（例：第四轮的水边玩家机位）
+# 1b) 只重做白沫带（改 M_ShoreFoam 常量 / 重导入 T_FoamMask 时）
+#     改了白沫贴图先跑：python scripts\gen_foam_mask.py
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 `
+    -Script scripts\ue\water50_shorefoam.py -DoneFile _downloads\p99_done.txt
+
+# 2) 固定机位截图（例：第五轮的水边玩家机位）
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 `
-    -View "250,800,165,-8,-90,90" -Name "far_lavender_user" -Delay 12 -PlayerAt "250,500"
+    -View "250,800,165,-8,-90,90" -Name "shore_foam_user" -Delay 12 -PlayerAt "250,500"
 
 # 3) 加 -WaterDump 可同时打印 WaterInfo 数值 / spline / MID 参数，并导出 Saved/WaterDump/waterinfo.png
 ```

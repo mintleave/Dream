@@ -8,7 +8,7 @@
 | 你想… | 建议顺序 |
 | --- | --- |
 | 5 分钟了解这个项目 | 根 [README](../README.md) → [00-项目启动方案](00-项目启动方案.md) → [11-踩坑与经验手册](11-踩坑与经验手册.md) §0 |
-| 做/改水面（Water 插件、Landscape、材质、浪） | [10-Water插件](10-Water插件.md) → [11 第 2 节](11-踩坑与经验手册.md) → [reports/water-plugin/README](reports/water-plugin/README.md) → 脚本 `water44`/`water46` |
+| 做/改水面（Water 插件、Landscape、材质、浪、岸线/白沫） | [10-Water插件](10-Water插件.md) → [11 第 2 节](11-踩坑与经验手册.md) → [reports/water-plugin/README](reports/water-plugin/README.md) → 脚本 `water44`/`water46`/`water50` |
 | 做角色 / 动画 / 卡通渲染 | [04-二次元渲染管线-VRM4U](04-二次元渲染管线-VRM4U.md) → [07-动画蓝图搭建](07-动画蓝图搭建.md) → [06-安装与排错](06-安装与排错.md) |
 | 用 Python 自动化 UE 编辑器 / 自动截图 | [11 第 3、4 节](11-踩坑与经验手册.md) → [06-安装与排错](06-安装与排错.md) → `scripts/ue/Run-EditorScript.ps1`、`scripts/Shot-Play.ps1` |
 | 先解决环境/编译/打不开工程 | [06-安装与排错](06-安装与排错.md) → [02-环境配置与代理](02-环境配置与代理.md) |
@@ -43,9 +43,12 @@
 | `scripts/Rebuild-Project.ps1` | 命令行编译（`-Force` 可强制关编辑器） |
 | `scripts/Shot-Play.ps1` | `-game` 固定机位截图（`-WaterDump` 打印水调试信息；`-PlayerAt "x,y"` 传送角色） |
 | `scripts/ue/Run-EditorScript.ps1` | 启动编辑器跑 Python 脚本并收集日志 |
-| `scripts/ue/water44_landscape.py` | **重建水面+地形+材质**（要重来一遍就跑它） |
+| `scripts/ue/water44_landscape.py` | **重建水面+地形+材质+岸线+白沫**（要重来一遍就跑它；末尾自动调用 `water50`） |
 | `scripts/ue/water46_tune.py` | 改水材质/浪/衰减（环境变量参数） |
 | `scripts/ue/water47_restore_custom.py` | 回退到「自建海」旧基线 |
+| `scripts/ue/water50_shorefoam.py` | 只重建岸线白沫带：导入 `T_FoamMask` → `M_ShoreFoam` → `ShoreFoam` 平面 |
+| `scripts/gen_foam_mask.py` | 生成可平铺白沫遮罩 `SourceArt/Environment/Generated/T_FoamMask.png`（numpy，无 UE 依赖） |
+| `scripts/ue/water49_matprobe.py` | 材质节点探针：列 `MaterialExpression*` 类与输入引脚名 |
 | `DreamBeach/Source/DreamBeach/DreamLandscapeBuilder.*` | C++ Landscape 生成工具（Python 无对应 API） |
 | `DreamBeach/Source/DreamBeach/DreamBeachGameMode.cpp` | 调试开关：`-DreamView/-DreamShot/-DreamWaterDump/-DreamPlayerAt` |
 

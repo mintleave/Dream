@@ -36,31 +36,37 @@ M6 阶段统一调：线宽、颜色、以及是否对头发单独收窄。
 
 ## 🟡 中优先级（M4/M5 做完再处理）
 
-### 2b. 海面：Water 插件（A 方案）— 已接通，继续打磨
+### 2b. 海面：Water 插件（A 方案）— 已接通，第五轮打磨完成
 
-**现状**（完整过程见 `docs/10-Water插件.md` 第 8、9 节；提炼版见 `docs/11-踩坑与经验手册.md` 第 2 节）：
+**现状**（完整过程见 `docs/10-Water插件.md` 第 8–10 节；提炼版见 `docs/11-踩坑与经验手册.md` 第 2 节）：
 - **冰凌伪影已解决**：真正直接原因是 `WaterBodyOcean` 的 spline 是「海洋中间的岛洞」，
   默认 ±100 m 的洞正好盖住岸边浅水 → 近岸 WaterInfo 没有水面数据（B=0 → 材质解出离谱的 waterZ）。
   把洞挪到干沙滩下面后伪影消失；`L_Beach` 已换成 **BeachLandscape + 插件 Ocean** 的新基线（自建 Sea 删除）。
 - **Landscape 已加**：`UDreamLandscapeBuilder::CreateLandscapeFromYProfile`（C++，游戏模块）建了
-  2016 m × 2016 m 的 `BeachLandscape`（沙滩 z=0 → 水线 y=0 z=-10 → 海床 z=-620），
+  2016 m × 2016 m 的 `BeachLandscape`（沙滩 z=0 → 水线 z=-10 → 海床 z=-620），
   `M_Sand_Final` 改成世界坐标 UV，同一材质铺 Landscape。
 - **清澈见底**：材质 `Scattering` 是浑浊度关键（默认 (1,1,1) 时 30 cm 水深就不透明）；
   降到 (0.02,0.035,0.055) 后俯视能看见沙底；`Absorption` 保持默认 (10,150,350)。
 - **浪往岸边滚**：`Ocean.target_wave_mask_depth` 是隐藏总开关（同时影响浪强和「深水色/不透明度」出现深度）：
   2000 → 250 浪进浅水，但远水在 30~100 m 就变成深蓝带；第四轮按反馈把 mask 调到 **900**（远水变淡紫/长春花蓝），
   并把 Gerstner 振幅加到 10~40 cm、波长 4~18 m 补偿浪的观感。详见 `docs/10-Water插件.md` 第 9 节。
+- **第五轮（2026-12-17）**：
+  - **弧形岸线**：C++ 地形工具加 `ShoreBend*`；水线 `y = 180·sin(2πx/70m+0.6) + 55·sin(2πx/19m+1.1)`（±2.35 m）。
+  - **岸线白沫带（自建）**：`T_FoamMask` + `M_ShoreFoam` + 平面 `ShoreFoam`（世界 UV + swash 进退，蕾丝溶解边）；
+    内置 `Enable Ocean Foam` 实测只出浪尖白沫、染白浅水 → 放弃（A/B 图 23）。
+  - **太阳高光带**：`Water Specular 0.225→0.65`、`Water Fresnel Specular 0.225→0.55`、`Water Roughness 0.02→0.06`。
+  - 新图 22–29；`water44_landscape.py` 一条命令重建全部（末尾自动调用 `water50_shorefoam.py`）。
 - 自动 Play 截图（`Shot-Play.ps1`，支持 `-PlayerAt "x,y"` 把角色传送到指定位置再拍）、
   `-DreamWaterDump`（WaterInfo 数值反解/RT 导出/spline/材质状态）、
   编辑器脚本运行器（`scripts/ue/Run-EditorScript.ps1`）都已就位；素材/参数可复现（`water44_landscape.py`）。
 
-**下一步（打磨）**：
-1. 远水浓淡 = `target_wave_mask_depth`（900；想更淡用 1200~2000，想浪更强用 600~700）；等用户看效果再微调。
-2. 泡沫/岸线（`Enable Ocean Foam` + 泡沫参数 / `BeachFoam` 层；岸线湿沙）。
-3. 太阳高光带（`Water Roughness/Specular`、`Water Fresnel *`、`Water Distant Normal *`）。
-4. 岸线自然化（剖面 X 方向起伏/弯曲岸线）；浅水通透带加宽 / 沙底色调。
-5. 发布前评估性能（Landscape 32×32 组件、WaterInfo 2048²）。
-- 回退到自建海：`water47_restore_custom.py`。
+**下一步（打磨，等用户反馈再定）**：
+1. 看第五轮效果：白沫浓淡（`Foam Opacity`/`SOLVE_GAIN`）、白沫宽窄（`BAND_*`）、岸线弯曲幅度（`SHORE_BEND` 两处同步）。
+2. 远水浓淡 = `target_wave_mask_depth`（900；想更淡用 1200~2000，想浪更强用 600~700）。
+3. 可选增强：湿沙变深带、第二道远一点的浪线、泡沫随浪起伏（WPO）。
+4. 浅水通透带加宽 / 沙底色调（改 `CTRL` 剖面 / `Absorption`）。
+5. 发布前评估性能（Landscape 32×32 组件、WaterInfo 2048²、白沫 1 平面 + 1024² 遮罩）。
+- 回退到自建海：`water47_restore_custom.py`（不含白沫/弧形岸线）。
 
 ### 2c. 实机确认 M5 交互（E 键 / 躺姿）
 
@@ -136,3 +142,7 @@ M6 阶段统一调：线宽、颜色、以及是否对头发单独收窄。
 - [x] 经验沉淀（2026-12-16）：`docs/11-踩坑与经验手册.md`、`docs/README.md`、
       `docs/reports/water-plugin/README.md`、`AGENTS.md`、根 README 导航/预览/状态更新
 - [x] 自动 Play 截图（`Shot-Play.ps1`：固定机位 / `-WaterDump` / `-PlayerAt`）与编辑器脚本运行器（`Run-EditorScript.ps1`）
+- [x] 第五轮（2026-12-17）：弧形岸线（C++ `ShoreBend*`）+ 自建岸线白沫带（`T_FoamMask`/`M_ShoreFoam`/`ShoreFoam`）+
+      太阳高光带（Specular/Fresnel/Roughness）；内置 Ocean Foam A/B 后放弃（docs/10 第 10 节；图 22–29）
+- [x] 第五轮经验回填：`docs/10` §10、`docs/11` §0/§2.6–2.9/§3.3/§9–10、`AGENTS.md`、本 TODO、图索引
+- [ ] 实机确认 M5 交互（E 键/躺姿）——仍未做（见 2c）
