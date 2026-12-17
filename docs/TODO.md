@@ -59,6 +59,8 @@ M6 阶段统一调：线宽、颜色、以及是否对头发单独收窄。
 - **第六轮（2026-12-17 晚，反馈驱动）**：白沫「立体化」→ `M_ShoreFoam` v2：主纹理改引用插件 `T_WaterFlow_01_Foam_Tiled`
   + `T_FoamMask` 孔洞层；厚度 alpha + 水膜；Unlit 高度梯度假光照浮雕（迎光亮/背光淡紫灰）；新图 30–35、`docs/10` §11。
   （Default Lit + 法线试过偏灰弃用；内置 Ocean Foam `Height Bias=0.75` 略奶白也弃）
+- **第七轮（2026-12-17 深夜，进行中）**：反馈「动态像跳动的插图、消失生硬、黑一片」→ 白沫动画 v3（非对称 swash 快涨慢退 / 纹理 UV 跟浪头 /
+  残沫渐隐 / 明暗下限 0.82）；「替换平面海浪」做了 W1–W3 预实验（大涌浪 / mask 420 / 内置浪尖白沫），未定稿，场景已还原。图 36–39、`docs/10` §12。
 - 自动 Play 截图（`Shot-Play.ps1`，支持 `-PlayerAt "x,y"` 把角色传送到指定位置再拍）、
   `-DreamWaterDump`（WaterInfo 数值反解/RT 导出/spline/材质状态）、
   编辑器脚本运行器（`scripts/ue/Run-EditorScript.ps1`）都已就位；素材/参数可复现（`water44_landscape.py`）。

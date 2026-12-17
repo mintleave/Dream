@@ -11,7 +11,7 @@
 ### 📚 经验文档入口
 
 - **想抄经验** → [docs/11-踩坑与经验手册.md](docs/11-踩坑与经验手册.md)：按主题提炼的 20 条速查 + Water 插件 / Landscape / 编辑器 Python 自动化 / 自动截图 / 开源合规，每条带「现象 → 原因 → 解法 → 怎么验证 → 源码 file:line」，还记录了**被推翻的误判**。
-- **想深挖水面** → [docs/10-Water插件.md](docs/10-Water插件.md)（完整调查日志）+ [docs/reports/water-plugin/README.md](docs/reports/water-plugin/README.md)（35 张 A/B 对比图逐张索引）。
+- **想深挖水面** → [docs/10-Water插件.md](docs/10-Water插件.md)（完整调查日志）+ [docs/reports/water-plugin/README.md](docs/reports/water-plugin/README.md)（39 张 A/B 对比图逐张索引）。
 - **用 AI 协作** → [AGENTS.md](AGENTS.md)（给 AI agent 的硬规则、命令、任务手册）。
 - **全部文档导航** → [docs/README.md](docs/README.md)。
 

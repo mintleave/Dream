@@ -17,6 +17,13 @@
     （试过 Default Lit + 法线贴图：半透明光照偏灰、方向感弱，弃；见 docs/10 11.4）
   * 其余（岸线跟随 bend、swash 进退、两层漂移）沿用第五轮。
 
+第七轮（反馈「静态还行，动态像跳动的插图、消失生硬」）动画 v3：
+  * swash：单正弦 → 非对称（34% 时间快涨、66% 慢退），周期 5.5→6.5s，前缘范围 -20..+60cm；
+  * 纹理 UV 的 v 改用 `d − edge`：泡沫花纹绑在浪头上跟着进退（不再是固定贴图 + 滑动窗口）；
+  * 退潮残沫：前缘以上 70cm 的「残沫」随前缘退去逐渐淡出（~3.7s），不再整片啪一下消失；
+  * 明暗下限 0.76→0.82、厚度对明暗的影响减小：薄处淡出时不再偏灰「发黑」。
+  （海浪替换：更大涌浪 / mask / 内置浪尖白沫的探索见 docs/10 §12，尚未定稿）
+
 材质 `M_ShoreFoam`（/Game/Materials/M_ShoreFoam）· 贴图 `T_FoamMask`（/Game/Environment/Textures）·
 平面 Actor `ShoreFoam`（/Engine/BasicShapes/Plane，1600m x 14m @ (0,-100,-9.75)，无阴影）。
 `load_plugin_foam()` 仍会检查 `T_WaterFlow_01_Foam_Tiled_N` 是否存在（当前 Unlit 版不用它）。
@@ -55,9 +62,12 @@ PAN_P2 = (0.013, -0.031)
 PAN_M = (0.010, -0.045)
 W_P, W_P2 = 0.82, 0.45    # 两层泡沫图权重（各自先拉对比度）
 MASK_MIX = 0.55           # 遮罩对 tex 的调制：tex *= (0.55 + 0.55*mask)
-SWASH_PERIOD = 5.5        # swash 周期（秒）
-SWASH_AMP = 35.0          # 前缘上下摆幅（cm）
-SWASH_BASE = 10.0         # 前缘基准位置（cm，>0 = 到沙滩上）
+SWASH_PERIOD = 6.5        # swash 周期（秒）——第七轮放慢一点
+SWASH_RISE_FRAC = 0.34    # 涨潮占周期的比例：快涨（34%）慢退（66%）→ 不再机械地来回平移
+SWASH_AMP = 80.0          # 前缘上下摆幅（cm）
+SWASH_BASE = -20.0        # 前缘最低位置（cm，负 = 退到水线以下）
+RESIDUAL = 0.65           # 退潮后留在沙滩上的「残沫」强度（0 = 关）
+RESIDUAL_LEN = 70.0       # 残沫向前缘以上延伸多长（cm）→ 前缘退 70cm 后完全淡出
 BAND_RAMP = 55.0          # 从前缘向海一侧多快变密（cm）
 BAND_TAIL_START = 130.0   # 从这里之后开始渐隐（cm）
 BAND_TAIL_LEN = 135.0     # 渐隐长度（cm）→ 前缘向海 265cm 处完全消失
@@ -69,10 +79,10 @@ FOAM_COLOR = (0.95, 0.93, 0.99)   # 淡紫白
 FOAM_OPACITY = 0.95
 FOAM_BRIGHTNESS = 1.0
 SHADE_SHIFT_V = 0.035     # 朝太阳（-Y）偏 0.035 个 tile = 13.3 cm，用高度差做浮雕感
-SHADE_FLOOR = 0.76        # 背光面最低亮度（淡紫灰，不脏黑）
-SHADE_RANGE = 0.46        # 明暗跨度：0.76 .. 1.22
-SHADE_GAIN = 2.1          # 高度差 → 明暗的灵敏度
-GLINT = 0.28              # 向光坡的「高光」加成（= dh>0 的峰）
+SHADE_FLOOR = 0.82        # 背光面最低亮度（淡紫灰，不脏黑；第七轮 0.76→0.82：薄处淡出时不再发灰发黑）
+SHADE_RANGE = 0.40        # 明暗跨度：0.82 .. 1.22
+SHADE_GAIN = 1.9          # 高度差 → 明暗的灵敏度
+GLINT = 0.22              # 向光坡的「高光」加成（= dh>0 的峰）
 
 
 def build_material(tex_mask, tex_foam, tex_nrm):
@@ -164,6 +174,12 @@ def build_material(tex_mask, tex_foam, tex_nrm):
     def SINE(a):
         return UN(unreal.MaterialExpressionSine, a)
 
+    def COSINE(a):
+        return UN(unreal.MaterialExpressionCosine, a)
+
+    def FRAC(a):
+        return UN(unreal.MaterialExpressionFrac, a)
+
     # ---- 世界坐标拆分 x / y
     wp = new(unreal.MaterialExpressionWorldPosition)
     mx = new(unreal.MaterialExpressionComponentMask, r=True, g=False, b=False, a=False)
@@ -182,20 +198,32 @@ def build_material(tex_mask, tex_foam, tex_nrm):
     bend = ADD(b1, b2)
     d = SUB(y, bend)
 
-    # ---- swash 前缘 & 泡沫覆盖度
+    # ---- 非对称 swash：快涨（占 R 的时间）慢退 → 不再机械地来回平移
+    #      ph = frac(t/T); up = sin(π/2·sat(ph/R)); down = cos(π/2·sat((ph-R)/(1-R))); wave = up·down
     tm = new(unreal.MaterialExpressionTime)
-    sw = SINE(MUL(tm, 2.0 * math.pi / SWASH_PERIOD))
-    edge = ADD(MUL(sw, SWASH_AMP), SWASH_BASE)
+    ph = FRAC(MUL(tm, 1.0 / SWASH_PERIOD))
+    up = SINE(MUL(SAT(MUL(ph, 1.0 / SWASH_RISE_FRAC)), math.pi * 0.5))
+    down = COSINE(MUL(SAT(MUL(SUB(ph, SWASH_RISE_FRAC), 1.0 / (1.0 - SWASH_RISE_FRAC))), math.pi * 0.5))
+    wave = MUL(up, down)
+    edge = ADD(SWASH_BASE, MUL(wave, SWASH_AMP))
     u = SUB(edge, d)
     c1 = SAT(MUL(u, 1.0 / BAND_RAMP))
     tail = ADD(MUL(SUB(u, BAND_TAIL_START), -1.0 / BAND_TAIL_LEN), 1.0)
     c2 = SAT(tail)
-    cov = MUL(c1, c2)
+    cov_main = MUL(c1, c2)
 
-    # ---- 世界坐标 UV 采样
-    def world_uv(tile, pan, off=(0.0, 0.0)):
+    # ---- 退潮后的「残沫」：d > edge（u<0，前缘以上的沙滩）向上 RESIDUAL_LEN 内残留，随前缘退去而渐隐
+    neg = SAT(MUL(u, -1.0 / 10.0))                                # u < -10cm → 1，u→0 渐 0
+    res = MUL(SAT(ADD(1.0, MUL(u, 1.0 / RESIDUAL_LEN))), neg)     # 距前缘越远越小，70cm 处 0
+    cov = SAT(BIN(unreal.MaterialExpressionMax, cov_main, MUL(res, RESIDUAL), "A", "B"))
+
+    # ---- UV 采样：泡沫纹理的 v 用 d−edge（图案绑在浪头上、跟着进退），x 照旧；遮罩层仍用世界 y
+    dd = SUB(d, edge)
+
+    def world_uv(tile, pan, off=(0.0, 0.0), front=False):
         ux = ADD(ADD(MUL(x, 1.0 / tile), MUL(tm, pan[0])), off[0])
-        uy = ADD(ADD(MUL(y, 1.0 / tile), MUL(tm, pan[1])), off[1])
+        src = dd if front else y
+        uy = ADD(ADD(MUL(src, 1.0 / tile), MUL(tm, pan[1])), off[1])
         return BIN(unreal.MaterialExpressionAppendVector, ux, uy, "A", "B")
 
     def sample(tex, tex_uv, sampler=None):
@@ -205,10 +233,10 @@ def build_material(tex_mask, tex_foam, tex_nrm):
         link(tex_uv, ts, "", "UVs")
         return ts
 
-    uvA = world_uv(TILE_P, PAN_P)
-    uvB = world_uv(TILE_P2, PAN_P2)
+    uvA = world_uv(TILE_P, PAN_P, front=True)
+    uvB = world_uv(TILE_P2, PAN_P2, front=True)
     uvM = world_uv(TILE_M, PAN_M)
-    uvAS = world_uv(TILE_P, PAN_P, (0.0, SHADE_SHIFT_V))   # 朝太阳（-Y）方向偏移一点，用来算高度梯度
+    uvAS = world_uv(TILE_P, PAN_P, (0.0, SHADE_SHIFT_V), front=True)   # 朝太阳（-Y）方向偏移一点，用来算高度梯度
     tsA = sample(tex_foam, uvA)
     tsB = sample(tex_foam, uvB)
     tsM = sample(tex_mask, uvM)
@@ -241,7 +269,7 @@ def build_material(tex_mask, tex_foam, tex_nrm):
     tsh = SAT(ADD(0.5, MUL(dh, SHADE_GAIN)))
     glint = SAT(MUL(dh, 3.0))
     shade = ADD(ADD(SHADE_FLOOR, MUL(SHADE_RANGE, tsh)), MUL(glint, GLINT))
-    shade2 = MUL(shade, ADD(0.85, MUL(tex, 0.20)))
+    shade2 = MUL(shade, ADD(0.88, MUL(tex, 0.14)))
     col = new(unreal.MaterialExpressionConstant3Vector,
               constant=unreal.LinearColor(FOAM_COLOR[0], FOAM_COLOR[1], FOAM_COLOR[2], 1.0))
     emis = MUL(MUL(col, shade2), P("Foam Brightness", FOAM_BRIGHTNESS))
