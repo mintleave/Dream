@@ -28,9 +28,15 @@
 > ③ 太阳高光带——`Water Specular 0.225→0.65`、`Water Fresnel Specular 0.225→0.55`、`Water Roughness 0.02→0.06`。
 > 新图 22–29；`water44_landscape.py` 末尾会自动调用 `water50_shorefoam.py`，一条命令可复现。
 >
+> **第六轮进展（见第 11 节）**：用户反馈白沫「很生硬、像贴图、不够立体」。
+> 白沫材质重做：改用插件自带的泡沫图 `T_WaterFlow_01_Foam_Tiled`（引用不拷贝）+ 我们的遮罩挖孔；
+> 透明度从硬溶解改成「厚度」公式 + 半透明水膜；Unlit 假光照（朝太阳方向的高度梯度浮雕 + 高光加成）→
+> 有明暗/旋涡/软边，不再是白色剪纸。也试了 Default Lit + 法线（半透明光照偏灰，弃）与「内置浪尖白沫 + 弧形岸线」组合（略奶白，弃）。
+> 新图 30–35；`water50_shorefoam.py` 顶部参数已换。
+>
 > **阅读提示**：本文是**按时间顺序的完整调查日志**（保留了当时被推翻的误判，便于后来者理解过程）。
 > 想直接看可复用的结论 → [11-踩坑与经验手册](11-踩坑与经验手册.md) 第 2 节；
-> 想按图核对证据 → [reports/water-plugin/README.md](reports/water-plugin/README.md)（01–29 逐图索引）。
+> 想按图核对证据 → [reports/water-plugin/README.md](reports/water-plugin/README.md)（01–35 逐图索引）。
 
 ---
 
@@ -586,3 +592,71 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.
    岸线弯得太厉害 → 改 `SHORE_BEND`（同时改 `water50` 的 `BEND`）。
 2. 可选增强：湿沙变深带、第二道远一点的浪线、泡沫随浪起伏（WPO）。
 3. 第五轮之前的待办仍在：浅水带加宽 / 沙底色调、动作气质、描边、帽子、音效、打包、VRM 许可证、LFS 决策（见 `TODO.md`）。
+4. 第五轮效果被反馈「白沫像贴图、不立体」→ 见第 11 节（第六轮）。
+
+---
+
+## 11. 第六轮：白沫「立体化」（2026-12-17 晚，反馈驱动）
+
+> 用户反馈（附了一张侧视截图，白沫是一大片带孔的白斑）：
+> **「浪花的效果很生硬，像贴图，不够立体」**；并给了官方文档
+> [Simulating Waves Using the Water Waves Asset](https://dev.epicgames.com/documentation/unreal-engine/simulating-waves-using-the-water-waves-asset-in-unreal-engine?application_version=5.5&lang=zh-CN)。
+> 处理：白沫材质重做（`water50_shorefoam.py` v2）。**没动岸线弯曲、高光、水色、浪参数**。
+
+### 11.1 先回答那篇官方文档：它讲的是「浪的模型」，不是泡沫
+
+文档讲的是 **Water Waves 资产**（`UGerstnerWaterWaves` + `UGerstnerWaterWaveGeneratorBase`）：
+- 参数含义（Num Waves / Seed / Randomness / 波长/振幅/衰减 / 风向角与角展度 / 陡度）——和我们在用的
+  `GerstnerWaterWaves` + `GerstnerWaterWaveGeneratorSimple` 是同一套东西（`water44_landscape.py` 里用 Python 建的对象，
+  见第 10.6 节参数表）。**没有泡沫/白沫相关的内容**。
+- 有价值的扩展点：可以继承 `UGerstnerWaterWaveGeneratorBase` 写**自定义波浪生成器**（C++ 或蓝图），
+  输出任意 `FGerstnerWave` 数组——以后想做「越靠岸越陡的涌浪/碎浪（shoaling & breaking）」可以走这条路；
+  或者把水波保存成 `.uasset`（WaterWaves 资产）方便美术调。
+- 结论：文档**对「白沫立体感」没有直接帮助**，但确认了浪这块我们已经在正确的路上；白沫问题在材质/表现层，下面单独解决。
+
+### 11.2 问题拆解：为什么上一版像贴图
+
+第五轮的白沫是「Unlit 纯白常量色 + 硬溶解 alpha + 平面」：
+1. **纯白无明暗**：所有像素同一个颜色 → 没有受光面/背光面，看起来像一张白纸剪出来的；
+2. **硬边**：`alpha = saturate((cov + tex - 1)·1.5)` 阈值很锐，孔洞/边缘像剪纸；
+3. **图案太「蕾丝」**：`T_FoamMask` 是均匀噪声网，缺少真实泡沫那种「大团带漩涡 + 厚薄不均」；
+4. **没有厚度概念**：不是厚白、薄透，而是全有全无。
+
+### 11.3 这轮换成了什么（`M_ShoreFoam` v2，154 节点）
+
+| 维度 | 第五轮 v1 | 第六轮 v2（当前） |
+| --- | --- | --- |
+| 泡沫纹理 | 自造 `T_FoamMask`（均匀蕾丝网） | **插件 `T_WaterFlow_01_Foam_Tiled`**（2048² 泡沫漩涡图，**引用 `/Water/...` 不拷贝**）；`T_FoamMask` 退为「孔洞/腐蚀」层 |
+| 纹理组合 | — | `fA/fB` 两层（tile 380/170 cm，各自拉对比）→ `fcomb = 0.82·fA + 0.45·fB` → `tex = saturate(fcomb·(0.55+0.55·mask))` |
+| alpha | `saturate((cov + tex − 1)·1.5)·0.92`（硬溶解） | **厚度 + 水膜**：`body = cov·saturate((tex·1.4 − (1 − cov·0.8))·2.2)`；`wash = cov·0.18`；`alpha = saturate(max(body, wash))·0.95`（数值模拟：cov=1→α≈0.9，0.7→0.47，0.4→0.18） |
+| 颜色/光照 | Unlit 纯白 `(0.93,0.90,0.98)` | **Unlit + 假光照浮雕**（见下）：`emis = col · (shade·(0.85+0.20·tex))` |
+| 边缘 | 溶解硬边 | 水膜 + 厚度渐变 → 软边、薄处透蓝 |
+
+**假光照浮雕**（Unlit 下自己算，因为 Default Lit 半透明在低角度夕阳下偏灰、几乎没方向光——见 11.4）：
+- 太阳方向 ≈ **−Y（海那边，仰角 14°）**；把高度纹理沿 **+Y 偏 13.3 cm** 再采一次：`dh = h(y+13cm) − h(y)`；
+- `t = saturate(0.5 + dh·2.1)`；`glint = saturate(dh·3)·0.28`；`shade = 0.76 + 0.46·t + glint` → 0.76（背光淡紫灰）.. ~1.5（迎光高光）；
+- 再乘 `(0.85 + 0.20·tex)`（厚处更亮）→ 泡沫有「鼓起来」的明暗，迎光面发亮、背面是淡紫灰而不是脏黑。
+
+新图：`30`（水边玩家）、`31`（贴近水线）、`32`（**与你截图同构图的侧视**：`-View "-150,500,140,-10,0,60" -PlayerAt "250,500"`）、
+`33`（全景）、`34`（俯视）、`35`（出生点）。对比上一轮 `24–29` 看白沫质感的变化。
+`water50_shorefoam.py` 顶部常量（`TILE_P/TILE_P2/TILE_M`、`W_P/W_P2`、`MASK_MIX`、`TEX_GAIN/COV_BIAS/SOLVE_GAIN/WASH`、
+`SHADE_*`、`GLINT`、`FOAM_COLOR`）都改成新公式对应的；`Foam Opacity`/`Foam Brightness` 仍是 MIC 标量参数。
+
+### 11.4 试过但没采用 / 踩到的坑
+
+| 尝试 | 结果 | 结论 |
+| --- | --- | --- |
+| 用插件泡沫图后照旧阈值（`(R−0.45)·2`） | 泡沫**几乎消失** | **坑：插件泡沫图是 sRGB**，材质里采出的是线性值（均值≈0.478、σ≈0.207，不是 0.69）→ 阈值/对比度必须按**线性**统计来（`(R−0.20)·1.9`） |
+| **Default Lit** 半透明 + `_N` 法线贴图（v2_b/c/d） | 泡沫发灰/发淡，法线的方向光表现很弱（半透明光照走体积近似）；把 Emissive 提到 0.45 也只是变亮、没立体感 | 弃用；改用 **Unlit + 高度梯度假光照** |
+| 浮雕直接 `saturate(0.5+dh·2.6)` 不设下限（v2_e） | 背光面被截到 ~0 → 泡沫里出现**脏紫色斑块** | 改成 `0.76 + 0.46·t`（下限 0.76）+ 高光加成 → 背光只剩淡紫灰 |
+| 初始 `COV_THR` 0.9 / `SOLVE_GAIN` 4（v2_f/g） | cov 稍低就只剩水膜 → 整条白沫偏淡 | 用 numpy 模拟 alpha 分布重新标定：`tex·1.4 − (1−cov·0.8)`，增益 2.2 |
+| 内置 `Enable Ocean Foam`（`Height Bias=0.75` + DF 开）+ 新白沫带 | 浪尖有一点点白沫，但整体偏奶白、远水淡紫被冲淡一些；收益不明显 | 仍不用；DF 已改回 `False`、Foam 回 `False`、`Height Bias=-1` |
+| 纯程序噪声 `T_FoamMask` | 太均匀，像蕾丝/剪纸 | 留作孔洞层；主纹理换插件泡沫图 |
+
+### 11.5 还没做到的（下一步可选）
+
+- 白沫仍是一个**水平平面**（z=-9.75），不随浪起伏、没有 WPO；浪拍岸的「涌起」还是单正弦 swash + 纹理漂移，没有真正的碎浪 Crest 几何。
+- 想更进一步可做：① 白沫平面加 WPO（跟随 Gerstner 波或至少 `swash` 起伏）；② 自定义 Gerstner generator 做近岸涌浪（官方文档那条路）；
+  ③ Niagara 浪花粒子/白沫飞溅；④ 湿沙变深带（泡沫退去后的湿痕）。
+- 参数在 `water50_shorefoam.py` 顶部（改完重跑 water50，约 25 s）；`Foam Opacity`/`Foam Brightness` 可在 MIC 直接调。
+- 本轮 `M_ShoreFoam.uasset` 72 KB → 126 KB（节点变多，纹理是引用的不增加包体）；`T_FoamMask` 仍 384 KB。

@@ -1,21 +1,28 @@
 # -*- coding: utf-8 -*-
-"""第五轮：岸线白沫带（自建，可控、可复现）。
+"""岸线白沫带（自建，可控、可复现）—— 第六轮改为「立体」版本。
 
-背景：Water 插件自带的 `Enable Ocean Foam` 实测只有 Height Bias >= ~0.7 时才会出现「浪尖白沫」，
-分布在开阔水面、不是岸线白沫带，还会把青绿浅水染成奶白（A/B 图见 docs/10 第 10 节）→ 不用内置海沫。
-这里自己做一个贴在水面上的半透明「白沫带」：
+背景：Water 插件自带的 `Enable Ocean Foam` 实测只出浪尖白沫（Height Bias>=~0.7 + global DF），
+不是岸线白沫带（A/B 见 docs/10 第 10 节）→ 岸线白沫自己用平面 + 材质做。
 
-  * 贴图 `T_FoamMask`（scripts/gen_foam_mask.py 生成，可平铺蕾丝白沫遮罩）
-  * 材质 `M_ShoreFoam`（Unlit + Translucent，世界坐标 UV，两层白沫纹理反向漂移 + swash 进退）
-  * 平面 Actor `ShoreFoam`（/Engine/BasicShapes/Plane，1600m x 14m，放在 z=-9.75 = 水面 -10 上方 2.5cm）
+第六轮（用户反馈「很生硬、像贴图、不够立体」，docs/10 第 11 节）改动：
+  * 纹理：主纹理改用 Water 插件自带的 `T_WaterFlow_01_Foam_Tiled`（2048² 泡沫漩涡图，**引用插件资产不拷贝**）；
+    我们的 `T_FoamMask` 退为「孔洞/腐蚀」层。**注意插件泡沫图是 sRGB → 材质里采出是线性值（均值≈0.478），
+    阈值按线性统计做**（`(R-0.20)*1.9`），否则 alpha 直接归零、泡沫「消失」。
+  * 透明度：从硬溶解 → 「厚度」思路：`body = cov*saturate((tex*1.4 - (1-cov*0.8))*2.2)`，
+    再叠一层 `cov*0.18` 的半透明「水膜」wash → 厚处白实、薄处透蓝、边缘柔和。
+    （公式用 numpy 模拟调过：cov=1→α≈0.9、0.7→0.47、0.4→0.18）
+  * 着色：Unlit + **假光照浮雕**：沿 +Y（朝太阳）偏移 13.3cm 再采一次高度，
+    `dh = h(y+13cm)-h(y)` → `shade = 0.76 + 0.46*saturate(0.5+dh*2.1) + 0.28*saturate(dh*3)`，
+    再乘 `(0.85+0.20*tex)` → 迎光面亮、背光是淡紫灰，有「鼓起来」的明暗。
+    （试过 Default Lit + 法线贴图：半透明光照偏灰、方向感弱，弃；见 docs/10 11.4）
+  * 其余（岸线跟随 bend、swash 进退、两层漂移）沿用第五轮。
 
-白沫带跟随岸线：d = 世界Y - bend(世界X)（bend 与 water44_landscape.py 的 SHORE_BEND 完全一致），
-  d>0 是沙滩方向；「冲上岸的前缘」edge = 10 + 35*sin(2πt/5.5) cm 随时间来回；
-  前缘向海一侧 55cm 内泡沫迅速变密（coverage），130cm 内保持，再往外 135cm 渐隐；
-  用「coverage + 蕾丝纹理 - 1」做溶解（dissolve），所以前缘是自然的破碎蕾丝边，不是一条硬线。
+材质 `M_ShoreFoam`（/Game/Materials/M_ShoreFoam）· 贴图 `T_FoamMask`（/Game/Environment/Textures）·
+平面 Actor `ShoreFoam`（/Engine/BasicShapes/Plane，1600m x 14m @ (0,-100,-9.75)，无阴影）。
+`load_plugin_foam()` 仍会检查 `T_WaterFlow_01_Foam_Tiled_N` 是否存在（当前 Unlit 版不用它）。
 
-可调标量参数（改 MIC 即可，不用重建材质）：Foam Opacity / Foam Brightness。
-其余参数（swash 幅度/周期、纹理平铺尺寸、漂移速度、溶解系数）在下面常量里，改完重跑本脚本。
+可调标量参数：`Foam Opacity`、`Foam Brightness`（在 MIC 里改，不用重建材质）。
+其余常量在下面，改完重跑本脚本。
 
 运行：Run-EditorScript.ps1 -Script scripts/ue/water50_shorefoam.py -DoneFile _downloads/p99_done.txt
 （water44_landscape.py 末尾会自动调用本脚本；单独重跑也可以）
@@ -32,31 +39,43 @@ MAT = MATDIR + "/M_ShoreFoam"
 TEXDIR = "/Game/Environment/Textures"
 TEX = TEXDIR + "/T_FoamMask"
 SRC_PNG = r"D:\Project\Dream\SourceArt\Environment\Generated\T_FoamMask.png"
+FOAM_TEX = "/Water/Textures/Foam/T_WaterFlow_01_Foam_Tiled"
+FOAM_NRM = "/Water/Textures/Foam/T_WaterFlow_01_Foam_Tiled_N"
 DONE = r"D:\Project\Dream\_downloads\p99_done.txt"
 
 # ★★ 必须与 water44_landscape.py 的 SHORE_BEND 一致（水线 y = bend(x)）★★
 BEND = dict(A1=180.0, L1=7000.0, P1=0.6, A2=55.0, L2=1900.0, P2=1.1)
 
 # ---- 白沫带参数（世界单位 cm / 秒）
-TILE_A = 200.0      # 主泡沫纹理平铺尺寸（cm）
-TILE_B = 70.0      # 细碎泡沫纹理平铺尺寸（cm）
-PAN_A = (0.010, -0.045)   # 主纹理 (u/s, v/s) → v 为负 = 图案总体朝岸（+Y）漂
-PAN_B = (0.021, -0.060)
-W_A, W_B = 0.72, 0.50       # 两层纹理权重
-SWASH_PERIOD = 5.5          # swash 周期（秒）
-SWASH_AMP = 35.0            # 前缘上下摆幅（cm）
-SWASH_BASE = 10.0           # 前缘基准位置（cm，>0 = 到沙滩上）
-BAND_RAMP = 55.0            # 从前缘向海一侧多快变密（cm）
-BAND_TAIL_START = 130.0     # 从这里之后开始渐隐（cm）
-BAND_TAIL_LEN = 135.0       # 渐隐长度（cm）→ 前缘向海 265cm 处完全消失
-SOLVE_GAIN = 1.5            # 溶解锐度（越大边缘越硬；1.5 边缘更柔）
-COV_GAIN = 1.0              # coverage 预乘（1.0：cov=1 时 alpha≈tex，孔洞可见）
-FOAM_COLOR = (0.93, 0.90, 0.98)   # 淡紫白
-FOAM_OPACITY = 0.92
+TILE_P = 380.0            # 插件泡沫图（主层）平铺尺寸
+TILE_P2 = 170.0           # 插件泡沫图（次层，打散重复感）
+TILE_M = 190.0            # 我们的蕾丝遮罩（孔洞层）平铺尺寸
+PAN_P = (0.006, -0.022)   # 主层漂移 (u/s, v/s)，v<0 = 朝岸
+PAN_P2 = (0.013, -0.031)
+PAN_M = (0.010, -0.045)
+W_P, W_P2 = 0.82, 0.45    # 两层泡沫图权重（各自先拉对比度）
+MASK_MIX = 0.55           # 遮罩对 tex 的调制：tex *= (0.55 + 0.55*mask)
+SWASH_PERIOD = 5.5        # swash 周期（秒）
+SWASH_AMP = 35.0          # 前缘上下摆幅（cm）
+SWASH_BASE = 10.0         # 前缘基准位置（cm，>0 = 到沙滩上）
+BAND_RAMP = 55.0          # 从前缘向海一侧多快变密（cm）
+BAND_TAIL_START = 130.0   # 从这里之后开始渐隐（cm）
+BAND_TAIL_LEN = 135.0     # 渐隐长度（cm）→ 前缘向海 265cm 处完全消失
+TEX_GAIN = 1.4            # 厚度纹理进 alpha 前的增益
+COV_BIAS = 0.8            # cov 对「稀薄处」的补偿：alpha 阈值 = 1 - cov*COV_BIAS，再被 tex*TEX_GAIN 顶掉
+SOLVE_GAIN = 2.2          # 厚度→alpha 的增益
+WASH = 0.18               # 「水膜」半透明底：alpha >= cov*WASH
+FOAM_COLOR = (0.95, 0.93, 0.99)   # 淡紫白
+FOAM_OPACITY = 0.95
 FOAM_BRIGHTNESS = 1.0
+SHADE_SHIFT_V = 0.035     # 朝太阳（-Y）偏 0.035 个 tile = 13.3 cm，用高度差做浮雕感
+SHADE_FLOOR = 0.76        # 背光面最低亮度（淡紫灰，不脏黑）
+SHADE_RANGE = 0.46        # 明暗跨度：0.76 .. 1.22
+SHADE_GAIN = 2.1          # 高度差 → 明暗的灵敏度
+GLINT = 0.28              # 向光坡的「高光」加成（= dh>0 的峰）
 
 
-def build_material(tex):
+def build_material(tex_mask, tex_foam, tex_nrm):
     if unreal.EditorAssetLibrary.does_asset_exist(MAT):
         mat = unreal.load_asset(MAT)
     else:
@@ -173,37 +192,63 @@ def build_material(tex):
     c2 = SAT(tail)
     cov = MUL(c1, c2)
 
-    # ---- 两层可平铺蕾丝白沫（世界坐标 UV + 时间漂移）
-    def sample_layer(tile, pan):
-        ux = ADD(MUL(x, 1.0 / tile), MUL(tm, pan[0]))
-        uy = ADD(MUL(y, 1.0 / tile), MUL(tm, pan[1]))
-        uv = BIN(unreal.MaterialExpressionAppendVector, ux, uy, "A", "B")
+    # ---- 世界坐标 UV 采样
+    def world_uv(tile, pan, off=(0.0, 0.0)):
+        ux = ADD(ADD(MUL(x, 1.0 / tile), MUL(tm, pan[0])), off[0])
+        uy = ADD(ADD(MUL(y, 1.0 / tile), MUL(tm, pan[1])), off[1])
+        return BIN(unreal.MaterialExpressionAppendVector, ux, uy, "A", "B")
+
+    def sample(tex, tex_uv, sampler=None):
         ts = new(unreal.MaterialExpressionTextureSample, texture=tex)
-        link(uv, ts, "", "UVs")
-        return (ts, "R")
+        if sampler is not None:
+            ts.set_editor_property("sampler_type", sampler)
+        link(tex_uv, ts, "", "UVs")
+        return ts
 
-    ta = sample_layer(TILE_A, PAN_A)
-    tb = sample_layer(TILE_B, PAN_B)
-    texmix = SAT(ADD(MUL(ta, W_A), MUL(tb, W_B)))
+    uvA = world_uv(TILE_P, PAN_P)
+    uvB = world_uv(TILE_P2, PAN_P2)
+    uvM = world_uv(TILE_M, PAN_M)
+    uvAS = world_uv(TILE_P, PAN_P, (0.0, SHADE_SHIFT_V))   # 朝太阳（-Y）方向偏移一点，用来算高度梯度
+    tsA = sample(tex_foam, uvA)
+    tsB = sample(tex_foam, uvB)
+    tsM = sample(tex_mask, uvM)
+    tsAS = sample(tex_foam, uvAS)
 
-    # ---- 溶解：alpha = saturate((cov*COV_GAIN + tex - 1) * SOLVE_GAIN) * opacity
-    a0 = MUL(cov, COV_GAIN)
-    a1 = ADD(a0, texmix)
-    a2 = SUB(a1, 1.0)
-    a3 = MUL(a2, SOLVE_GAIN)
-    a4 = SAT(a3)
-    op = MUL(a4, P("Foam Opacity", FOAM_OPACITY))
+    # ---- 泡沫「厚度」纹理：插件泡沫图拉对比 → 两层加权 → 用我们的遮罩挖孔
+    # 注意：插件泡沫图是 sRGB，材质里采出来是线性值（均值≈0.48、σ≈0.21，见 numpy 统计）→ 用 0.20/1.9 拉对比
+    fA = SAT(MUL(SUB((tsA, "R"), 0.20), 1.9))
+    fB = SAT(MUL(SUB((tsB, "R"), 0.20), 1.9))
+    fcomb = ADD(MUL(fA, W_P), MUL(fB, W_P2))
+    mask_mod = ADD(MUL((tsM, "R"), MASK_MIX), 1.0 - MASK_MIX)   # 0.55 .. 1.10
+    tex = SAT(MUL(fcomb, mask_mod))
+    log("foam texture chain ok")
 
-    # ---- 颜色（用纹理给白沫一点明暗起伏：泡沫密的地方更亮）
+    # ---- 透明度：「厚度」思路（数值模拟校准过：cov=1→α≈0.9、0.7→0.47、0.4→0.18）
+    #   body = cov * saturate((tex*TEX_GAIN - (1 - cov*COV_BIAS)) * SOLVE_GAIN)
+    #   alpha = max(body, cov*WASH)   —— 厚处白实，薄处透蓝，边缘柔和
+    t2 = ADD(SUB(MUL(tex, TEX_GAIN), 1.0), MUL(cov, COV_BIAS))
+    body = MUL(SAT(MUL(t2, SOLVE_GAIN)), cov)
+    wash = MUL(cov, WASH)
+    alpha0 = SAT(BIN(unreal.MaterialExpressionMax, body, wash, "A", "B"))
+    op = MUL(alpha0, P("Foam Opacity", FOAM_OPACITY))
+
+    # ---- 假光照（Unlit + 高度梯度浮雕）：太阳在 -Y（海那边、低角度）
+    #   高度 h 沿 Y 的梯度 dh = h(y+dy) - h(y)：朝向太阳的坡更亮 → 泡沫有「鼓起来」的明暗。
+    #   t = saturate(0.5 + dh*SHADE_GAIN) ∈ [0,1]；shade = SHADE_FLOOR + SHADE_RANGE*t ∈ [0.72,1.14]
+    #   （背光只到淡紫灰 0.72，不会脏黑）；再乘厚度明暗 (0.85 + 0.20*tex)。
+    hshift = (tsAS, "R")
+    dh = SUB(hshift, (tsA, "R"))
+    tsh = SAT(ADD(0.5, MUL(dh, SHADE_GAIN)))
+    glint = SAT(MUL(dh, 3.0))
+    shade = ADD(ADD(SHADE_FLOOR, MUL(SHADE_RANGE, tsh)), MUL(glint, GLINT))
+    shade2 = MUL(shade, ADD(0.85, MUL(tex, 0.20)))
     col = new(unreal.MaterialExpressionConstant3Vector,
               constant=unreal.LinearColor(FOAM_COLOR[0], FOAM_COLOR[1], FOAM_COLOR[2], 1.0))
-    shade = ADD(MUL(texmix, 0.22), 0.82)     # 0.82 .. 1.04
-    emis = MUL(MUL(col, shade), P("Foam Brightness", FOAM_BRIGHTNESS))
-
-    ok1 = MEL.connect_material_property(emis, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
-    ok2 = MEL.connect_material_property(op, "", unreal.MaterialProperty.MP_OPACITY)
-    log("connect emissive={} opacity={} nodes={}".format(ok1, ok2, counter[0]))
-    if not (ok1 and ok2):
+    emis = MUL(MUL(col, shade2), P("Foam Brightness", FOAM_BRIGHTNESS))
+    ok2 = MEL.connect_material_property(emis, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    ok3 = MEL.connect_material_property(op, "", unreal.MaterialProperty.MP_OPACITY)
+    log("connect emissive={} opacity={} nodes={}".format(ok2, ok3, counter[0]))
+    if not (ok2 and ok3):
         raise RuntimeError("材质属性连接失败")
     MEL.recompile_material(mat)
     unreal.EditorAssetLibrary.save_loaded_asset(mat, only_if_is_dirty=False)
@@ -232,6 +277,15 @@ def import_texture():
         log("texture settings fail: {}".format(ex))
     unreal.EditorAssetLibrary.save_loaded_asset(tex, only_if_is_dirty=False)
     return tex
+
+
+def load_plugin_foam():
+    tf = unreal.load_asset(FOAM_TEX)
+    tn = unreal.load_asset(FOAM_NRM)
+    if tf is None or tn is None:
+        raise RuntimeError("找不到插件泡沫贴图: {} / {}".format(FOAM_TEX, FOAM_NRM))
+    log("plugin foam textures: {} ({}x{}), normal={}".format(tf.get_name(), tf.blueprint_get_size_x(), tf.blueprint_get_size_y(), tn.get_name()))
+    return tf, tn
 
 
 def place_actor(mat):
@@ -265,7 +319,8 @@ def place_actor(mat):
 try:
     unreal.EditorLoadingAndSavingUtils.load_map(MAP)
     tex = import_texture()
-    mat = build_material(tex)
+    tf, tn = load_plugin_foam()
+    mat = build_material(tex, tf, tn)
     place_actor(mat)
     log("save_current_level -> {}".format(unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()))
 except Exception:

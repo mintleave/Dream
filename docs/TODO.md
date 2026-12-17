@@ -56,16 +56,21 @@ M6 阶段统一调：线宽、颜色、以及是否对头发单独收窄。
     内置 `Enable Ocean Foam` 实测只出浪尖白沫、染白浅水 → 放弃（A/B 图 23）。
   - **太阳高光带**：`Water Specular 0.225→0.65`、`Water Fresnel Specular 0.225→0.55`、`Water Roughness 0.02→0.06`。
   - 新图 22–29；`water44_landscape.py` 一条命令重建全部（末尾自动调用 `water50_shorefoam.py`）。
+- **第六轮（2026-12-17 晚，反馈驱动）**：白沫「立体化」→ `M_ShoreFoam` v2：主纹理改引用插件 `T_WaterFlow_01_Foam_Tiled`
+  + `T_FoamMask` 孔洞层；厚度 alpha + 水膜；Unlit 高度梯度假光照浮雕（迎光亮/背光淡紫灰）；新图 30–35、`docs/10` §11。
+  （Default Lit + 法线试过偏灰弃用；内置 Ocean Foam `Height Bias=0.75` 略奶白也弃）
 - 自动 Play 截图（`Shot-Play.ps1`，支持 `-PlayerAt "x,y"` 把角色传送到指定位置再拍）、
   `-DreamWaterDump`（WaterInfo 数值反解/RT 导出/spline/材质状态）、
   编辑器脚本运行器（`scripts/ue/Run-EditorScript.ps1`）都已就位；素材/参数可复现（`water44_landscape.py`）。
 
 **下一步（打磨，等用户反馈再定）**：
-1. 看第五轮效果：白沫浓淡（`Foam Opacity`/`SOLVE_GAIN`）、白沫宽窄（`BAND_*`）、岸线弯曲幅度（`SHORE_BEND` 两处同步）。
-2. 远水浓淡 = `target_wave_mask_depth`（900；想更淡用 1200~2000，想浪更强用 600~700）。
-3. 可选增强：湿沙变深带、第二道远一点的浪线、泡沫随浪起伏（WPO）。
-4. 浅水通透带加宽 / 沙底色调（改 `CTRL` 剖面 / `Absorption`）。
-5. 发布前评估性能（Landscape 32×32 组件、WaterInfo 2048²、白沫 1 平面 + 1024² 遮罩）。
+1. 看第六轮白沫：「立体」感够不够（`SHADE_FLOOR/SHADE_RANGE/SHADE_GAIN/GLINT`）、浓淡（`Foam Opacity` / `TEX_GAIN/COV_BIAS/SOLVE_GAIN/WASH`）、
+   边缘软硬、纹理平铺（`TILE_P/TILE_P2/TILE_M`）；岸线弯曲幅度（`SHORE_BEND` 两处同步）。
+2. 若还要更「立体」：白沫平面加 WPO 随浪起伏、自定义 Gerstner 生成器做近岸涌浪（官方 Water Waves 文档方向，见 docs/10 §11.1）、
+   Niagara 浪花粒子/飞沫、湿沙变深带。
+3. 远水浓淡 = `target_wave_mask_depth`（900；想更淡用 1200~2000，想浪更强用 600~700）。
+4. 浅水通透带加宽 / 沙底色调（改 `CTRL` 剖面 / `Absorption`）；第二道远一点的浪线。
+5. 发布前评估性能（Landscape 32×32 组件、WaterInfo 2048²、白沫 1 平面 + 1024² 遮罩 + 引用插件泡沫图 2K）。
 - 回退到自建海：`water47_restore_custom.py`（不含白沫/弧形岸线）。
 
 ### 2c. 实机确认 M5 交互（E 键 / 躺姿）
@@ -145,4 +150,5 @@ M6 阶段统一调：线宽、颜色、以及是否对头发单独收窄。
 - [x] 第五轮（2026-12-17）：弧形岸线（C++ `ShoreBend*`）+ 自建岸线白沫带（`T_FoamMask`/`M_ShoreFoam`/`ShoreFoam`）+
       太阳高光带（Specular/Fresnel/Roughness）；内置 Ocean Foam A/B 后放弃（docs/10 第 10 节；图 22–29）
 - [x] 第五轮经验回填：`docs/10` §10、`docs/11` §0/§2.6–2.9/§3.3/§9–10、`AGENTS.md`、本 TODO、图索引
+- [x] 第六轮（2026-12-17 晚）：白沫「立体化」v2——插件泡沫图 + 孔洞层 + 厚度 alpha/水膜 + Unlit 假光照浮雕（docs/10 §11；图 30–35）
 - [ ] 实机确认 M5 交互（E 键/躺姿）——仍未做（见 2c）

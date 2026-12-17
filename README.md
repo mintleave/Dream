@@ -10,8 +10,8 @@
 
 ### 📚 经验文档入口
 
-- **想抄经验** → [docs/11-踩坑与经验手册.md](docs/11-踩坑与经验手册.md)：按主题提炼的 18 条速查 + Water 插件 / Landscape / 编辑器 Python 自动化 / 自动截图 / 开源合规，每条带「现象 → 原因 → 解法 → 怎么验证 → 源码 file:line」，还记录了**被推翻的误判**。
-- **想深挖水面** → [docs/10-Water插件.md](docs/10-Water插件.md)（完整调查日志）+ [docs/reports/water-plugin/README.md](docs/reports/water-plugin/README.md)（29 张 A/B 对比图逐张索引）。
+- **想抄经验** → [docs/11-踩坑与经验手册.md](docs/11-踩坑与经验手册.md)：按主题提炼的 20 条速查 + Water 插件 / Landscape / 编辑器 Python 自动化 / 自动截图 / 开源合规，每条带「现象 → 原因 → 解法 → 怎么验证 → 源码 file:line」，还记录了**被推翻的误判**。
+- **想深挖水面** → [docs/10-Water插件.md](docs/10-Water插件.md)（完整调查日志）+ [docs/reports/water-plugin/README.md](docs/reports/water-plugin/README.md)（35 张 A/B 对比图逐张索引）。
 - **用 AI 协作** → [AGENTS.md](AGENTS.md)（给 AI agent 的硬规则、命令、任务手册）。
 - **全部文档导航** → [docs/README.md](docs/README.md)。
 
@@ -21,11 +21,11 @@
 
 ## 效果预览
 
-`2026-12-17` 水面（Water 插件 + Landscape：淡紫远水、弧形岸线、蕾丝白沫带、太阳高光带；固定机位 Play 截图）：
+`2026-12-17` 水面（Water 插件 + Landscape：淡紫远水、弧形岸线、立体感白沫带、太阳高光带；固定机位 Play 截图）：
 
-![水边玩家视角](docs/reports/water-plugin/24-shore-foam-user.png)
-![贴近水线：白沫带与高光](docs/reports/water-plugin/25-shore-foam-close.png)
-![高机位全景](docs/reports/water-plugin/27-shore-foam-wide.png)
+![水边玩家视角](docs/reports/water-plugin/30-shore-foam-v2-user.png)
+![贴近水线：白沫带与高光](docs/reports/water-plugin/31-shore-foam-v2-close.png)
+![高机位全景](docs/reports/water-plugin/33-shore-foam-v2-wide.png)
 
 > 更多对比图（冰凌伪影 → 干净 → 淡紫远水 → 弧形岸线/白沫带/高光）见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md)。
 

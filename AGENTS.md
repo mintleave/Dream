@@ -1,7 +1,7 @@
 # AGENTS.md · 给 AI / 自动化协作者的仓库指南
 
 > 这是一个 **UE 5.4.4 C++ 工程（DreamBeach）+ 大量自动化脚本 + 中文文档** 的开源项目（Windows 11）。
-> 本文件是给 AI agent / 新贡献者的「最短路径 + 硬约束」。**动手前先读它；改水之前再读 `docs/11` 第 2 节与 `docs/10` 第 8–10 节。**
+> 本文件是给 AI agent / 新贡献者的「最短路径 + 硬约束」。**动手前先读它；改水之前再读 `docs/11` 第 2 节与 `docs/10` 第 8–11 节。**
 
 ## 项目一句话
 
@@ -17,9 +17,9 @@
 | 顺序 | 文件 | 为什么 |
 | --- | --- | --- |
 | 1 | [`docs/11-踩坑与经验手册.md`](docs/11-踩坑与经验手册.md) | **提炼版经验**：§0 速查、§2 Water、§3 编辑器 Python、§4 截图、§8 合规、§10 AI 清单 |
-| 2 | [`docs/10-Water插件.md`](docs/10-Water插件.md) | Water 插件完整调查日志（第 2/7/8/9/10 节），含所有 A/B 与数值 |
+| 2 | [`docs/10-Water插件.md`](docs/10-Water插件.md) | Water 插件完整调查日志（第 2/7–11 节），含所有 A/B 与数值 |
 | 3 | [`docs/README.md`](docs/README.md) | 文档索引与阅读路线 |
-| 4 | [`docs/reports/water-plugin/README.md`](docs/reports/water-plugin/README.md) | 对比图逐张索引（01–29） |
+| 4 | [`docs/reports/water-plugin/README.md`](docs/reports/water-plugin/README.md) | 对比图逐张索引（01–35） |
 | 5 | [`docs/TODO.md`](docs/TODO.md) / [`docs/03-资产合规清单.md`](docs/03-资产合规清单.md) | 待办 / 开源合规红线 |
 
 ## 环境事实（本机；换机先看 `docs/06`）
@@ -62,14 +62,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -View 
 12. **`.py` 不要用 PowerShell `Set-Content -Encoding UTF8` 保存**（本机会加 BOM → `exec(compile)` 报 `U+FEFF`）；`.ps1` 要 BOM、`.py` 不要 BOM。
 13. **材质节点引脚名先探再连**：`MaterialEditingLibrary.get_material_expression_input_names(e)`；单输入引脚返回 `'None'` 但连接用 `''`；`Saturate`/`AppendVector` 可用（`docs/11` §3.3、`water49_matprobe.py`）。
 
-## 当前水面状态（2026-12-17，第五轮完成）
+## 当前水面状态（2026-12-17，第六轮完成）
 
 - `L_Beach`：`BeachLandscape`（2016m²、沙滩 z=0→水线 z=-10→海床 z=-620，**岸线弧形**：`SHORE_BEND` A1=180/L1=70m/P1=0.6 + A2=55/L2=19m/P2=1.1 → ±235cm；水线 `y=bend(x)`）+ `Ocean`/`WaterZone` @ `(0,0,-10)`、zone/ocean extent 200000、WaterInfo RT 2048²；`Sea`/`Ground_Sand`/`Seabed` 已删。
 - Ocean spline 岛洞已挪到 `x∈[-100,100]m, y∈[100,120]m`（干沙滩下）——**不要挪回 ±100m**，否则近岸无水面数据 → 冰凌。
 - `target_wave_mask_depth=900`；Gerstner 5 波 4–18 m、10–40 cm、朝岸（`wind_angle=90`）。
 - `MI_Ocean_Beach_Landscape`：WIT 开 / Waves 开 / Foam 关 / `Absorption=(10,150,350,8)` / `Scattering=(0.02,0.035,0.055,0.5)` / **`Water Specular=0.65`、`Water Fresnel Specular=0.55`、`Water Roughness=0.06`**；其余默认。
-- **岸线白沫带（自建）**：`M_ShoreFoam`（Unlit/Translucent，世界 UV + swash；标量参数 `Foam Opacity=0.92`、`Foam Brightness=1.0`）+ `T_FoamMask`（`scripts/gen_foam_mask.py` 生成）+ 平面 `ShoreFoam`（1600m×14m @ `(0,-100,-9.75)`）。**不用内置 `Enable Ocean Foam`**（实测只出浪尖白沫、染白浅水；`r.GenerateMeshDistanceFields=False` 保持）。
-- 已知未做：浅水带加宽 / 沙底色调、湿沙带、第二道浪线、泡沫随浪起伏；动作气质；描边；帽子；音效；VRM 许可证；LFS 决策（`docs/TODO.md`）。
+- **岸线白沫带（自建，第六轮「立体化」v2）**：`M_ShoreFoam`（Unlit/Translucent，~154 节点；主纹理**引用**插件 `/Water/Textures/Foam/T_WaterFlow_01_Foam_Tiled`（不拷贝）+ `T_FoamMask` 孔洞层；厚度 alpha + 水膜 + **高度梯度假光照浮雕**；标量参数 `Foam Opacity=0.95`、`Foam Brightness=1.0`）+ 平面 `ShoreFoam`（1600m×14m @ `(0,-100,-9.75)`）。**不用内置 `Enable Ocean Foam`**（实测只出浪尖白沫、染白浅水；`r.GenerateMeshDistanceFields=False` 保持；Height Bias 0.75 也试过，略奶白→仍不用）。
+- 已知未做：白沫不随浪起伏（平面、无 WPO）、swash 单正弦、碎浪几何；浅水带加宽 / 沙底色调、湿沙带、第二道浪线；动作气质；描边；帽子；音效；VRM 许可证；LFS 决策（`docs/TODO.md`）。
 
 ## 任务手册（怎么干 + 怎么算完成）
 
@@ -77,7 +77,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -View 
 1. 改 `scripts/ue/water44_landscape.py`（永久）或临时 `DREAM_MIC2`/`DREAM_MASK_DEPTH`/`DREAM_WAVES` 跑 `water46_tune.py`（`docs/11` §9.3）。
 2. 跑 `Run-EditorScript.ps1`，日志确认 verify 值 + `save_current_level -> True`。
 3. `Shot-Play.ps1` 拍同一机位前后对比（至少「水边玩家」+「全景」）；必要时 `-WaterDump` 看数值。
-4. 满意 → 写回 `water44`（白沫常量写回 `water50`；岸线 `SHORE_BEND` 两处同步）→ 新图入库 `docs/reports/water-plugin/` + 更新其 README → 更新 `docs/10` §9–10 / `docs/11` §2.6 / TODO → commit（`tune(water): …`）。
+4. 满意 → 写回 `water44`（白沫常量写回 `water50`；岸线 `SHORE_BEND` 两处同步）→ 新图入库 `docs/reports/water-plugin/` + 更新其 README → 更新 `docs/10` §9–11 / `docs/11` §2.6 / TODO → commit（`tune(water): …`）。
 
 ### B. 改 C++ / 加调试开关
 - 先 `Get-Process UnrealEditor`；`Rebuild-Project.ps1 -Force`；保持「不带开关时行为不变」；调试输出统一 `[Dream…]` 前缀（日志好过滤）。
