@@ -43,10 +43,11 @@
 | `scripts/Rebuild-Project.ps1` | 命令行编译（`-Force` 可强制关编辑器） |
 | `scripts/Shot-Play.ps1` | `-game` 固定机位截图（`-WaterDump` 打印水调试信息；`-PlayerAt "x,y"` 传送角色） |
 | `scripts/ue/Run-EditorScript.ps1` | 启动编辑器跑 Python 脚本并收集日志 |
-| `scripts/ue/water44_landscape.py` | **重建水面+地形+材质+岸线+白沫**（要重来一遍就跑它；末尾自动调用 `water50`） |
+| `scripts/ue/water44_landscape.py` | **重建水面+地形+材质+岸线+白沫+浪尖白沫+湿沙**（要重来一遍就跑它；末尾自动调用 `water50`、`water52`） |
 | `scripts/ue/water46_tune.py` | 改水材质/浪/衰减（环境变量参数） |
 | `scripts/ue/water47_restore_custom.py` | 回退到「自建海」旧基线 |
 | `scripts/ue/water50_shorefoam.py` | 只重建岸线白沫带：导入 `T_FoamMask` → `M_ShoreFoam` → `ShoreFoam` 平面 |
+| `scripts/ue/water52_crestfoam.py` | 只重建浪尖白沫覆盖层：导入 `SM_CrestFoamGrid` → `M_CrestFoam` → `CrestFoamOverlay` |
 | `scripts/gen_foam_mask.py` | 生成可平铺白沫遮罩 `SourceArt/Environment/Generated/T_FoamMask.png`（numpy，无 UE 依赖） |
 | `scripts/ue/water49_matprobe.py` | 材质节点探针：列 `MaterialExpression*` 类与输入引脚名 |
 | `DreamBeach/Source/DreamBeach/DreamLandscapeBuilder.*` | C++ Landscape 生成工具（Python 无对应 API） |

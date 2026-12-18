@@ -24,6 +24,11 @@
   * 明暗下限 0.76→0.82、厚度对明暗的影响减小：薄处淡出时不再偏灰「发黑」。
   （海浪替换：更大涌浪 / mask / 内置浪尖白沫的探索见 docs/10 §12，尚未定稿）
 
+第八轮（2026-12-18，替换平面海浪）对白沫带的两处小改：
+  * swash 周期 6.5→4.1s，与主涌浪（L=26m → T=4.08s）同周期；加 SWASH_PHASE=0.255 让「白沫涨到最高」
+    比「波峰到岸」晚约 0.35s → 白沫的涨落跟着涌浪的节奏；
+  * 浪尖白沫交给新的 M_CrestFoam 覆盖层（water52_crestfoam.py，长在真实浪面上），本平面白沫带仍负责岸线洗沙。
+
 材质 `M_ShoreFoam`（/Game/Materials/M_ShoreFoam）· 贴图 `T_FoamMask`（/Game/Environment/Textures）·
 平面 Actor `ShoreFoam`（/Engine/BasicShapes/Plane，1600m x 14m @ (0,-100,-9.75)，无阴影）。
 `load_plugin_foam()` 仍会检查 `T_WaterFlow_01_Foam_Tiled_N` 是否存在（当前 Unlit 版不用它）。
@@ -62,8 +67,9 @@ PAN_P2 = (0.013, -0.031)
 PAN_M = (0.010, -0.045)
 W_P, W_P2 = 0.82, 0.45    # 两层泡沫图权重（各自先拉对比度）
 MASK_MIX = 0.55           # 遮罩对 tex 的调制：tex *= (0.55 + 0.55*mask)
-SWASH_PERIOD = 6.5        # swash 周期（秒）——第七轮放慢一点
+SWASH_PERIOD = 4.1        # swash 周期（秒）——第八轮：改成和主涌浪同周期（L=26m → T=sqrt(2πL/g)=4.08s）
 SWASH_RISE_FRAC = 0.34    # 涨潮占周期的比例：快涨（34%）慢退（66%）→ 不再机械地来回平移
+SWASH_PHASE = 0.255       # 相位：让白沫涨到最高比「波峰到岸」晚约 0.35s（ph=frac(t/T+P) 时 wave 在 ph=RISE 处最大）
 SWASH_AMP = 80.0          # 前缘上下摆幅（cm）
 SWASH_BASE = -20.0        # 前缘最低位置（cm，负 = 退到水线以下）
 RESIDUAL = 0.65           # 退潮后留在沙滩上的「残沫」强度（0 = 关）
@@ -201,7 +207,8 @@ def build_material(tex_mask, tex_foam, tex_nrm):
     # ---- 非对称 swash：快涨（占 R 的时间）慢退 → 不再机械地来回平移
     #      ph = frac(t/T); up = sin(π/2·sat(ph/R)); down = cos(π/2·sat((ph-R)/(1-R))); wave = up·down
     tm = new(unreal.MaterialExpressionTime)
-    ph = FRAC(MUL(tm, 1.0 / SWASH_PERIOD))
+    # 第八轮：和主涌浪同周期 + 相位对齐（波峰 t=0 到岸 → 白沫峰值在 t≈0.35s）→ 白沫的涨落跟着涌浪的节奏走
+    ph = FRAC(ADD(MUL(tm, 1.0 / SWASH_PERIOD), SWASH_PHASE))
     up = SINE(MUL(SAT(MUL(ph, 1.0 / SWASH_RISE_FRAC)), math.pi * 0.5))
     down = COSINE(MUL(SAT(MUL(SUB(ph, SWASH_RISE_FRAC), 1.0 / (1.0 - SWASH_RISE_FRAC))), math.pi * 0.5))
     wave = MUL(up, down)

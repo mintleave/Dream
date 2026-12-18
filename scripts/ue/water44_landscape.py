@@ -166,6 +166,24 @@ def build_sand_world_uv():
         log("  world UV -> {} pin={!r}".format(tex_path.split("/")[-1], p))
         return t
 
+    # ---- 湿沙带（第八轮）：d = y − bend(x) < 115cm 的沙被潮水浸湿 → 颜色更深、更光滑、反光更强。
+    # 水线 y = bend(x) 与 SHORE_BEND / water50 的 BEND 同一组数。d<30 → 全湿；d>115 → 干沙。
+    wet_code = (
+        "float2 p = WP.xy;\n"
+        "float bend = 180.0*sin(p.x*(6.2831853/7000.0)+0.6) + 55.0*sin(p.x*(6.2831853/1900.0)+1.1);\n"
+        "float d = p.y - bend;\n"
+        "float wet = saturate(d/25.0) * saturate((115.0 - d)/85.0);\n"
+        "return wet;\n")
+    wet = expr(unreal.MaterialExpressionCustom, -900, 1180)
+    wet.set_editor_property("code", wet_code)
+    wet.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    ci = unreal.CustomInput()
+    ci.set_editor_property("input_name", "WP")
+    wet.set_editor_property("inputs", [ci])
+    if not mexprs.connect_material_expressions(wp, "", wet, "WP"):
+        raise RuntimeError("wet sand: WP -> custom 失败")
+    log("wet sand custom node ok")
+
     if t_color:
         # 与 sand2_clean.py 的「素净米白」一致：贴图权重 12%，基色 (0.97,0.92,0.88)
         tex = sample(t_color, -900, 0)
@@ -174,7 +192,15 @@ def build_sand_world_uv():
         link(tex, "RGB", lerp, "A")
         link(pale, "", lerp, "B")
         link(const(0.88, -560, 280), "", lerp, "Alpha")
-        mexprs.connect_material_property(lerp, "", unreal.MaterialProperty.MP_BASE_COLOR)
+        # 湿沙 → 基色 × 0.74
+        wetmix = expr(unreal.MaterialExpressionLinearInterpolate, -320, 140)
+        link(const(1.0, -470, 280), "", wetmix, "A")
+        link(const(0.74, -470, 400), "", wetmix, "B")
+        link(wet, "", wetmix, "Alpha")
+        basemul = expr(unreal.MaterialExpressionMultiply, -140, 100)
+        link(lerp, "", basemul, "A")
+        link(wetmix, "", basemul, "B")
+        mexprs.connect_material_property(basemul, "", unreal.MaterialProperty.MP_BASE_COLOR)
     if t_norm:
         # 法线贴图只保留 20% 强度（与平面版一致）
         nm = sample(t_norm, -900, 640)
@@ -184,11 +210,20 @@ def build_sand_world_uv():
         link(flat, "", fb, "B")
         link(const(0.80, -760, 1040), "", fb, "Alpha")
         mexprs.connect_material_property(fb, "", unreal.MaterialProperty.MP_NORMAL)
-    mexprs.connect_material_property(const(0.93, -300, 480), "", unreal.MaterialProperty.MP_ROUGHNESS)
-    mexprs.connect_material_property(const(0.10, -300, 580), "", unreal.MaterialProperty.MP_SPECULAR)
+    # 粗糙度 0.93（干沙）→ 0.42（湿沙）；高光 0.10 → 0.32
+    rough = expr(unreal.MaterialExpressionLinearInterpolate, -300, 480)
+    link(const(0.93, -470, 480), "", rough, "A")
+    link(const(0.42, -470, 560), "", rough, "B")
+    link(wet, "", rough, "Alpha")
+    mexprs.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    spec = expr(unreal.MaterialExpressionLinearInterpolate, -300, 620)
+    link(const(0.10, -470, 640), "", spec, "A")
+    link(const(0.32, -470, 720), "", spec, "B")
+    link(wet, "", spec, "Alpha")
+    mexprs.connect_material_property(spec, "", unreal.MaterialProperty.MP_SPECULAR)
     mexprs.recompile_material(m)
     unreal.EditorAssetLibrary.save_loaded_asset(m, only_if_is_dirty=False)
-    log("M_Sand_Final 重建完成（世界坐标 UV，米白基色 + 20% 法线）")
+    log("M_Sand_Final 重建完成（世界坐标 UV，米白基色 + 20% 法线 + 湿沙带）")
 
 
 def dump_mi(mic):
@@ -314,15 +349,18 @@ try:
     ocean.set_actor_label("Ocean")
     comp = ocean.get_component_by_class(unreal.WaterBodyComponent)
     comp.set_editor_property("ocean_extents", unreal.Vector2D(200000.0, 200000.0))
-    comp.set_editor_property("target_wave_mask_depth", 900.0)  # 见文件头：同时影响浪强与「深水色」出现的深度
+    comp.set_editor_property("target_wave_mask_depth", 450.0)  # 第八轮：900→450，让长涌浪推进浅水（远水淡紫仍在；A/B 见 docs/10 §13）
     ocean.set_water_material(mic)
 
+    # 第八轮：自定义「朝岸涌浪」生成器（C++ UDreamShoreWaveGenerator，DreamShoreWaves.h/.cpp）
+    # 6 个涌浪/短浪 + 3 个细碎波纹；参数含义见 DreamShoreWaves.h。改这里也要同步 water52_crestfoam.py
+    # （不过 water52 会直接从 Ocean 读真实波列 → 通常不用手改）。
     waves = unreal.new_object(unreal.GerstnerWaterWaves, outer=ocean, name="BeachWaves")
-    gen = unreal.new_object(unreal.GerstnerWaterWaveGeneratorSimple, outer=waves, name="BeachWaveGen")
-    vals = dict(num_waves=5, seed=7, randomness=0.5, min_wavelength=400.0, max_wavelength=1800.0,
-                wavelength_falloff=1.4, min_amplitude=10.0, max_amplitude=40.0, amplitude_falloff=1.25,
-                wind_angle_deg=90.0, direction_angular_spread_deg=20.0, small_wave_steepness=0.25,
-                large_wave_steepness=0.22, steepness_falloff=1.0)
+    gen = unreal.new_object(unreal.DreamShoreWaveGenerator, outer=waves, name="BeachWaveGen")
+    vals = dict(swell_wavelength=2600.0, swell_amplitude=60.0, swell_steepness=0.32,
+                wind_angle_deg=90.0, direction_spread_scale=1.0,
+                ripple_count=3, ripple_min_wavelength=420.0, ripple_max_wavelength=950.0,
+                ripple_amplitude=5.0, ripple_steepness=0.12, ripple_direction_spread_deg=30.0, seed=17)
     for k, v in vals.items():
         gen.set_editor_property(k, v)
     waves.set_editor_property("gerstner_wave_generator", gen)
@@ -358,6 +396,14 @@ try:
         exec(compile(open(foam_script, encoding="utf-8").read(), foam_script, "exec"), {"__name__": "__main__"})
     except Exception:
         log("water50 调用失败:\n" + traceback.format_exc())
+
+    # ------------------------------------------------------------ 7) 浪尖白沫覆盖层（water52：M_CrestFoam + SM_CrestFoamGrid + CrestFoamOverlay）
+    try:
+        crest_script = r"D:\Project\Dream\scripts\ue\water52_crestfoam.py"
+        log("calling water52_crestfoam.py ...")
+        exec(compile(open(crest_script, encoding="utf-8").read(), crest_script, "exec"), {"__name__": "__main__"})
+    except Exception:
+        log("water52 调用失败:\n" + traceback.format_exc())
 except Exception:
     log(traceback.format_exc())
 

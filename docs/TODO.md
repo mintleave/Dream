@@ -59,8 +59,17 @@ M6 阶段统一调：线宽、颜色、以及是否对头发单独收窄。
 - **第六轮（2026-12-17 晚，反馈驱动）**：白沫「立体化」→ `M_ShoreFoam` v2：主纹理改引用插件 `T_WaterFlow_01_Foam_Tiled`
   + `T_FoamMask` 孔洞层；厚度 alpha + 水膜；Unlit 高度梯度假光照浮雕（迎光亮/背光淡紫灰）；新图 30–35、`docs/10` §11。
   （Default Lit + 法线试过偏灰弃用；内置 Ocean Foam `Height Bias=0.75` 略奶白也弃）
-- **第七轮（2026-12-17 深夜，进行中）**：反馈「动态像跳动的插图、消失生硬、黑一片」→ 白沫动画 v3（非对称 swash 快涨慢退 / 纹理 UV 跟浪头 /
-  残沫渐隐 / 明暗下限 0.82）；「替换平面海浪」做了 W1–W3 预实验（大涌浪 / mask 420 / 内置浪尖白沫），未定稿，场景已还原。图 36–39、`docs/10` §12。
+- **第七轮（2026-12-17 深夜）**：反馈「动态像跳动的插图、消失生硬、黑一片」→ 白沫动画 v3（非对称 swash 快涨慢退 / 纹理 UV 跟浪头 /
+  残沫渐隐 / 明暗下限 0.82）；「替换平面海浪」W1–W3 预实验（大涌浪 / mask 420 / 内置浪尖白沫）定方向。图 36–39、`docs/10` §12。
+- **第八轮（2026-12-18，「替换平面海浪」a+b 落地）**：
+  - **浪**：自定义 `UDreamShoreWaveGenerator`（C++ `DreamShoreWaves.*`，6 涌浪 + 3 ripple，主涌浪 26m/60cm/陡度 0.32，拍频出 set）；
+    `target_wave_mask_depth` 900→**450**；远水仍淡紫。
+  - **浪尖白沫**：内置 `Enable Ocean Foam` 经 T3D 导出证实依赖 FluidSim 的 `FoamRT`（不开就只是静态泡沫白纱）→ 放弃、DF 关回 False；
+    改自建 `M_CrestFoam` + `SM_CrestFoamGrid`（600m×96m，2m 网格，OBJ 导入）+ `CrestFoamOverlay`：
+    与 Ocean 同源的 9 个波算浪高、WPO 跟着真实浪面、`crest=saturate((hn−0.33)/0.26)` 只在浪峰冒白。
+  - **湿沙**：`M_Sand_Final` 加 `wet=saturate(d/25)·saturate((115−d)/85)` → 基色×0.74、rough 0.42、spec 0.32。
+  - **swash 同步**：周期 6.5→4.1s（= 主涌浪周期）、相位 0.255（峰值晚 0.35s）。
+  - 新图 40–45、`docs/10` §13、`docs/11` §0 #21–26 + §2.10；新脚本 `water51_swell.py` / `water52_crestfoam.py` / `gen_foam_grid_obj.py`。
 - 自动 Play 截图（`Shot-Play.ps1`，支持 `-PlayerAt "x,y"` 把角色传送到指定位置再拍）、
   `-DreamWaterDump`（WaterInfo 数值反解/RT 导出/spline/材质状态）、
   编辑器脚本运行器（`scripts/ue/Run-EditorScript.ps1`）都已就位；素材/参数可复现（`water44_landscape.py`）。
@@ -68,8 +77,11 @@ M6 阶段统一调：线宽、颜色、以及是否对头发单独收窄。
 **下一步（打磨，等用户反馈再定）**：
 1. 看第六轮白沫：「立体」感够不够（`SHADE_FLOOR/SHADE_RANGE/SHADE_GAIN/GLINT`）、浓淡（`Foam Opacity` / `TEX_GAIN/COV_BIAS/SOLVE_GAIN/WASH`）、
    边缘软硬、纹理平铺（`TILE_P/TILE_P2/TILE_M`）；岸线弯曲幅度（`SHORE_BEND` 两处同步）。
-2. 若还要更「立体」：白沫平面加 WPO 随浪起伏、自定义 Gerstner 生成器做近岸涌浪（官方 Water Waves 文档方向，见 docs/10 §11.1）、
-   Niagara 浪花粒子/飞沫、湿沙变深带。
+2. 第八轮之后：浪尖白沫的密度/形态（`M_CrestFoam` 的 `CREST_BIAS`/`CREST_WIDTH`/`OPACITY`；现在偏细碎）；
+   `Time Offset` 对齐白沫与真实浪面 / `SWASH_PHASE` 对齐 swash（同相是假设，未严格核对）；
+   湿沙反光强弱（`M_Sand_Final` 的 wet spec 0.32/rough 0.42）；白沫只覆盖近岸 90m；
+   Niagara 浪花粒子/飞沫、碎浪翻卷几何；
+   远水淡紫 vs 浪强（mask 450 下远水略深；可试 500–550 + 更大 amplitude）。
 3. 远水浓淡 = `target_wave_mask_depth`（900；想更淡用 1200~2000，想浪更强用 600~700）。
 4. 浅水通透带加宽 / 沙底色调（改 `CTRL` 剖面 / `Absorption`）；第二道远一点的浪线。
 5. 发布前评估性能（Landscape 32×32 组件、WaterInfo 2048²、白沫 1 平面 + 1024² 遮罩 + 引用插件泡沫图 2K）。

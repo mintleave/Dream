@@ -10,8 +10,8 @@
 
 ### 📚 经验文档入口
 
-- **想抄经验** → [docs/11-踩坑与经验手册.md](docs/11-踩坑与经验手册.md)：按主题提炼的 20 条速查 + Water 插件 / Landscape / 编辑器 Python 自动化 / 自动截图 / 开源合规，每条带「现象 → 原因 → 解法 → 怎么验证 → 源码 file:line」，还记录了**被推翻的误判**。
-- **想深挖水面** → [docs/10-Water插件.md](docs/10-Water插件.md)（完整调查日志）+ [docs/reports/water-plugin/README.md](docs/reports/water-plugin/README.md)（39 张 A/B 对比图逐张索引）。
+- **想抄经验** → [docs/11-踩坑与经验手册.md](docs/11-踩坑与经验手册.md)：按主题提炼的 26 条速查 + Water 插件 / Landscape / 编辑器 Python 自动化 / 自动截图 / 开源合规，每条带「现象 → 原因 → 解法 → 怎么验证 → 源码 file:line」，还记录了**被推翻的误判**。
+- **想深挖水面** → [docs/10-Water插件.md](docs/10-Water插件.md)（完整调查日志）+ [docs/reports/water-plugin/README.md](docs/reports/water-plugin/README.md)（45 张 A/B 对比图逐张索引）。
 - **用 AI 协作** → [AGENTS.md](AGENTS.md)（给 AI agent 的硬规则、命令、任务手册）。
 - **全部文档导航** → [docs/README.md](docs/README.md)。
 
@@ -21,13 +21,13 @@
 
 ## 效果预览
 
-`2026-12-17` 水面（Water 插件 + Landscape：淡紫远水、弧形岸线、立体感白沫带、太阳高光带；固定机位 Play 截图）：
+`2026-12-18` 水面（第八轮：自定义朝岸长涌浪 + 浪尖白沫覆盖层 + 湿沙带 + 立体岸线白沫带；固定机位 Play 截图）：
 
-![水边玩家视角](docs/reports/water-plugin/30-shore-foam-v2-user.png)
-![贴近水线：白沫带与高光](docs/reports/water-plugin/31-shore-foam-v2-close.png)
-![高机位全景](docs/reports/water-plugin/33-shore-foam-v2-wide.png)
+![水边玩家视角：长涌浪 + 浪尖白沫 + 湿沙](docs/reports/water-plugin/40-swell-user.png)
+![侧视：按用户截图构图](docs/reports/water-plugin/41-swell-side.png)
+![高机位全景](docs/reports/water-plugin/43-swell-wide.png)
 
-> 更多对比图（冰凌伪影 → 干净 → 淡紫远水 → 弧形岸线/白沫带/高光）见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md)。
+> 更多对比图（冰凌伪影 → 干净 → 淡紫远水 → 弧形岸线/白沫带/高光 → 长涌浪/浪尖白沫）见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md)。
 
 ## 当前状态
 
@@ -76,9 +76,13 @@
       （[docs/10](docs/10-Water插件.md)、[docs/11](docs/11-踩坑与经验手册.md) 第 2 节）
 - [x] 水面第五轮：弧形岸线（C++ `ShoreBend*`）+ 自建岸线白沫带（`M_ShoreFoam`）+ 太阳高光带
       （[docs/10](docs/10-Water插件.md) 第 10 节；图 22–29）
+- [x] 水面第六、七轮：白沫「立体化」v2（插件泡沫图/厚度 alpha/假光照浮雕）+ 动画 v3（非对称 swash/纹理跟浪头/残沫）
+- [x] 水面第八轮：自定义朝岸长涌浪（C++ `UDreamShoreWaveGenerator`，mask 450）+ 浪尖白沫覆盖层
+      （`M_CrestFoam` + `SM_CrestFoamGrid`，WPO 跟真实浪面）+ 湿沙带 + swash 4.1s 同步
+      （[docs/10](docs/10-Water插件.md) 第 13 节；图 40–45）
 - [x] 自动 Play 固定机位截图（`Shot-Play.ps1`）+ 编辑器 Python 运行器（`Run-EditorScript.ps1`）
 - [x] 文档体系：踩坑手册、文档导航、逐图索引、`AGENTS.md`
-- [ ] 浅水带加宽、湿沙带、第二道浪线；动作气质、描边、帽子；音效 / 打包 / 发布（[docs/TODO.md](docs/TODO.md) 2b）
+- [ ] 浅水带加宽、第二道浪线；浪尖白沫再密一点/飞沫；动作气质、描边、帽子；音效 / 打包 / 发布（[docs/TODO.md](docs/TODO.md) 2b）
 - [ ] 开源前：VRM 许可证重导出、模板资产清理、Git LFS 决策
 
 路线图见 [docs/00-项目启动方案.md](docs/00-项目启动方案.md)；剩余待办见 [docs/TODO.md](docs/TODO.md)。
@@ -164,7 +168,7 @@ Dream/
 │  ├─ README.md                  文档导航：按目标选阅读路线
 │  ├─ 00-项目启动方案.md … 10-Water插件.md / 11-踩坑与经验手册.md
 │  ├─ TODO.md                    待办与已知问题
-│  └─ reports/                   验收截图与对比图；water-plugin/ 有逐图索引（01–21）
+│  └─ reports/                   验收截图与对比图；water-plugin/ 有逐图索引（01–45）
 ├─ scripts/                      自动化脚本
 │  ├─ Open-Project.cmd           用 UE 5.4 打开工程（推荐入口）
 │  ├─ Run-EnvCheck.cmd / Check-UE5Environment.ps1   环境自检
@@ -173,14 +177,15 @@ Dream/
 │  ├─ Install-VRM4U.ps1 / Inspect-VRM.ps1
 │  └─ ue/                        编辑器内 Python + 运行器
 │     ├─ Run-EditorScript.ps1    跑 -ExecutePythonScript、等 done 标记、收日志
-│     ├─ water44_landscape.py    ★ 重建水面 + Landscape + 材质（要重来就跑它）
-│     ├─ water46_tune.py         调水材质 / 浪 / 衰减
+│     ├─ water44_landscape.py    ★ 重建水面 + Landscape + 材质 + 白沫 + 浪尖白沫 + 湿沙（要重来就跑它）
+│     ├─ water50_shorefoam.py / water52_crestfoam.py   只重做岸线白沫带 / 浪尖白沫覆盖层
+│     ├─ water51_swell.py / water46_tune.py   调浪 / mask / MIC 材质
 │     ├─ water47_restore_custom.py / water45_nolandscape.py   回退 / A-B
-│     └─ water1…water48         按调查顺序保留的探索脚本（见 docs/11 §9.3）
+│     └─ water1…water52         按调查顺序保留的探索脚本（见 docs/11 §9.3）
 ├─ SourceArt/                    美术源文件（角色 .vrm、贴图源）
 ├─ art-reference/                美术参考（本地用，不进仓库）
 └─ DreamBeach/                   UE 工程
-   ├─ Source/DreamBeach/         C++：GameMode / Character / HUD / InteractableZone / LandscapeBuilder
+   ├─ Source/DreamBeach/         C++：GameMode / Character / HUD / InteractableZone / LandscapeBuilder / ShoreWaves / MaterialTools
    ├─ Content/                   地图 L_Beach、材质、Water MIC、贴图、角色…
    └─ Config/                    DefaultEngine.ini（渲染基线、WaterBodyCollision 等）
 ```

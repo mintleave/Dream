@@ -51,15 +51,22 @@
 | `37-shore-foam-v3-user.png` | 第七轮 | 水边玩家机位 `250,800,165,-8,-90,90` + `-PlayerAt "250,500"` | 动画 v3 静态观感（与 `30` 对比） |
 | `38-shore-foam-v3-side.png` | 第七轮 | 侧视 `-View "-150,500,140,-10,0,60" -PlayerAt "250,500"` | 与用户截图同构图（与 `32` 对比） |
 | `39-shore-foam-v3-close.png` | 第七轮 | `250,650,110,-12,-90,85` | 贴近水线（与 `31` 对比） |
+| `40-swell-user.png` | 第八轮 | 水边玩家机位 `250,800,165,-8,-90,90` + `-PlayerAt "250,500"` | **第八轮最终**：自定义朝岸涌浪（mask 450 / L=26m / A=60cm）+ 浪尖白沫覆盖层（`M_CrestFoam`）+ 湿沙带 + swash 4.1s；与 `37` 同机位对比 |
+| `41-swell-side.png` | 第八轮 | 侧视 `-View "-150,500,140,-10,0,60" -PlayerAt "250,500"` | 与用户截图同构图（与 `38` 对比）：海面波带更明显、岸边有湿沙 |
+| `42-swell-eye.png` | 第八轮 | `250,1500,165,-3,-90,85` | 平视：远水淡紫仍在、海面长涌浪 + 细碎浪尖白沫 |
+| `43-swell-wide.png` | 第八轮 | `0,7000,600,-8,-90,75` | 全景：整条海岸线的涌浪节奏（与 `33` 对比） |
+| `44-swell-close.png` | 第八轮 | `250,650,110,-12,-90,85` | 贴近水线：湿沙/浪尖白沫/水色（与 `39` 对比） |
+| `45-swell-phases.png` | 第八轮 | 水边玩家机位，Delay 11 / 12 / 13 / 14 s 四相位 2×2 裁剪（rows 240–600） | swash（4.1s 周期）+ 浪尖白沫随时间的变化（静态图只能看相位；动感需实机确认） |
 
 ## 复现 / 重拍
 
 ```powershell
-# 0) 第五轮改了 C++（DreamLandscapeBuilder 加了 ShoreBend 参数）→ 先编译一次
+# 0) 第五轮改了 C++（DreamLandscapeBuilder 加了 ShoreBend 参数；第八轮又加了 DreamShoreWaves / DreamMaterialTools）→ 先编译一次
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Rebuild-Project.ps1 -Force
 
-# 1) 重建水+地形+白沫（一条命令：Landscape / Ocean / WaterZone / M_Sand_Final / MI_Ocean_Beach_Landscape
-#    → 末尾自动 exec water50_shorefoam.py 建 M_ShoreFoam + ShoreFoam 平面）
+# 1) 重建水+地形+白沫+浪尖白沫+湿沙（一条命令：Landscape / Ocean / WaterZone / M_Sand_Final /
+#    MI_Ocean_Beach_Landscape → 末尾自动 exec water50_shorefoam.py（M_ShoreFoam + ShoreFoam 平面）
+#    + water52_crestfoam.py（M_CrestFoam + SM_CrestFoamGrid + CrestFoamOverlay））
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 `
     -Script scripts\ue\water44_landscape.py -DoneFile _downloads\p93_done.txt
 
@@ -67,6 +74,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.
 #     改了白沫贴图先跑：python scripts\gen_foam_mask.py
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 `
     -Script scripts\ue\water50_shorefoam.py -DoneFile _downloads\p99_done.txt
+
+# 1c) 只重做浪尖白沫覆盖层（改 M_CrestFoam 常量 / 重生成网格时；网格源 OBJ：python scripts\gen_foam_grid_obj.py）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 `
+    -Script scripts\ue\water52_crestfoam.py -DoneFile _downloads\p109_done.txt
+
+# 1d) 调浪/ mask / MIC 的单步调参器（env 驱动；例：换涌浪参数、改 mask）—— 不会重建地形
+$env:DREAM_SWELL="swell_wavelength=2600;swell_amplitude=60;swell_steepness=0.32"
+$env:DREAM_MASK_DEPTH="450"
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 `
+    -Script scripts\ue\water51_swell.py -DoneFile _downloads\p101_done.txt
+# （用 water51 改完浪之后，要再跑一次 water52，让 M_CrestFoam 的 HLSL 跟上新的波列；water52 会自动读 Ocean 的波）
 
 # 2) 固定机位截图（例：第五轮的水边玩家机位）
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 `

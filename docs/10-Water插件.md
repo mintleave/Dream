@@ -731,3 +731,183 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.
   ② `target_wave_mask_depth` 500–650 折中 A/B；③ DF 开 + `Enable Ocean Foam` + `Height Bias` 调「只冒浪尖」；
   ④ 白沫带降级/并入；⑤ 动画彻底化（WPO / 残沫 / 若泡沫上真实浪则平面白沫可撤）。
 - 用户原话留档：「『黑一片』是指波动从后推到海岸时，经过泡沫会有严重的『截断感』」；「下一轮按你的想法来」；「今天先到这里吧，整理一下，然后晚安了」。
+
+---
+
+## 13. 第八轮（2026-12-18）：「替换平面海浪」—— 朝岸长涌浪 + 浪尖白沫覆盖层 + 湿沙带
+
+> 第八轮目标（用户 12-17 深夜确认「下一轮按你的想法来」）：**替换平面海浪，尽量做得好看、有美感、不显假**。
+> 做法 = **a + b**：
+> **(a)** 自定义 Gerstner 生成器做「成组的朝岸长涌浪」+ `target_wave_mask_depth` 900→**450**；
+> **(b)** 自建「浪尖白沫覆盖层」`M_CrestFoam`：用**与 Ocean 同源**的 Gerstner 波算浪高 + **WPO 跟着真实浪面起伏** + 只在浪峰冒白；
+> 附加：**湿沙带**（`M_Sand_Final` 里按 `d=y−bend(x)` 做暗/滑带）+ **swash 与主涌浪同周期**（4.1s / 相位对齐）。
+> 新图 **40–45**；新 C++ `DreamShoreWaves.*`（`UDreamShoreWaveGenerator`）、`DreamMaterialTools.*`；
+> 新脚本 `water51_swell.py` / `water52_crestfoam.py` / `gen_foam_grid_obj.py`；
+> 新资产 `/Game/Materials/M_CrestFoam`、`/Game/Environment/Meshes/SM_CrestFoamGrid`。
+
+### 13.1 结论先行
+
+1. **内置 `Enable Ocean Foam` 这条路上这轮走不通（不是调参问题）**：把插件的 `/Water/Materials/Layers/BeachFoam` 材质层导出成 T3D 逐节点读过后
+   （§13.3）：所谓 `Height Bias` 只是加在**一张 tiled 泡沫纹理**上的偏移，真正的「浪高」输入来自 FluidSim 的 `FoamRT`（WaveFoam 仿真）；
+   不开 FluidSim 时 `TransitionPhase=0` → 泡沫 ≈ `saturate(贴图 + HeightBias − 1) · saturate(depth/64) · FoamOpacity`（**静态泡沫白纱**，与浪高无关）。
+   A/B：Height Bias 0.60/0.72/0.85/0.92/0.97/1.0 + Foam Opacity 0.15/0.45/1.0 → 只能调「白纱浓淡」，调不出浪尖白沫。**结论：内置海沫放弃；DF 关回 False。**
+2. **自定义 Gerstner 生成器 + mask 450 有效**：主涌浪 26m/±60cm（+ 拍频长浪 35m/36cm 等 6 个 + 3 个细碎波纹），
+   浅水出现**成排的长涌浪波脊**（图 40–44 海面上一条条横向波带、近岸能看到浪的起伏）；远水仍淡紫。
+3. **自建浪尖白沫覆盖层可行**：`SM_CrestFoamGrid`（600m×96m、2m 一格、OBJ 导入）+ `M_CrestFoam`（Unlit/Translucent/two-sided）；
+   材质里用与 Ocean **同源的 9 个波**（`water52` 直接从 Ocean 的 `water_waves.gerstner_waves` 读，含 ripple）算浪高 + 深度衰减，
+   **WPO 把白沫顶点抬到真实浪面**；`crest = saturate((hn − bias)/width)`，`hn = ΣA cos(φ) / ΣA` → 只在浪峰冒白（图 40 / 45）。
+   **不再是平面贴纸**：白沫跟着浪面起伏。
+4. **湿沙带**：`M_Sand_Final` 用 `d=y−bend(x)` 做 `wet = saturate(d/25)·saturate((115−d)/85)` → 基色 ×0.74、roughness 0.93→0.42、specular 0.10→0.32
+   → 水线往岸 1m 左右一条更深的湿沙 + 夕阳反光。
+5. **swash 同步**：`M_ShoreFoam` 的 swash 周期 6.5→**4.1s**（= 主涌浪 L=26m 的周期 `√(2πL/g)=4.08s`）；`ph=frac(t/T+0.255)` → 白沫涨到最高比波峰到岸晚约 0.35s。
+6. 没做到的（诚实记录）：内置「泡沫长在真浪上」这条路没走通（要 FluidSim）；自建覆盖层只在近岸 90m 内；波峰白沫偏「细碎白丝」不是大团白浪；
+   wave 与 swash 的严格同相只做了理论对齐（见 §13.6 注意）；没有飞沫/碎浪翻卷（Niagara）。
+
+### 13.2 自定义「朝岸涌浪」生成器 `UDreamShoreWaveGenerator`
+
+文件：`DreamBeach/Source/DreamBeach/DreamShoreWaves.h/.cpp`（`UCLASS(EditInlineNew, BlueprintType, NotBlueprintable)`，继承 `UGerstnerWaterWaveGeneratorBase`）。
+`GenerateGerstnerWaves_Implementation(TArray<FGerstnerWave>&)` 按「比例配方」输出 6 个涌浪 + `RippleCount` 个细碎波纹。
+
+| 参数（Python `gen.set_editor_property`） | 值 | 说明 |
+| --- | --- | --- |
+| `swell_wavelength` | 2600 | 主涌浪波长 26m |
+| `swell_amplitude` | 60 | 主涌浪振幅 60cm（ΣA≈166cm 含 ripple） |
+| `swell_steepness` | 0.32 | 主涌浪陡度（整组陡度之和≈1；>1 波峰会自交打结） |
+| `wind_angle_deg` | 90 | 朝 +Y = 朝岸（`Direction=(cos,sin)`）|
+| `direction_spread_scale` | 1.0 | 预设方向扩散（±3°~±16°）倍率 |
+| `ripple_count` / `ripple_amplitude` / `ripple_steepness` | 3 / 5 / 0.12 | 3 个细碎波纹（λ 420–950cm，方向 ±30°，seed 17）|
+| `seed` | 17 | ripple 随机种子 |
+
+固定配方（相对主涌浪）：`(L比, A比, S比, 角度偏移°) = (1.00,1.00,1.00,0) / (0.68,0.50,0.62,+6) / (0.42,0.26,0.45,−9) / (1.35,0.60,0.60,−3) / (0.26,0.12,0.30,+14) / (0.18,0.06,0.20,−16)`。
+- 1.35× 长涌浪（35.1m）与主涌浪拍频 → 振幅包络 ~100m：「一组大、一组小」的 set → 不是均匀涟漪，而是**成排的涌浪**；
+- 0.68× / 0.42× 斜 6°/−9° → 波脊不是完美直线；0.26×/0.18× 短浪 → 打散纯正弦感。
+- **`FGerstnerWave::PhaseOffset` 是摆设**：`WaterViewExtension.cpp:115-131` 的 `FGerstnerWaveData` 只打包 Direction/WaveLength/Amplitude/Steepness → 相位传不到 GPU（别指望用它错峰）。
+- GPU 公式（`GerstnerWaveFunctions.ush:104-135`）：`dispersion=2π/L`；`wavespeed=√(dispersion·980)`；`h=A·cos(k·p − ωt)`；水平位移 `−Steepness/k·sin·dir`；衰减 `1−exp(−depth/(mask/2))`。
+
+**mask A/B**（同一套 6+3 波）：
+| mask | 观感 |
+| --- | --- |
+| 900（上一轮）| 近岸几乎平（30m 处衰减因子只有 ~0.20）→ 长涌浪看不出来 |
+| 600 | 浪开始推进浅水，但青绿浅水带偏淡、远水发「奶」；amp 40 时浅水浪头仍弱 |
+| **450（采用）** | 近岸能看见波脊；`amp 60` 后波带更明显；远水仍淡紫 |
+| 420（W2 试过）+ 更大 amp | 更明显，但远水更深 |
+
+振幅 A/B：`swell_amplitude` 40（`r8_o`）vs 60（`r8_p` → 采用）→ 60 的波带更像「涌浪」。
+60cm 主涌浪：30m 处（depth≈1m，atten 0.36）≈22cm；8m 处（depth≈24cm，atten 0.10）≈6cm。
+
+### 13.3 内置 Ocean Foam 的真相（导出材质层 T3D 逐节点读）
+
+**方法（可复用）**：`unreal.AssetToolsHelpers.get_asset_tools().export_assets(["/Water/Materials/Layers/BeachFoam"], outdir)` → `BeachFoam.T3D`
+（130KB 文本；节点属性 + 连线都在）。`_downloads/t3d_parse.py` 可解析——注意工具导出的 `Class=` / `Name=` 是**两组 block**（一组空壳 + 一组带属性）要按 name 合并；
+Blueprint 的 T3D 是 **UTF-16**。同样方法导出了 `HeightLerp`、`WaveDepthFalloff`、`WaterOpacityMaskFromDepth`：
+`WaveDepthFalloff` 的 description 原文是 "This function fades out wave intensity near the shoeline…" → **它只管衰减浪，不改颜色**（旧结论「它同时管深水色」只是相关性，不改结论）。
+
+**BeachFoam 层的泡沫公式**（没有 FluidSim 时）：
+```
+FoamOpacity    = saturate( Alpha · saturate(depth/64) ) · FoamOpacity参数
+Alpha          = CheapContrast( clamp( (HeightTexture − 1) + 2·TransitionPhase ), FoamContrast )
+HeightTexture  = lerp( T_WaterFlow_01_Foam_Tiled(world/1536) + HeightBias ,  volnoise(world/654)² + FrontHeightBias , blendA )
+TransitionPhase = mask · (FoamRT.R)^FoamPowr(0.2) · FoamBoost
+blendA          = saturate((FoamRT.R − FoamTextureBlendMin) / FoamTextureBlendWidth)
+FoamRT          = /Water/FluidSimulation/WaveFoam/FoamRT  （FluidSim 的 WaveFoam 仿真输出；要在关卡里放 BP_FluidSim_01）
+```
+→ **没开 FluidSim 时 FoamRT=0**：TransitionPhase=0、blendA=0、HeightTexture = tiled foam + HeightBias →
+`FoamOpacity ≈ saturate(TS2 + HeightBias − 1) · saturate(depth/64) · FoamOpacity` —— 一张 15.36m tile 的静态泡沫图 + 偏移 + 水深 gate，**跟浪高没有关系**。
+所以 Height Bias 从 0.85 调到 1.0 都只是「白纱越来越浓」，0.60 几乎看不到——正是实测（`r8_b..r8_m`）。
+
+| 组 | 改动 | 结果 |
+| --- | --- | --- |
+| HF1 | DF=True、Ocean Foam=True、Height Bias 0.85、mask 600 | 整片「奶白/粉白」薄纱，青绿浅水被冲淡；没有浪尖白沫 |
+| HF2 | Height Bias 0.92 / 0.97 / 1.0 | 与 0.85 几乎一样（一直偏白）|
+| HF3 | Foam Opacity 0.15 / 0.45 | 0.15 → 白纱基本没了（水恢复青绿）；0.45 → 还是发白 |
+| HF4 | Height Bias −1 + Foam Opacity 1 | 无白纱 → 证明白纱是 Height Bias 那一路的 |
+| HF5 | FoamContrast 4 / Foam Distance 0 / Depth for DF Foam 0 / Foam Dpeth Min 0 | 无本质变化 |
+| HF6 | swell_amplitude 12（浪变小）| 白纱照旧 → 与浪高无关（坐实上式）|
+
+顺带：`MPC_Water` 的标量参数有 `Time` / `PrevTime` → `WaterSubsystem::SetMPCTime()` 每帧写入的是**水体时间**（`NonSmoothedWorldTimeSeconds`），
+与 `MaterialExpressionTime`（世界时间）是两个时钟（见 §13.4 / §13.6）。
+
+### 13.4 自建「浪尖白沫覆盖层」（M_CrestFoam / SM_CrestFoamGrid / CrestFoamOverlay）
+
+`scripts/ue/water52_crestfoam.py` 一条命令建/重建（`water44` 末尾会自动 exec 它）：
+1. **网格**：`scripts/gen_foam_grid_obj.py` → `SourceArt/Environment/Generated/SM_CrestFoamGrid.obj`（X ±300m、Y −90m…+0.6m、2m 一格 → 14749 顶点 / 14400 quads）
+   → `AssetImportTask` 导入为 `/Game/Environment/Meshes/SM_CrestFoamGrid`。
+   - ★ **UE 的 OBJ 导入会把 Y 取反**（实测 bounds 从 [-9000,600] 变成 [-600,9000]）→ 生成脚本里把 Y 写成反号（导入后才是 y∈[-9000,600]）。
+   - ★ 不能用 `/Engine/BasicShapes/Plane`：只有 1 个四边形 → WPO 只有 4 个顶点；必须细分网格才能逐顶点抬到浪面。
+2. **材质 `M_CrestFoam`**（Unlit + Translucent + TwoSided，39 节点）：
+   - `Custom`（HLSL）**HeightWPO** → `float3(hx, hy, h + 1.5)`；`Custom` **Crest** → `float saturate((hn − bias)/width) · saturate(depth/30)`。
+     两段共用 `hls_common()`：世界 XY → `bend(x)` → 分段线性 `gz(y)`（与 water44 的 CTRL 剖面同）→ `depth=max(0,−10−gz)` →
+     `att=1−exp(−depth/225)`（mask 450/2）→ **9 个波求和**（`water52` 直接读 Ocean 的 `gerstner_waves`：`wave_length/amplitude/steepness/direction`，含 ripple）；
+     `hn = w/ΣA`（ΣA≈166）。
+   - 阈值：`bias = 0.33 − 0.20·saturate(1−depth/120)`（近岸更容易冒）；`width=0.26`；`depth<30cm 不出`（水线边浪太小）。
+     **0.55 时只有 2~3% 面积冒白 → 肉眼看不出；0.33 才够看见**（numpy 模拟 `_downloads/crest_stats2.py` + 截图）。
+   - 泡沫纹理 `T_WaterFlow_01_Foam_Tiled`（世界 UV / 380cm + 时间漂移）→ `fA=saturate((R−0.20)·1.9)`；`alpha = crest·(0.30+0.70·fA)·0.9`；
+     emissive = 淡紫白 × (0.82+0.18·fA)。
+   - **WPO 连接**：`EMaterialProperty::MP_WorldPositionOffset` 是 `UMETA(Hidden)` → Python 的 `unreal.MaterialProperty` 枚举里**没有**
+     `MP_WORLD_POSITION_OFFSET`（值 = 12；`cast(12)` / 传整数都报错）→ 写了 C++ helper
+     `UDreamMaterialTools::ConnectWorldPositionOffset(UMaterial*, UMaterialExpression*, int32)`（`DreamMaterialTools.cpp`：
+     直接 `Material->GetExpressionInputForProperty(MP_WorldPositionOffset)->Connect(OutputIndex, Expression)`）。
+3. **Actor**：`CrestFoamOverlay`（StaticMeshActor @ (0,0,−10)，SM_CrestFoamGrid，M_CrestFoam，Movable，无阴影）。
+
+**调试过程（给后来者省时间）**：
+- 第一版覆盖层完全看不见 → 逐级排查：crest 换成常量 0.8 + WPO 抬高 60cm → 看到了（网格/材质/材质槽 OK）；
+  保留 crest 公式但 WPO 固定 40cm → 仍看不见；crest 换成 `hn·0.5+0.5` → 一大片白（WP/T 输入有值）；`p.x/15000+0.5` → 有左右梯度（WP 正常）。
+  → 公式没问题，**是阈值 0.55 太严**（hn 分布 σ≈0.33，>0.55 只占 2~3% 且只在个别带）→ 0.40、0.33 后可见。
+- **WPO 要包含 ripple**：只算 6 个涌浪时，近岸白沫被水面盖住（3 个 ripple ±5cm，加起来 ±12cm 的高度误差 > +1.5cm 余量）；
+  改成从 Ocean 读全部 9 个波（`water52` 动态读 `gerstner_waves`）后，Z_OFFSET=1.5cm 即可稳定露出。
+- 材质里 `WorldPosition` 同时接两个 Custom（多个 consumer 允许）；`MPC_Water.Time` 的 `ParameterId` 是 protected、Python 设不了 → 用 `MaterialExpressionTime`
+  + 一个 `Time Offset` 标量参数（默认 0）留着以后对齐相位。
+
+**已知不足**：泡沫偏「细碎白丝」不是白浪团；只在近岸 90m 覆盖；`Time Offset` 参数留给以后对齐相位；没有飞沫 / 碎浪翻卷（Niagara）。
+
+### 13.5 湿沙带（M_Sand_Final，第八轮）
+
+`water44_landscape.py::build_sand_world_uv()` 里加了一个 Custom 节点（输入 WorldPosition）：
+```
+d = y − bend(x)                                   # 与岸线同一组 SHORE_BEND
+wet = saturate(d/25) · saturate((115 − d)/85)     # d∈[0,25] 全湿 → d≥115 干沙
+```
+- 基色 ×(1 → 0.74)（`lerp(1.0, 0.74, wet)` 乘在原 base color 上）
+- roughness `lerp(0.93, 0.42, wet)`；specular `lerp(0.10, 0.32, wet)` → 湿沙更深、更亮滑（夕阳下一条细长反光带）
+- ★ **坑：wet 不能对水下（d<0）生效**。第一版 wet 没乘 `saturate(d/25)` → 水下沙也变湿 → 水下沙的 GGX 高光通过 SLW 折射透出来
+  → 水面中间出现一大片白亮反光（`r8_u_user`）。加 `saturate(d/25)` 把湿限制在岸上（d>0）后正常（`r8_v_user`）。
+- 带宽：全湿 25cm + 渐变 85cm = 110cm，与 swash 前缘最大 +60cm 匹配（白沫退下去时露出的沙是湿的）。
+
+### 13.6 swash 与涌浪同周期（`M_ShoreFoam`，第八轮）
+
+- `SWASH_PERIOD 6.5 → 4.1`：主涌浪 L=26m 的周期 `T=√(2πL/g)=4.08s` → 白沫涨落和涌浪同一节奏。
+- `SWASH_PHASE=0.255`；`ph = frac(t/T + SWASH_PHASE)` → 白沫涨到最高（`ph=RISE_FRAC=0.34`）发生在 `t=(0.34−0.255)·4.1≈0.35s`
+  → 比「波峰到岸（t=0）」晚 ~0.35s。（波相位 `k·y−ωt`：所有波在 t=0 时波峰都在 y≈0，即岸线。）
+- **注意**：`MaterialExpressionTime`（世界时间）与水体时间（WaterSubsystem 从 0 累加的 `NonSmoothedWorldTimeSeconds`）是两个时钟，
+  这里按「都从世界开始计时」做了同相假设，还没做严格核对；如观感错位，可微调 `SWASH_PHASE`（每 0.025 ≈ 0.1s）。
+  同理 `M_CrestFoam` 的 `Time Offset` 可用来对齐白沫与真实浪面。
+- 另：衰减 `1−exp(−depth/(mask/2))` 在水线（depth=0）正好是 0 → **浪不会把水线推上沙滩**（水线仍钉在 y=bend(x)）；
+  swash 只是白沫 + 湿沙的「视觉洗岸」——这是插件衰减公式的固有特性，记下来。
+
+### 13.7 最终状态（第八轮结束）
+
+| 项 | 值 |
+| --- | --- |
+| Ocean | `target_wave_mask_depth=450`；`UDreamShoreWaveGenerator`（L=2600/A=60/S=0.32 + 3 ripple，seed 17）→ 9 个缓存波 |
+| MI_Ocean_Beach_Landscape | Enable Ocean Foam=False；Height Bias=−1；其余同第五轮（Water Specular 0.65 / Fresnel 0.55 / Roughness 0.06；Absorption / Scattering 同前）|
+| DefaultEngine.ini | `r.GenerateMeshDistanceFields=False`（本轮开过试内置泡沫 → §13.3 结论 → 关回）|
+| 岸线白沫带 | `M_ShoreFoam`（v3 + swash 4.1s / 相位 0.255）；`ShoreFoam` 平面同前 |
+| 浪尖白沫 | `M_CrestFoam` + `SM_CrestFoamGrid` + `CrestFoamOverlay`（@(0,0,−10)；网格 600m×96m）；opacity 0.9；bias 0.33 |
+| 湿沙 | `M_Sand_Final`：`wet=saturate(d/25)·saturate((115−d)/85)`；基色×0.74；rough 0.42；spec 0.32 |
+| 新代码 | `DreamShoreWaves.h/.cpp`（UDreamShoreWaveGenerator）、`DreamMaterialTools.h/.cpp`（ConnectWorldPositionOffset）|
+| 新脚本 | `water51_swell.py`（浪/mask/MIC 单步调参器，env 驱动）、`water52_crestfoam.py`、`gen_foam_grid_obj.py` |
+| 新资产 | `/Game/Materials/M_CrestFoam`、`/Game/Environment/Meshes/SM_CrestFoamGrid`（源 OBJ 在 SourceArt/Environment/Generated）|
+| 复现 | `Rebuild-Project.ps1 -Force` → `Run-EditorScript.ps1 -Script scripts\ue\water44_landscape.py -DoneFile _downloads\p93_done.txt`（末尾自动 water50 + water52）|
+
+### 13.8 新图（第八轮，40–45）
+
+见 `docs/reports/water-plugin/README.md`：40 user / 41 side / 42 eye / 43 wide / 44 close / 45 phases（4 相位 2×2，11/12/13/14s）。
+对照：`37`（上一轮 user）→ `40`（本轮 user）；`38`（上一轮 side）→ `41`。
+
+### 13.9 下一步（留给下一轮）
+
+- 浪尖白沫再「实」一点：更大的 crest 阈值/宽度的整形（现在偏细碎），或叠一层柔的「浪花雾」；可以调 `M_CrestFoam` 的 `Time Offset` 做严格同相对齐。
+- 远水淡紫 vs 浪强的取舍：mask 450 下远水比 900 时略深；若用户觉得远水不够淡，可试 500–550 + 更大 amplitude。
+- 湿沙反光是否过强：`M_Sand_Final` 里 `wet` 的 spec 0.32 / rough 0.42 可调。
+- 浪尖白沫只覆盖近岸 90m；更远的海面没有白沫（可以扩网格或降低阈值带）。
+- 飞沫/浪花（Niagara）、碎浪的翻卷几何、泡沫随水深变浅更密等。
