@@ -76,6 +76,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -View 
 - **浪尖白沫（第八轮，自建）**：`M_CrestFoam`（Unlit/Translucent，两个 Custom HLSL：WPO + crest；9 波同源；`CREST_BIAS=0.33`、`WIDTH=0.26`、`OPACITY=0.9`；有 `Time Offset` 参数）+ `SM_CrestFoamGrid`（600m×96m、2m 一格，OBJ 导入@`/Game/Environment/Meshes`，源 `SourceArt/Environment/Generated/SM_CrestFoamGrid.obj`）+ actor `CrestFoamOverlay` @ `(0,0,-10)`。
 - **湿沙**：`M_Sand_Final` 的 Custom：`d=y−bend(x)`；`wet=saturate(d/25)·saturate((115−d)/85)` → 基色×0.74、rough 0.42、spec 0.32。
 - `DefaultEngine.ini`：`r.GenerateMeshDistanceFields=False`（第八轮开过验内置 Ocean Foam → 证实它依赖 FluidSim 的 FoamRT，不开就只是静态泡沫白纱 → 关回）。
+- **第九轮（2026-12-19 开工，方案已确认）**：用户反馈「岸边还是平」「红线处截断边缘很平滑很突兀」。诊断 = **Ocean 平面 ∩ 沙面的几何交线 `y=bend(x)` 被露出来**（近岸 WPO→0、SLW 硬边、湿沙弱、swash 低相位泡沫退走）。计划：**把水线藏进会动的浅水膜 + 泡沫团**（贴地近岸条带取代 `ShoreFoam` 平面；不规则会进退的前缘；泡沫团；湿沙镜面；浪冠白线）→ **详见 `docs/10` §14、`docs/TODO.md` #0**。参考/划线图在 `_downloads/user_r9/`（不入库）。**验收机位 = 默认第三人称跟随相机**（`Shot-Play.ps1` 待加该模式）。
 - 已知未做：白沫只覆盖近岸 90m、偏细碎（不是白浪团）；`Time Offset`/`SWASH_PHASE` 的严格同相未核对；飞沫/碎浪翻卷（Niagara）；浅水带加宽 / 沙底色调；动作气质；描边；帽子；音效；VRM 许可证；LFS 决策（`docs/TODO.md`）。
 
 ## 任务手册（怎么干 + 怎么算完成）
