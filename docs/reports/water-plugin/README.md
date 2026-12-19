@@ -10,7 +10,8 @@
 >   **第四轮** = 远水调成淡紫；**第五轮** = 弧形岸线 + 自建岸线白沫带 + 太阳高光带（22–29）；
 >   **第六轮** = 白沫「立体化」重做材质（30–35）；**第七轮** = 白沫动画 v3（36–39）+ 「替换平面海浪」探索；
 >   **第八轮** = 自定义朝岸长涌浪 + 浪尖白沫覆盖层 + 湿沙（40–45）；**第九轮** = 水线重做：贴地水膜 + 泡沫团 +
->   湿沙镜面 + 浪冠白线（46–52，见 `../../10-Water插件.md` §14）。
+>   湿沙镜面 + 浪冠白线（46–52，见 `../../10-Water插件.md` §14）；**第十轮** = 近岸「浪壁」：会卷的破浪 +
+>   白水到岸 + 动图（53–60，见 `../../10-Water插件.md` §15）。
 > - 第五轮起「水边玩家机位」的常规构图是 `250,800,165,-8,-90,90` + `-PlayerAt "250,500"`（16/24 同机位，可直接前后对比）。
 > - **第九轮起新增「默认第三人称跟随相机」验收机位**：`Shot-Play.ps1 -FollowCam "pitch,yaw" -PlayerAt "x,y"`
 >   （用游戏默认的 SpringArm 相机，不再设固定机位；`46/47` 同为 `-FollowCam "-16,-90" -PlayerAt "250,480"`）。
@@ -68,16 +69,26 @@
 | `50-shore-after-fixed.png` | 第九轮 | 固定机位 `-View "250,800,165,-8,-90,90" -PlayerAt "250,500"`（与 `40` 同机位） | 同机位对比 `40`：岸边青带/硬边 → 水膜+泡沫团；远浪冠白线 |
 | `51-shore-after-wide.png` | 第九轮 | `-View "0,7000,600,-8,-90,75"`（与 `43` 同机位） | 全景：岸线水膜带 + 近岸浪冠白线的整体效果 |
 | `52-shore-closeup.png` | 第九轮 | 从 `48` 左上裁剪放大（原图 0–760 × 430–590 → 1500×316） | 近看：泡沫团（菜花团 + 孔洞 + 小泡）、水膜渐隐、湿沙过渡（不再是细丝/硬边） |
+| `53-breaker-intact-follow.png` | 第十轮 **最终** | `-FollowCam "-16,-90" -PlayerAt "250,480"`，sw≈0.80（实测 0.798） | **R10 最终**：近岸破浪——暗青浪面 + 亮青唇顶 + 唇下暗腔 + 菜花团白帽 + 白水舌；与 `47` 同机位（对比见 `60`）；4.1s 一循环 |
+| `54-breaker-intact-low.png` | 第十轮 **最终** | `-FollowCam "-8,-90" -PlayerAt "250,360"`，sw≈0.78（0.779） | 低机位：卷唇/浪壁/暗腔更明显（与 `48` 同机位） |
+| `55-breaker-phases-A.png` | 第十轮 | 机位 A；sw=0.45 / 0.58 / 0.66 / 0.74 / 0.80 / 0.84 / 0.88 / 0.94（2×4 裁剪 rows 225–445，每格标 sw） | 一个 4.1s 周期 8 相位：远处小浪 → 涌起 → 卷唇 → 唇下砸白水 → 白水墙 → 白水脊到岸（`Delay = 4.1·sw + 7.438`） |
+| `56-breaker-phases-B.png` | 第十轮 | 机位 B；sw=0.30 / 0.42 / 0.54 / 0.66 / 0.78 / 0.84 / 0.90 / 0.96（2×4 裁剪 rows 300–560） | 低机位 8 相位：卷唇/白水墙在低视角下更「墙」 |
+| `57-breaker-whitewater-follow.png` | 第十轮 | 机位 A，sw≈0.88（0.881） | 唇下砸完、整面白水 + 暗青水芯（白水墙） |
+| `58-breaker-to-shore-follow.png` | 第十轮 | 机位 A，sw≈0.94（0.9395） | 低白水脊（可见峰高 ~38cm）冲到水线，接水膜 foam trail |
+| `59-breaker-motion-low.gif` | 第十轮 | 机位 B，**17 帧 ≈ 4.1s 循环**（sw .06→.96 每 .06 一帧 + sw≈.998 收尾；裁剪 rows 280–590 + 标注条，1024×262） | **动图**：一圈完整破浪（比静帧更能判断「像不像浪」）；由 `_downloads/r10_final*.ps1` 逐帧拍 + `_downloads/r10_compose.py` 拼 |
+| `60-breaker-before-after.png` | 第十轮 | 左 `47`（R9 最终）/ 右 `53`（R10 最终），同机位 A（缩放 900 宽 + 标注） | 同机位前后：近岸 0–26m 从「平带」→「会卷的破浪」 |
 
 ## 复现 / 重拍
 
 ```powershell
-# 0) 第五轮改了 C++（DreamLandscapeBuilder 加了 ShoreBend 参数；第八轮又加了 DreamShoreWaves / DreamMaterialTools）→ 先编译一次
+# 0) 第五轮改了 C++（DreamLandscapeBuilder 加了 ShoreBend 参数；第八轮又加了 DreamShoreWaves / DreamMaterialTools；
+#    第十轮 GameMode 截图日志加 WorldTime）→ 先编译一次
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Rebuild-Project.ps1 -Force
 
-# 1) 重建水+地形+岸线水膜+浪尖白沫+湿沙（一条命令：Landscape / Ocean / WaterZone / M_Sand_Final /
+# 1) 重建水+地形+岸线水膜+浪尖白沫+浪壁+湿沙（一条命令：Landscape / Ocean / WaterZone / M_Sand_Final /
 #    MI_Ocean_Beach_Landscape → 末尾自动 exec water53_shorefilm.py（M_ShoreFilm + SM_ShoreFilmStrip + ShoreFilm）
-#    + water52_crestfoam.py（M_CrestFoam + SM_CrestFoamGrid + CrestFoamOverlay））
+#    + water52_crestfoam.py（M_CrestFoam + SM_CrestFoamGrid + CrestFoamOverlay）
+#    + water54_breaker.py（M_BreakerWall + SM_BreakerRibbon + BreakerWall））
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 `
     -Script scripts\ue\water44_landscape.py -DoneFile _downloads\p93_done.txt
 
@@ -95,7 +106,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 `
     -Script scripts\ue\water52_crestfoam.py -DoneFile _downloads\p109_done.txt
 
-# 1d) 调浪/ mask / MIC 的单步调参器（env 驱动；例：换涌浪参数、改 mask）—— 不会重建地形
+# 1d) 只重做近岸浪壁（第十轮；改 water54 常量后）。网格源：python scripts\gen_breaker_ribbon_obj.py → SM_BreakerRibbon.obj
+#     env：DREAM_BRK_DEBUG=1..8（u/sw/z/H 灰度、只要水体、隐藏、只要泡沫、灰模）、DREAM_BRK_FREEZE=<秒>、
+#     DREAM_BRK_HMAX / EMAX / WF / DROP / BRK0 / BRK1 / T0 …（测完必须不带 env 重跑还原）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 `
+    -Script scripts\ue\water54_breaker.py -DoneFile _downloads\p111_done.txt
+
+# 1e) R10 多相位 / GIF 的拍法：Delay ≈ 4.1·sw + 7.438（实测 WorldTime ≈ Delay + 0.61）；
+#     sw = (WorldTime + 0.02)/4.1 + 0.0322 (mod 1)。例：sw=0.80 → Delay 10.72；sw=0.78 → 10.64
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -FollowCam "-16,-90" -PlayerAt "250,480" -Name "r10_A80" -Delay 10.72
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -FollowCam "-8,-90" -PlayerAt "250,360" -Name "r10_B78" -Delay 10.64
+# 55/56 相位条带：A sw=.45/.58/.66/.74/.80/.84/.88/.94；B sw=.30/.42/.54/.66/.78/.84/.90/.96
+# 59 GIF：B sw=.06→.96 每 .06 一帧 + sw≈.998 收尾共 17 帧；_downloads\r10_compose.py 按实测 sw 的
+#         Δsw×4.1s 设帧时长、裁剪/缩放/加标注条 → 59-breaker-motion-low.gif
+
+# 1f) 调浪/ mask / MIC 的单步调参器（env 驱动；例：换涌浪参数、改 mask）—— 不会重建地形
 $env:DREAM_SWELL="swell_wavelength=2600;swell_amplitude=60;swell_steepness=0.32"
 $env:DREAM_MASK_DEPTH="450"
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 `

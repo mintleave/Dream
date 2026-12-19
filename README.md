@@ -10,8 +10,8 @@
 
 ### 📚 经验文档入口
 
-- **想抄经验** → [docs/11-踩坑与经验手册.md](docs/11-踩坑与经验手册.md)：按主题提炼的 30 条速查 + Water 插件 / Landscape / 编辑器 Python 自动化 / 自动截图 / 开源合规，每条带「现象 → 原因 → 解法 → 怎么验证 → 源码 file:line」，还记录了**被推翻的误判**。
-- **想深挖水面** → [docs/10-Water插件.md](docs/10-Water插件.md)（完整调查日志）+ [docs/reports/water-plugin/README.md](docs/reports/water-plugin/README.md)（52 张 A/B 对比图逐张索引）。
+- **想抄经验** → [docs/11-踩坑与经验手册.md](docs/11-踩坑与经验手册.md)：按主题提炼的 35 条速查 + Water 插件 / Landscape / 编辑器 Python 自动化 / 自动截图 / 开源合规，每条带「现象 → 原因 → 解法 → 怎么验证 → 源码 file:line」，还记录了**被推翻的误判**。
+- **想深挖水面** → [docs/10-Water插件.md](docs/10-Water插件.md)（完整调查日志）+ [docs/reports/water-plugin/README.md](docs/reports/water-plugin/README.md)（60 张 A/B 对比图逐张索引，含 R10 动图）。
 - **用 AI 协作** → [AGENTS.md](AGENTS.md)（给 AI agent 的硬规则、命令、任务手册）。
 - **全部文档导航** → [docs/README.md](docs/README.md)。
 
@@ -21,14 +21,15 @@
 
 ## 效果预览
 
-`2026-12-19` 水面（第九轮：把「水线」做真——贴地浅水膜 + 菜花团泡沫 + 湿沙镜面 + 浪冠白线；**默认第三人称跟随相机** Play 截图）：
+`2026-12-19` 水面（**第十轮：近岸「浪壁」——会卷的破浪 + 白水到岸**；默认第三人称跟随相机 Play 截图）：
 
-![水线 after：默认跟随相机（与 46 before 同机位）](docs/reports/water-plugin/47-shore-after-follow.png)
-![低机位靠近水线：水膜 + 泡沫团 + 湿沙过渡](docs/reports/water-plugin/48-shore-after-low.png)
-![固定机位（与 40 同机位）：岸线 + 浪冠白线](docs/reports/water-plugin/50-shore-after-fixed.png)
+![R10 近岸浪壁：卷唇 + 菜花团白帽 + 唇下暗腔（机位 A）](docs/reports/water-plugin/53-breaker-intact-follow.png)
+![R10 近岸浪壁低机位（机位 B）](docs/reports/water-plugin/54-breaker-intact-low.png)
 
-> 同机位 before（第八轮结束时的水线）见 `46-shore-before-follow.png`；六相位 swash 见 `49-shore-swash-phases.png`。
-> 更多对比图（冰凌伪影 → 干净 → 淡紫远水 → 弧形岸线/白沫带/高光 → 长涌浪/浪尖白沫 → 水线重做）见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md)。
+> **一个 4.1s 周期的完整动图**（机位 B，17 帧）见 [`59-breaker-motion-low.gif`](docs/reports/water-plugin/59-breaker-motion-low.gif)；
+> 8 相位条带见 `55-breaker-phases-A.png` / `56-breaker-phases-B.png`；同机位前后对比（R9 平带 → R10 破浪）见 `60-breaker-before-after.png`；
+> 白水墙/到岸见 `57`/`58`。第九轮的「水线重做」图仍是 `46–52`（`47` 是 R10 的 before）。
+> 更多对比图（冰凌伪影 → 干净 → 淡紫远水 → 弧形岸线/白沫带/高光 → 长涌浪/浪尖白沫 → 水线重做 → 近岸浪壁）见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md)。
 
 ## 当前状态
 
@@ -84,9 +85,12 @@
 - [x] 水面第九轮：**水线重做**——贴地浅水膜条带（`SM_ShoreFilmStrip` + `M_ShoreFilm`，不规则进退前缘 + 菜花团泡沫）
       + `T_FoamClump`/`T_ShoreNoise` + 湿沙镜面 + `M_CrestFoam` 团块浪冠白线 + 默认跟随相机验收模式
       （[docs/10](docs/10-Water插件.md) 第 14 节；图 46–52；待用户实机验收）
+- [x] 水面第十轮：**近岸浪壁**——ribbon + WPO 的会卷破浪（暗青浪面 + 亮青唇顶 + 唇下暗腔 + 菜花团白帽 + 白水舌）
+      → 唇下砸、白水墙 → 低白水脊到岸接水膜；`M_BreakerWall` + `SM_BreakerRibbon` + `BreakerWall` + `water54_breaker.py`；
+      4.1s 一循环；动图 59 + 相位 55/56 + 前后对比 60（[docs/10](docs/10-Water插件.md) 第 15 节；图 53–60；待用户实机验收）
 - [x] 自动 Play 截图（`Shot-Play.ps1`，固定机位 + 第九轮默认跟随相机 `-FollowCam`）+ 编辑器 Python 运行器（`Run-EditorScript.ps1`）
 - [x] 文档体系：踩坑手册、文档导航、逐图索引、`AGENTS.md`
-- [ ] 下一轮候选：翻卷浪壁 / 飞沫（Niagara）、水膜真实反射、浪冠压暗/卷唇、湿沙强镜面；浅水带加宽；动作气质、描边、帽子；音效 / 打包 / 发布（[docs/TODO.md](docs/TODO.md) 0 / 2b）
+- [ ] 下一轮候选：浪壁飞沫/水雾（Niagara）、水膜真实反射、湿沙强镜面、第二道浪；浅水带加宽；动作气质、描边、帽子；音效 / 打包 / 发布（[docs/TODO.md](docs/TODO.md) 0 / 2b）
 - [ ] 开源前：VRM 许可证重导出、模板资产清理、Git LFS 决策
 
 路线图见 [docs/00-项目启动方案.md](docs/00-项目启动方案.md)；剩余待办见 [docs/TODO.md](docs/TODO.md)。
@@ -172,7 +176,7 @@ Dream/
 │  ├─ README.md                  文档导航：按目标选阅读路线
 │  ├─ 00-项目启动方案.md … 10-Water插件.md / 11-踩坑与经验手册.md
 │  ├─ TODO.md                    待办与已知问题
-│  └─ reports/                   验收截图与对比图；water-plugin/ 有逐图索引（01–52）
+│  └─ reports/                   验收截图与对比图；water-plugin/ 有逐图索引（01–60，含 GIF 59）
 ├─ scripts/                      自动化脚本
 │  ├─ Open-Project.cmd           用 UE 5.4 打开工程（推荐入口）
 │  ├─ Run-EnvCheck.cmd / Check-UE5Environment.ps1   环境自检
@@ -180,15 +184,17 @@ Dream/
 │  ├─ Shot-Play.ps1              Play 截图（固定机位 -View / 默认跟随相机 -FollowCam；-WaterDump / -PlayerAt）
 │  ├─ Install-VRM4U.ps1 / Inspect-VRM.ps1
 │  ├─ gen_foam_clump.py / gen_shore_noise.py / gen_shore_strip_obj.py   第九轮：菜花团泡沫 / 前缘噪声 / 贴地岸线条带
+│  ├─ gen_breaker_ribbon_obj.py   第十轮：浪壁 ribbon 网格（UV.y = 截面参数 u）
 │  └─ ue/                        编辑器内 Python + 运行器
 │     ├─ Run-EditorScript.ps1    跑 -ExecutePythonScript、等 done 标记、收日志
-│     ├─ water44_landscape.py    ★ 重建水面 + Landscape + 材质 + 水膜 + 浪冠白沫 + 湿沙（要重来就跑它）
+│     ├─ water44_landscape.py    ★ 重建水面 + Landscape + 材质 + 水膜 + 浪冠白沫 + 浪壁 + 湿沙（要重来就跑它）
+│     ├─ water54_breaker.py      ★ 第十轮近岸浪壁（M_BreakerWall + SM_BreakerRibbon + BreakerWall）
 │     ├─ water53_shorefilm.py    ★ 第九轮岸线水膜（M_ShoreFilm + SM_ShoreFilmStrip + ShoreFilm）
 │     ├─ water52_crestfoam.py    浪冠白沫覆盖层（M_CrestFoam + SM_CrestFoamGrid + CrestFoamOverlay）
 │     ├─ water50_shorefoam.py    旧岸线白沫平面（回退用）
 │     ├─ water51_swell.py / water46_tune.py   调浪 / mask / MIC 材质
 │     ├─ water47_restore_custom.py / water45_nolandscape.py   回退 / A-B
-│     └─ water1…water53         按调查顺序保留的探索脚本（见 docs/11 §9.3）
+│     └─ water1…water54         按调查顺序保留的探索脚本（见 docs/11 §9.3）
 ├─ SourceArt/                    美术源文件（角色 .vrm、贴图源）
 ├─ art-reference/                美术参考（本地用，不进仓库）
 └─ DreamBeach/                   UE 工程

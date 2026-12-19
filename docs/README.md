@@ -30,7 +30,7 @@
 | [07-动画蓝图搭建](07-动画蓝图搭建.md) | 重定向 + BlendSpace + AnimBP 手工步骤 | 手册 |
 | [08-海面与地平线修复](08-海面与地平线修复.md) | 地平线硬带、雾、曝光、材质节点坑（自建海时期） | 历史阶段 |
 | [09-M5交互实现](09-M5交互实现.md) | 三个 C++ 类、E 键、躺姿实现 | 已实现 |
-| [10-Water插件](10-Water插件.md) | **Water 插件完整调查日志**（14 节，按时间顺序）：从完全看不见 → 冰凌 → 真凶（spline 岛洞）→ Landscape → 清澈 → 淡紫远水 → 朝岸长涌浪/浪尖白沫 → 第九轮水线重做 | **核心记录** |
+| [10-Water插件](10-Water插件.md) | **Water 插件完整调查日志**（15 节，按时间顺序）：从完全看不见 → 冰凌 → 真凶（spline 岛洞）→ Landscape → 清澈 → 淡紫远水 → 朝岸长涌浪/浪尖白沫 → 第九轮水线重做 → 第十轮近岸浪壁（卷唇/白水） | **核心记录** |
 | [11-踩坑与经验手册](11-踩坑与经验手册.md) | **按主题提炼的可复用经验**（Water/Landscape/编辑器自动化/截图/合规/AI 清单 + 误判修正史 + 源码索引） | **核心记录** |
 | [TODO](TODO.md) | 待办、已知问题、优先级 | 持续更新 |
 | [reports/](reports/) | 各阶段截图与自检存档；[reports/water-plugin/](reports/water-plugin/README.md) 有逐图索引 | 证据 |
@@ -43,13 +43,15 @@
 | `scripts/Rebuild-Project.ps1` | 命令行编译（`-Force` 可强制关编辑器） |
 | `scripts/Shot-Play.ps1` | `-game` 截图：`-View` 固定机位 / `-FollowCam "pitch,yaw"` 默认第三人称跟随相机（二选一）；`-WaterDump` 打印水调试信息；`-PlayerAt "x,y"` 传送角色 |
 | `scripts/ue/Run-EditorScript.ps1` | 启动编辑器跑 Python 脚本并收集日志 |
-| `scripts/ue/water44_landscape.py` | **重建水面+地形+材质+岸线水膜+浪冠白沫+湿沙**（要重来一遍就跑它；末尾自动调用 `water53`、`water52`） |
+| `scripts/ue/water44_landscape.py` | **重建水面+地形+材质+岸线水膜+浪冠白沫+浪壁+湿沙**（要重来一遍就跑它；末尾自动调用 `water53`、`water52`、`water54`） |
 | `scripts/ue/water46_tune.py` | 改水材质/浪/衰减（环境变量参数） |
 | `scripts/ue/water47_restore_custom.py` | 回退到「自建海」旧基线 |
 | `scripts/ue/water53_shorefilm.py` | **第九轮岸线水膜**：导入 `T_FoamClump`/`T_ShoreNoise`/`SM_ShoreFilmStrip` → `M_ShoreFilm` → `ShoreFilm`（删旧 `ShoreFoam`） |
 | `scripts/ue/water50_shorefoam.py` | 旧岸线白沫平面（回退用；第九轮起不调用）：`T_FoamMask` → `M_ShoreFoam` → `ShoreFoam` |
 | `scripts/ue/water52_crestfoam.py` | 浪冠白沫覆盖层：`SM_CrestFoamGrid` → `M_CrestFoam`（第九轮：`T_FoamClump` 团块白沫）→ `CrestFoamOverlay` |
+| `scripts/ue/water54_breaker.py` | **第十轮近岸浪壁**：导入 `SM_BreakerRibbon` → `M_BreakerWall`（WPO + 主着色；卷唇/下砸/白水）→ `BreakerWall`；env `DREAM_BRK_*` 可 A/B |
 | `scripts/gen_foam_clump.py` / `gen_shore_noise.py` / `gen_shore_strip_obj.py` | 第九轮：菜花团泡沫贴图 / 前缘 1D 噪声 / 贴地岸线条带（numpy/纯 Python，无 UE 依赖） |
+| `scripts/gen_breaker_ribbon_obj.py` | 第十轮：浪壁 ribbon 网格 `SM_BreakerRibbon.obj`（x±250m×1.25m × 33 行 u；**UV.y = 截面参数 u**） |
 | `scripts/gen_foam_mask.py` | 生成可平铺白沫遮罩 `SourceArt/Environment/Generated/T_FoamMask.png`（numpy，无 UE 依赖） |
 | `scripts/ue/water49_matprobe.py` | 材质节点探针：列 `MaterialExpression*` 类与输入引脚名 |
 | `DreamBeach/Source/DreamBeach/DreamLandscapeBuilder.*` | C++ Landscape 生成工具（Python 无对应 API） |

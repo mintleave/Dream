@@ -411,6 +411,16 @@ try:
         exec(compile(open(crest_script, encoding="utf-8").read(), crest_script, "exec"), {"__name__": "__main__"})
     except Exception:
         log("water52 调用失败:\n" + traceback.format_exc())
+
+    # ------------------------------------------------------------ 8) 近岸浪壁（第十轮：water54：M_BreakerWall + SM_BreakerRibbon + BreakerWall）
+    # 网格先跑 scripts/gen_breaker_ribbon_obj.py 生成 SourceArt/.../SM_BreakerRibbon.obj；
+    # 材质用 T_FoamClump / T_ShoreNoise（第九轮已导入）。
+    try:
+        breaker_script = r"D:\Project\Dream\scripts\ue\water54_breaker.py"
+        log("calling water54_breaker.py ...")
+        exec(compile(open(breaker_script, encoding="utf-8").read(), breaker_script, "exec"), {"__name__": "__main__"})
+    except Exception:
+        log("water54 调用失败:\n" + traceback.format_exc())
 except Exception:
     log(traceback.format_exc())
 

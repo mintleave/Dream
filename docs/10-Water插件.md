@@ -36,7 +36,7 @@
 >
 > **阅读提示**：本文是**按时间顺序的完整调查日志**（保留了当时被推翻的误判，便于后来者理解过程）。
 > 想直接看可复用的结论 → [11-踩坑与经验手册](11-踩坑与经验手册.md) 第 2 节；
-> 想按图核对证据 → [reports/water-plugin/README.md](reports/water-plugin/README.md)（01–35 逐图索引）。
+> 想按图核对证据 → [reports/water-plugin/README.md](reports/water-plugin/README.md)（01–60 逐图索引）。
 
 ---
 
@@ -1068,3 +1068,184 @@ wet = saturate(d/25) · saturate((115 − d)/85)     # d∈[0,25] 全湿 → d�
 - 浪冠白线偏连续、没有「浪壁压暗 / 卷唇」；**翻卷浪壁（ref2/3 那种）仍是 R10 候选**（要额外浪壁层/白色水墙 + 飞沫）。
 - 水膜只覆盖 x∈±400m；残沫仍以贴图为主，无模拟。
 - 待用户实机看动态（前缘爬退节奏、泡沫团大小、湿沙反光强弱）→ 再决定下一轮。
+
+---
+
+## 15. 第十轮（2026-12-19 深夜）：近岸「浪壁」——会卷的破浪
+
+### 15.1 起点：用户说「直接上浪壁吧」
+
+- 第九轮后我给的 R10 计划是「先小步」：P1 浪面明暗 → P2 碎浪白水带 → P3 水膜反射 → P4 飞沫；
+  用户回：**「直接上浪壁吧」** → 跳过小步，直接做**真正的近岸破浪（会卷的浪壁）**。
+- 为什么近岸「平」：Ocean 的 9 个浪在浅水被 `att = 1 − exp(−depth/225)` 衰减——
+  `y=−4m` 处只剩约 4% 振幅，**0–26m 基本是一条平带**；远处浪冠白线（`M_CrestFoam`）只在
+  `hn` 峰值（≈60m 外）出现，近岸 0–26m 是空窗。→ 不是白沫不够，是**近岸根本没有浪**。
+- 目标（本轮）：一道从海上朝岸（+Y）推进的破浪——**暗青浪面 + 向前探出并向下卷的浪唇（overhang）
+  + 唇顶团块白沫 + 唇下洒下的白水 + 到近岸碎成白水脊冲到水线**，接上第九轮的水膜前缘/泡沫带；
+  **4.1s 一个循环**（与主涌浪同周期，节奏和远处浪冠一致）；机位 A（`-16,-90 / 250,480`）与
+  B（`-8,-90 / 250,360`）都要好看。
+
+### 15.2 为什么必须是「ribbon + WPO」：高度场做不出卷唇
+
+- 高度场 `z=f(x,y)` 是单值的 → 唇不能「向前探出、悬在浪面之上」。需要的截面是：
+  后坡 → 峰顶 → 唇顶 → 唇尖（前探 E、下卷 DROP）→ 浪面回脚（`WF < LF+E` ⇒ overhang）。
+- **`SM_BreakerRibbon`**（`scripts/gen_breaker_ribbon_obj.py` → `SourceArt/Environment/Generated/SM_BreakerRibbon.obj`）：
+  x∈[−250m, +250m] 每 1.25m（401 列）× 33 行 `u∈[0,1]`（后坡 6 / 唇顶 5 / 卷唇 8 / 浪面 13 段加密）
+  ≈13.2k 顶点、12.8k quads。**u 写进 UV.y**（`vt i/nx, u`）；顶点本身只是一张斜板底稿
+  （`y=−3200+3600u`、`z=−1000+2000u`），只为给包围盒一个覆盖目标的范围；**真正的世界位置全由 WPO 算**。
+- **`M_BreakerWall`**（`scripts/ue/water54_breaker.py`）：Unlit / Translucent / TwoSided。
+  两个 Custom：**WPO(float3)** 与 **主着色(float4)=rgb+alpha**，**各内联同一份 `shape_code()`**
+  （同参数 → 顶点与像素逐位一致）。输入只有 `WP`（取 `WP.x`）、`T`（Time + `Time Offset` 参数）、
+  `U`（TexCoord.y = u）。WPO：`wpo.x=0; wpo.y=(yc+ylocal)−WP.y; wpo.z=(−10+zrel)−WP.z`。
+- **u 只能从 UV 插值里拿**（像素阶段的 WP 是 WPO 之后的，`y,z` 已经变了；x 没动 → x 用 `WP.x`）。
+  UE 对 OBJ 的 UV V 翻转**无害**：`u' = 1−u` 只是同一条曲线的重参数化（点集不变；顶点和像素读同一份 UV）。
+- Actor `BreakerWall`：StaticMeshActor @ (0,0,0)，MOVABLE、`cast_shadow=False`、`bounds_scale=2`、
+  `translucency_sort_priority=5`；材质实例无（直接挂 M_BreakerWall），自带 `Time Offset` 标量参数（默认 0）。
+
+### 15.3 最终几何/时间公式（`water54_breaker.py` 顶部常量；x=250 时 envx≈0.996）
+
+| 常量 | 值 | 含义 |
+| --- | --- | --- |
+| `PERIOD` / `T0` | 4.1 / 0.02 | `sw=frac((T+T0)/4.1 + peel(x))`；与主涌浪同周期 |
+| `HMAX` / `H_START` / `SHOAL1` | 112 / .32 / .30 | 峰高（z=0 起算，账面值，见 15.6 #1）；s=0 时 32% → s=.30 长满 |
+| `BRK0` / `BRK1` | .795 / .905 | `brk=smoothstep(BRK0,BRK1,sw)`（白水铺开/唇收） |
+| `HFALL0` / `HFALL1` / `BREAK_DROP` | .845 / .965 / .66 | `hfall`：**H 晚掉**（与 brk 解耦）；碎后 H 剩 34% |
+| `EMAX` / `E0` / `E1` / `E_COLLAPSE` | 170 / .06 / .76 / .50 | 唇前探（v4：170；碎时只收 50%） |
+| `E_THROW` / `EC2_0` / `EC2_1` / `E_COLLAPSE2` | 18 / .90 / .975 / .55 | brk 中段唇再前抛 18cm；尾段再收 55% |
+| `LF0` / `LF1` | 34 / 16 | 峰顶→唇顶前探（`34+16·smoothstep(.45,.86,sw)`） |
+| `WB` / `WB_BREAK` | 430 / 90 | 后坡宽；碎后收 90 |
+| `WF` / `WF_BREAK` | 86 / 46 | 浪脚前探（< LF+E → overhang）；碎后 `86+46·brk^1.5` → 132（白水摊开） |
+| `LIPTOP` | 14 | 唇顶再比峰高 14cm |
+| `DROP_BASE` / `DROP_AMP` / `DROP_BRK` | .08 / .19 / .38 | `dropfac=.08+.19·ss(.40,.82,sw)+.38·brk`；`DROP=min(dropfac·(H+LIPTOP), H+LIPTOP−4)` |
+| `UBACK` / `UTOP` / `ULIP` | .26 / .40 / .58 | 截面四段的分界 u |
+| `SKIRT` / `SKIRT_RELIEF` | 32 / 10 | 整条截面下移 32cm（脚没入水）；碎后回抬 10 → `skirt=32−10·brk` |
+| `DC0` / `DCSPAN` | −2612 / 2612 | `yc=bend(x)+(DC0+DCSPAN·sw)+waviness` → 6.37m/s（=主涌浪相速度） |
+| `WAV1/WAVL1, WAV2/WAVL2` | 42/760, 18/250 | 峰线弯曲（±60cm） |
+| `PEEL1/PEEL_L1, PEEL2/PEEL_L2` | .035/880, .018/290 | 沿 x 的相位差（±0.05 周期 ≈ ±0.2s → 不是整条同时碎） |
+| `ENV_BASE/A1/L1/A2/L2` | .70/.26/2300/.10/640 | `envx`（一组组 set），clamp .30–1.08；`Hmax=112·envx` |
+| `XHALF` / `XFADE` | 25000 / 3500 | x 两端各 35m 淡出 |
+
+```
+sw   = frac((T+0.02)/4.1 + 0.035·sin(x/880+0.4) + 0.018·sin(x/290+1.7))
+yc   = bend(x) + (−2612 + 2612·sw) + 42·sin(x/760+1.2) + 18·sin(x/250+0.3)
+envx = clamp(0.70 + 0.26·sin(x/2300+1.0) + 0.10·sin(x/640+0.3), 0.30, 1.08)
+shoal= smoothstep(0,.30,sw); hfall=smoothstep(.845,.965,sw); brk=smoothstep(.795,.905,sw)
+brkFoam = smoothstep(.745,.855,sw)
+H = 112·envx·(.32+.68·shoal)·(1−.66·hfall)
+E = 170·smoothstep(.06,.76,sw)·(1−.50·brk) + 18·envx·sin(π·brk)^1.2;  E *= 1−.55·smoothstep(.90,.975,sw)
+LF = 34+16·smoothstep(.45,.86,sw);  WF = 86+46·brk^1.5;  WB = 430−90·brk;  skirt = 32−10·brk
+dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+14), H+14−4);  lipZ = H+14−DROP
+
+截面（q 为各段 0..1）：
+  u<.26 : ylocal = −WB·(1−q);            z = H·q^1.5                   (后坡)
+  u<.40 : ylocal = LF·q;                 z = H + 14·q²                 (峰顶→唇顶)
+  u<.58 : ylocal = LF + E·q^1.25;        z = H + 14 − DROP·q³          (卷唇：先平抛，最后 30% 才下卷)
+  else  : ylocal = (LF+E)(1−q) + WF·q;   z = lipZ·(1−q)^1.12           (浪面：从唇尖回到脚)
+  zrel = z − skirt;  世界位置 = (x, yc + ylocal, −10 + zrel)
+```
+
+**相位表（x=250，envx≈0.996；「可见」= 扣掉 skirt；overhang 可见 = 唇尖到浪面与水面交点的水平距离）：**
+
+| sw | brk | H | E | WF | 可见峰高 | 唇尖可见高 | 可见 overhang | 画面 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.45 | 0 | 111.6 | 99.5 | 86 | 93.6 | 82.6 | 32 | 远处小浪涌起（d≈−14m） |
+| 0.58 | 0 | 111.6 | 142.1 | 86 | 93.6 | 74.2 | 62 | 浪壁抬起来、唇开始前探 |
+| 0.66 | 0 | 111.6 | 160.6 | 86 | 93.6 | 67.4 | 74 | 白帽变厚、卷唇成立 |
+| 0.74 | 0 | 111.6 | 169.6 | 86 | 93.6 | 62.0 | 81 | 纯卷唇（图 54 的机位 B 在 .78） |
+| 0.80 | .01 | 111.6 | 169.6 | 86 | 93.7 | 59.6 | 81 | **纯卷唇（图 53）**·唇甩到最远（`r10_fin_A80`） |
+| 0.84 | .37 | 111.6 | 155.0 | 96.1 | 97.3 | 45.9 | 63 | 唇下砸中、白水铺开 |
+| 0.88 | .87 | 96.5 | 102.2 | 123.2 | 87.1 | 20.9 | 13 | 白水墙（图 57） |
+| 0.90 | .99 | 79.4 | 85.7 | 131.6 | 71.3 | 10.8 | 1 | 整面白水、唇已砸进水里 |
+| 0.94 | 1 | 46.2 | 59.3 | 132.0 | 38.2 | −0.9 | — | 低白水脊（图 58） |
+| 0.96 | 1 | 38.3 | 43.1 | 132.0 | 30.3 | −3.7 | — | 白水脊冲到水线 |
+| 0.98 | 1 | 37.9 | 38.2 | 132.0 | 29.9 | −3.8 | — | 淡出（FADE0=.975→1） |
+
+**时间对齐（x=250，T 为世界秒 mod 4.1）**：sw=0（d=−26m）在 T≈−0.15；break 开始 T≈−0.99、结束 T≈−0.54；
+`hfall` T≈−0.79..−0.30；白水到岸 sw .94–.98 在 T≈−0.43..−0.27；淡出 T≈−0.25..−0.15。
+第九轮水膜前缘（x=250 含 `0.32·sin(x/640+0.7)=0.284` 的相位）在 **T≈−1.33 起涨、T≈0.06 最高**：
+浪恰好在「前缘上涨」时碎，白水脊冲到水线（d≈0）时前缘已涨到 e≈95–100cm，水膜的 foam trail 接上白水。
+
+### 15.4 迭代 A/B：四次修订（v1→v4）
+
+- **v1（首版）**：`EMAX=125 WF=125 DROP_AMP=.55 BRK .77–.86 BREAK_DROP=.80 FADE0=.958`。
+  `sw=.65`（`r10_p3.png`）= 一道带白帽的圆润涌浪（像浪，但不像「卷」）；`.82` 白水丘；
+  **`.86` 碎后 H=22 → 可见峰高≈2cm → `sw≥.90` 白水完全消失**（白水到不了岸）。
+- **v2**：`BREAK_DROP=.58 E=135 WF=112 碎后 DROP×.3 FADE0=.982` → 白水能撑到 `.92`
+  （`r10_v2_A84/A88/A92`），但**卷唇仍读不出**。根因见 15.6 #1：**SKIRT 32 把整条截面下移** →
+  账面 H=112 只露 92；唇尖可见高 = `H+14−DROP−32`，`sw≈.82` 后沉到水下；可见 overhang 只有 ~10–30cm。
+- **离线形状实验室**（子代理 `breaker-shape`，产物 `_downloads/breaker_lab/`，**不入库**）：用
+  numpy/PIL 透视预览 + 相机校准（`PARAMS.md`，含 ue0 / c1 / c2 / final 四组参数与相位表），
+  给出两个候选并指出 SKIRT 口径问题。采纳的「候选 2」：`hfall` 晚掉、`DROP_AMP .19` 让唇尖留在
+  水面以上、`E=170 + WF=86` 把唇甩出去、碎后 `WF→132/WB→340/skirt 回抬 10` → 白水脊 30–40cm 到岸。
+- **v3**：采用候选 2（`r10_v3_*`）：卷唇出来了（`.78` 唇尖可见 +60cm、可见 overhang 81cm；
+  `.84→.90` 唇尖 +46→+11 自己砸下；`.94` 可见峰高 38 到岸）；但泡沫偏「白毯」、暗面/唇下不够暗。
+- **v4（最终）**：只改着色：`lipGlow` 只留唇顶（u .37–.54）、`under` 把唇尖/上浪面压暗 46%、
+  `gloss` 挪到下脸、加 `spill` 白水舌 → 暗腔/卷唇更立体（`r10_fin_*`、图 53–60）。**几何参数未再改**。
+
+### 15.5 着色与泡沫（M_BreakerWall 主 Custom）
+
+- **体色**：`BODY_DEEP=(0.030,0.115,0.165)` → `BODY_TOP=(0.085,0.300,0.360)`（按 `topn=zrel/(H+14)` 混）；
+  唇顶提亮到 `LIP=(0.36,0.62,0.60)`（`lipGlow`：u .37–.54）；**`under` 把 u .50–.68 压暗 ×0.54**（唇下暗腔）；
+  `gloss`（u .68–1.0）给下脸一点反光；`body *= 0.86+0.28·C.b`（细泡纹）；`*= 0.80+0.38·N.g`（竖条）；
+  `*= saturate(0.60+0.55·topn)`。`OPACITY=.86`。
+- **泡沫**（与第九轮同一套菜花团配方）：`thr=1−cov·0.97; clump=smoothstep((C.r−thr)/0.16);`
+  `holes=sat(0.25+1.5·C2.g); foam=clump·(0.50+0.50·holes)+bub·(0.20+0.80·cov)·0.85·sat(cov·4)`
+  （×`FOAM_OP=.96`）。覆盖：`crestFoam=smoothstep(.42,.70,sw)`；
+  `lipM`=u .24–.76 唇带；`covLip=lipM·(0.38+0.62·crestFoam)·(0.52+0.72·na)`；
+  `covFace=brkFoam·faceM·(0.62+0.55·na)`（`brkFoam` 提前到 .745–.855 → 唇还在下砸白水就铺开；
+  `faceM`=u .55–.90）；碎后 `brkFoam·lipM·(0.75+0.35·na)`；
+  **`spill`** = u .59–.72 的白水舌 `·(0.20+0.55·N.g)·(0.55+0.45·na)`（N.g 沿 x 的 100cm 噪声 → 竖向条纹）。
+- **假光照**：同 R9：`CS` = v 偏 `SHIFT_V=.045×tile` 再采 C 的 R → `dh=CS.r−C.r`；
+  `shade=0.82+0.36·sat(.5+dh·2.6)+0.20·sat(dh·3.4)`，`×0.88+0.16·holes`；`FOAM=(0.95,0.93,0.99)`。
+- **透明度**：`fadeEnd=1−smoothstep(.975,1,sw)`、`wrapFade=smoothstep(0,.03,sw)`；
+  `bodyA=.86·sat((zrel+skirt−5)/24)·smoothstep(0,.07,u)·fadeEnd·wrapFade`；`foamA=foam·fadeEnd·wrapFade`；
+  `a=1−(1−bodyA)(1−foamA)`；`col=(body·bodyA(1−foamA)+foamCol·foamA)/max(a,.001)`；`a*=xfade`。
+- **纹理 UV**：主层 `u=x/300+0.010T, v=u·2.4+0.022T+0.11`；`CS`：v+.045；细层 `u=x/120+0.020T,
+  v=u·5.2+0.038T+0.53`（T_FoamClump）；`T_ShoreNoise`：`u=x/1400+0.006T, v=0.31` → N；A 通道另连标量 NA。
+- **为什么「暗面」还在**：唇尖前探 ~81cm 时，低于唇尖高度的脸被挡住，但**上浪面（u≈.58–.72）仍高于唇尖**
+  → 相机看到的暗青带就是这一段 + 唇下暗腔；这是「卷」的几何表现（15.6 #4）。
+
+### 15.6 坑（都踩过）
+
+1. **`SKIRT` 口径**：`zrel=z−32`（整条截面下移），世界水面 z=0 对应 zrel=0 → 截面在水面处 z=32。
+   **可见峰高 = H+LIPTOP−skirt；唇尖可见高 = lipZ−skirt**；用账面 H 算 overhang 会差 32cm。
+   v1 就是这样「账面唇已卷、实际唇尖 sw≥.82 已在水下」。→ 以后要么用可见口径，要么只给底部加裙边。
+2. **Custom 输入名 `NA` 重名**：输入叫 `NA`，代码里又写 `float NA=…` → `redefinition of 'NA'`；
+   同时 `N.a`（TextureSample 默认输出是 float3）报 `vector swizzle 'a' is out of bounds`。
+   → 输入仍叫 `NA`（从 tsN 的 A 通道单独连），本地变量改 `na`；**永远不要 `N.a`**。
+3. **u 只能走 UV**：像素阶段 WP 已过 WPO（y,z 变了）→ x 用 `WP.x`，u 用 TexCoord.y；
+   UV 被 UE 翻转无害（u'=1−u 重参数化）；`gen_breaker_ribbon_obj.py` 的 `U_SEGS` 只影响截面行密度，
+   与材质里的 `UBACK/UTOP/ULIP`（u 的几何分段）互不依赖。
+4. **「卷唇看不见」不是几何没做**：是口径（#1）+ 光照——v1–v3 唇顶/唇下都亮青 → 读成圆帽；
+   v4 让唇顶亮、唇下暗（`under` ×0.54）+ `lipGlow` 只留唇顶，才有暗腔。
+   另外**从机位 A 俯视 16° 时卷唇/暗腔不如机位 B 低机位明显**（镜头越低越像「墙」）。
+5. **白水「缩水」到不了岸**：H 随 brk 同步掉 → H 掉太早太狠 + DROP 随 H 缩 + 唇尖沉水下。
+   → `hfall` 晚掉、`BREAK_DROP=.66`、`DROP_BRK` 提前下砸、`skirt` 回抬、`FADE0=.975`、`wrapFade`。
+6. **wrap 拉伸面**：`peel±.053` 让 x 列在 sw≈.96–1 跨周期，相邻列 yc 差 26m（一条 y≈bend、一条 y≈bend−26m）
+   → 用 `wrapFade=smoothstep(0,.03,sw)` 把两端 alpha 归零；`r10_fin_A98`（sw≈.98）实测没闪。
+7. **`StaticMeshEditorSubsystem.set_material` 在本版 Python 不存在**（water52/53 也这样）→
+   `smc.set_material(0, mat)`（component override）；日志里那行 `set_material via subsystem fail` 可忽略。
+8. **相位可复现**：`DreamBeachGameMode.cpp` 的截图 lambda 现在多打一行 `(WorldTime=%.2f)`；
+   实测 `WorldTime ≈ Delay + 0.61`（每次 ±0.01）→ `sw = (WorldTime+0.02)/4.1 + 0.0322 (mod 1)`；
+   反解 `Delay ≈ 4.1·sw + 7.438`。本轮 22 张验收图全按此公式拍，实测 sw 记在 `_downloads/r10_final_times.txt`。
+9. **`DREAM_BRK_FREEZE=<秒>`** 可把 Time 节点烘成固定时间（做「固定相位」A/B，不用猜 delay）；
+   `DREAM_BRK_DEBUG=1..8`（u/sw/z 灰度、只要水体、隐藏、只要泡沫、H 灰度、灰模）、`HMAX/EMAX/WF/DROP/T0…`
+   可临时 A/B；**测完必须不带 env 重跑还原**（默认值都在 `water54_breaker.py` 顶部）。
+
+### 15.7 验收（`_downloads/verify_r10.py`，新进程读回；图 53–60）
+
+- 图（`docs/reports/water-plugin/`，README 已索引）：
+  **53** R10 最终·机位A·卷唇（sw≈.80）；**54** 机位B·卷唇（sw≈.78）；**55** 机位A 8 相位；
+  **56** 机位B 8 相位；**57** 白水墙 A（sw≈.88）；**58** 白水到岸 A（sw≈.94）；
+  **59** 动图 GIF（B 机位 13 帧×0.246s≈4.1s 一轮）；**60** 前后对比（47 R9 ↔ 53 R10 同机位）。
+- `water44_landscape.py` 末尾现在自动调 `water53 → water52 → water54`；单独改浪壁跑
+  `water54_breaker.py`（网格先跑 `gen_breaker_ribbon_obj.py`）。
+- 中间迭代截图（`r10_p*` / `r10_v2_*` / `r10_v3_*` / `r10_v4_*` / `r10_fin_*`）只在本地
+  `DreamBeach/Saved/Screenshots/WindowsEditor/`，**未入库**（`Saved/` 被忽略）；入库的是最终 53–60。
+  实测相位见 `_downloads/r10_final_times.txt`（不入库）。
+- 验收口径：53/54 一眼是「一排涌来的浪」而非平带（白帽 / 暗青浪面 / 亮青过渡三层）；
+  55/56 能看到「远处小浪 → 长大 → 卷唇 → 下砸白水 → 白水脊到岸」；59 能看动态；
+  60 与 47 同机位对照（47 的近岸是平的）。
+- 不足 / 下一步：无飞沫/水雾粒子（Niagara）；白水是贴图不是流体模拟；只有一道主浪（没有第二道/卷唇喷嘴飞沫）；
+  水膜仍无真实反射、湿沙镜面偏弱；从机位 A 俯视时卷唇/暗腔不如机位 B 明显；浪壁是 Unlit 假光（与整体粉彩风一致）；
+  无角色/岸上物件交互。**等用户实机看动态**（卷唇读不读得出？白水到岸顺不顺？浪是不是太高/太少？）。

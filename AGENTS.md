@@ -1,7 +1,7 @@
 # AGENTS.md · 给 AI / 自动化协作者的仓库指南
 
 > 这是一个 **UE 5.4.4 C++ 工程（DreamBeach）+ 大量自动化脚本 + 中文文档** 的开源项目（Windows 11）。
-> 本文件是给 AI agent / 新贡献者的「最短路径 + 硬约束」。**动手前先读它；改水之前再读 `docs/11` 第 2 节与 `docs/10` 第 8–14 节。**
+> 本文件是给 AI agent / 新贡献者的「最短路径 + 硬约束」。**动手前先读它；改水之前再读 `docs/11` 第 2 节与 `docs/10` 第 8–15 节。**
 
 ## 项目一句话
 
@@ -17,9 +17,9 @@
 | 顺序 | 文件 | 为什么 |
 | --- | --- | --- |
 | 1 | [`docs/11-踩坑与经验手册.md`](docs/11-踩坑与经验手册.md) | **提炼版经验**：§0 速查、§2 Water、§3 编辑器 Python、§4 截图、§8 合规、§10 AI 清单 |
-| 2 | [`docs/10-Water插件.md`](docs/10-Water插件.md) | Water 插件完整调查日志（第 2/7–14 节），含所有 A/B 与数值 |
+| 2 | [`docs/10-Water插件.md`](docs/10-Water插件.md) | Water 插件完整调查日志（第 2/7–15 节），含所有 A/B 与数值 |
 | 3 | [`docs/README.md`](docs/README.md) | 文档索引与阅读路线 |
-| 4 | [`docs/reports/water-plugin/README.md`](docs/reports/water-plugin/README.md) | 对比图逐张索引（01–52） |
+| 4 | [`docs/reports/water-plugin/README.md`](docs/reports/water-plugin/README.md) | 对比图逐张索引（01–60） |
 | 5 | [`docs/TODO.md`](docs/TODO.md) / [`docs/03-资产合规清单.md`](docs/03-资产合规清单.md) | 待办 / 开源合规红线 |
 
 ## 环境事实（本机；换机先看 `docs/06`）
@@ -36,9 +36,10 @@
 ```powershell
 scripts\Run-EnvCheck.cmd                                        # 环境自检
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Rebuild-Project.ps1 [-Force]   # 编译 C++
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 -Script scripts\ue\water44_landscape.py -DoneFile _downloads\p93_done.txt   # 全套重建（末尾自动 exec water53 岸线水膜 + water52 浪冠白沫）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 -Script scripts\ue\water44_landscape.py -DoneFile _downloads\p93_done.txt   # 全套重建（末尾自动 exec water53 岸线水膜 + water52 浪冠白沫 + water54 浪壁）
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 -Script scripts\ue\water53_shorefilm.py -DoneFile _downloads\p110_done.txt  # 只重做岸线水膜（M_ShoreFilm + SM_ShoreFilmStrip + ShoreFilm；贴图/网格先跑 gen_foam_clump.py / gen_shore_noise.py / gen_shore_strip_obj.py）
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 -Script scripts\ue\water52_crestfoam.py -DoneFile _downloads\p109_done.txt  # 只重做浪冠白沫（M_CrestFoam + 网格 + actor）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 -Script scripts\ue\water54_breaker.py -DoneFile _downloads\p111_done.txt  # 只重做近岸浪壁（M_BreakerWall + SM_BreakerRibbon + BreakerWall；网格先跑 gen_breaker_ribbon_obj.py）
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 -Script scripts\ue\water50_shorefoam.py -DoneFile _downloads\p99_done.txt  # 旧岸线白沫平面（回退用；第九轮起不再调用）
 $env:DREAM_SWELL="swell_wavelength=2600;swell_amplitude=60;swell_steepness=0.32"; $env:DREAM_MASK_DEPTH="450"
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 -Script scripts\ue\water51_swell.py -DoneFile _downloads\p101_done.txt  # 单步调浪/mask/MIC（改完浪要再跑 water52）
@@ -59,18 +60,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -Follo
 4. **水材质的语义别猜**（`docs/11` §2.6）：`Scattering`=浑浊度；`Absorption`=水色；`target_wave_mask_depth`(Ocean 组件)=浪强+深水色深度的总旋钮（**当前 450**，第八轮从 900 降下来让长涌浪进浅水）；太阳高光 = `Water Specular=0.65` / `Water Fresnel Specular=0.55` / `Water Roughness=0.06`。改动写回 `scripts/ue/water44_landscape.py`，否则下次重建丢失。
 5. **`set_editor_property` 不触发 `PostEditChangeProperty`**：改 Ocean spline 后要 `comp.on_water_body_changed(True, False, True)`；地图用 `LevelEditorSubsystem.save_current_level()`。
 6. **合规红线**：Fab / Mixamo / Megascans / 商业字体 / 别人截图不进仓库；引擎插件内容可引用不拷贝；`_downloads/`、`art-reference/`、`Saved/` 不提交。VRM 当前许可证是 `OnlyAuthor`（开源前必须重导出，见 TODO）。
-7. **别碰 `MI_Ocean_Beach`**（干净基线）；当前在用 `MI_Ocean_Beach_Landscape`。重建场景用 `water44_landscape.py`（末尾自动 exec `water53_shorefilm.py` 岸线水膜 + `water52_crestfoam.py` 浪冠白沫），只重做岸线水膜用 `water53_shorefilm.py`（贴图/网格先跑 `gen_foam_clump.py` / `gen_shore_noise.py` / `gen_shore_strip_obj.py`），只重做浪冠白沫用 `water52_crestfoam.py`，回退旧白沫平面用 `water50_shorefoam.py`（第九轮起不调用），回退自建海用 `water47_restore_custom.py`。
+7. **别碰 `MI_Ocean_Beach`**（干净基线）；当前在用 `MI_Ocean_Beach_Landscape`。重建场景用 `water44_landscape.py`（末尾自动 exec `water53_shorefilm.py` 岸线水膜 + `water52_crestfoam.py` 浪冠白沫 + `water54_breaker.py` 近岸浪壁），只重做岸线水膜用 `water53_shorefilm.py`（贴图/网格先跑 `gen_foam_clump.py` / `gen_shore_noise.py` / `gen_shore_strip_obj.py`），只重做浪冠白沫用 `water52_crestfoam.py`，只重做浪壁用 `water54_breaker.py`（网格先跑 `gen_breaker_ribbon_obj.py`），回退旧白沫平面用 `water50_shorefoam.py`（第九轮起不调用），回退自建海用 `water47_restore_custom.py`。
 8. **别用 `get_anim_class()/set_anim_instance_class(None)`**（编辑器崩）；躺姿别用 VRM 弹簧骨的 Bounds；E 键走原生 `BindKey`（Enhanced Input 里不能有 E）。
 9. **地图含 Landscape 高度纹理**（`L_Beach.umap` ≈11.6MB）：别无故重复重建；重建用 `water44`（会重建 2016m 地形+水面+材质，约 20s）。
 10. **C++ 改动**：编辑器在跑时 Live Coding 会锁文件；涉及 UCLASS/USTRUCT 成员时关编辑器 + `Rebuild-Project.ps1 -Force`。
-11. **岸线弯曲要同步三处**：`water44_landscape.py` 的 `SHORE_BEND`、`water53_shorefilm.py` 的 `BEND`（现用岸线水膜）、`water50_shorefoam.py` 的 `BEND`（旧，回退用）是同一组数（水线 `y=bend(x)`），不同步会错位；`gen_shore_strip_obj.py` 里的 `BEND` 也要同步（条带网格按它贴 bend(x) 走）。默认 0 = 直岸线旧行为（C++ `ShoreBend*` 参数）。
+11. **岸线弯曲要同步**：`water44_landscape.py` 的 `SHORE_BEND`、`water53_shorefilm.py` 的 `BEND`（现用岸线水膜）、`water54_breaker.py` 的 `BEND`（浪壁峰线跟随岸线）、`water50_shorefoam.py` 的 `BEND`（旧，回退用）是同一组数（水线 `y=bend(x)`），不同步会错位；`gen_shore_strip_obj.py` 里的 `BEND` 也要同步（条带网格按它贴 bend(x) 走）。默认 0 = 直岸线旧行为（C++ `ShoreBend*` 参数）。
 12. **`.py` 不要用 PowerShell `Set-Content -Encoding UTF8` 保存**（本机会加 BOM → `exec(compile)` 报 `U+FEFF`）；`.ps1` 要 BOM、`.py` 不要 BOM。
 13. **材质节点引脚名先探再连**：`MaterialEditingLibrary.get_material_expression_input_names(e)`；单输入引脚返回 `'None'` 但连接用 `''`；`Saturate`/`AppendVector` 可用（`docs/11` §3.3、`water49_matprobe.py`）。
 14. **浪 / 浪尖白沫的联动**：浪 = `UDreamShoreWaveGenerator`（`DreamShoreWaves.*`，water44 里建）；**浪尖白沫覆盖层 `M_CrestFoam` 的 HLSL 是从 Ocean 的 `gerstner_waves` 读的**（`water52` 自动读）→ 用 `water51` 改完浪要**再跑一次 `water52`**；`M_CrestFoam` 的 `Time Offset` / `SWASH_PHASE` 可用于对齐相位；OBJ 导入会**把 Y 取反**（`gen_foam_grid_obj.py` / `gen_shore_strip_obj.py` 里已写反号）；`MP_WorldPositionOffset` 是 hidden 枚举 → 只能走 C++ `UDreamMaterialTools.ConnectWorldPositionOffset`（`docs/11` §0 #21–26、§2.10）。
 15. **岸线水膜（第九轮）**：`M_ShoreFilm` 的主 Custom 输出 float4=rgb+alpha；前缘 `e(x,t)` 来自 `water53` 的 HLSL（4.1s 同主涌浪周期；e∈[18,129]cm 永远盖住 `d=0` 几何切线）；**贴图 v 用 `d−e`**（随前缘走）；泡沫阈值 `thr=1−cov·0.98`。**Custom 节点里不能定义函数**（hash/vn 会 `function definition is not allowed here`）→ 噪声采样 `T_ShoreNoise`；**TextureSample→Custom 默认输出是 float3**（`N.a` 报 swizzle 越界）→ A 通道单独连 `"A"` 到标量输入。`DREAM_FILM_DEBUG=0..4` 可看基线/只水膜/只泡沫/d 灰度/e 灰度（测完不带 env 重跑还原）。详见 `docs/11` §0 #27–30、§2.11、`docs/10` §14。
 16. **验收机位**：第九轮起用**默认第三人称跟随相机** `Shot-Play.ps1 -FollowCam "pitch,yaw" -PlayerAt "x,y"`（`-DreamFollow`；`-View` 与它二选一）；推荐 `-FollowCam "-16,-90" -PlayerAt "250,480"`（同 `46/47` 机位）与 `-FollowCam "-8,-90" -PlayerAt "250,360"`（`48/49`）。
+17. **近岸浪壁（第十轮）**：`M_BreakerWall`（Unlit/Translucent/TwoSided）+ `SM_BreakerRibbon`（`gen_breaker_ribbon_obj.py`：x±250m×1.25m、33 行 u；**UV.y = 截面参数 u**、顶点位置只是底稿）+ actor `BreakerWall` @ `(0,0,0)`（MOVABLE、无阴影、`bounds_scale=2`、`translucency_sort_priority=5`）。WPO 与像素 Custom **各内联同一份 `shape_code()`**（`water54_breaker.py`）：`sw=frac((T+T0)/4.1 + peel(x))`，峰线 `yc=bend+dC(sw)+waviness(x)`（dC=−2612+2612·sw → 6.37m/s、4.1s）；截面 u：0–.26 后坡 → .26–.40 唇顶 → .40–.58 卷唇（前探 E、下卷 DROP）→ .58–1 浪面（WF）；`H` 用 `hfall=smoothstep(.845,.965,sw)` 晚掉、`brk=smoothstep(.795,.905,sw)`；`WF=WF0+WF_BREAK·brk^1.5`；`skirt=32−10·brk`。**可见高度 = H+LIPTOP−skirt**（整条截面下移 SKIRT 32cm → 账面 H 比可见高 32cm；overhang/唇尖要按可见口径算，见 `docs/11` #31）。**WPO 不移动 x**（像素用 `WP.x` 当 x），u 只从 TexCoord 取（UV 被 UE 翻转也无害：u'=1−u 只是重参数化）。`DREAM_BRK_DEBUG=1..8 / FREEZE / HMAX / EMAX / WF / DROP / T0…` 可 A/B（测完必须不带 env 重跑还原）。详见 `docs/10` §15、`docs/11` §2.12。
 
-## 当前水面状态（2026-12-19，第九轮完成，待用户实机验收）
+## 当前水面状态（2026-12-19 深夜，第十轮「浪壁」完成，待用户实机验收）
 
 - `L_Beach`：`BeachLandscape`（2016m²、沙滩 z=0→水线 z=-10→海床 z=-620，**岸线弧形**：`SHORE_BEND` A1=180/L1=70m/P1=0.6 + A2=55/L2=19m/P2=1.1 → ±235cm；水线 `y=bend(x)`）+ `Ocean`/`WaterZone` @ `(0,0,-10)`、zone/ocean extent 200000、WaterInfo RT 2048²；`Sea`/`Ground_Sand`/`Seabed` 已删。
 - Ocean spline 岛洞已挪到 `x∈[-100,100]m, y∈[100,120]m`（干沙滩下）——**不要挪回 ±100m**，否则近岸无水面数据 → 冰凌。
@@ -79,17 +81,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -Follo
 - **岸线水膜（第九轮，现用）**：`SM_ShoreFilmStrip`（`gen_shore_strip_obj.py`，贴地条带 x±400m、d∈[−170,180] 每 10cm、`z=max(profile(d),−10)+2.5`）+ `M_ShoreFilm`（`water53_shorefilm.py`；Unlit/Translucent；主 Custom float4：浅水膜 AQUA(0.26,0.34,0.45) + 不规则进退前缘 e∈[18,129]cm + 泡沫团（`T_FoamClump`）+ 残沫；UV 的 v 用 `d−e`；`DREAM_FILM_*` 可 A/B）+ actor `ShoreFilm` @ (0,0,0)。**旧 `ShoreFoam` 平面/`M_ShoreFoam` 已停用**（保留 `water50` 回退）。
 - **浪冠白沫（第九轮改）**：`M_CrestFoam`（Unlit/Translucent；Custom1 WPO + Custom2 float4 团块白沫；9 波同源；`T_FoamClump` tile 420/160；`CREST_BIAS=0.26`、`WIDTH=0.30`、`NEAR_BONUS=0.22`、`DEPTH_GATE=25`、`OPACITY=0.92`；`Time Offset` 参数）+ `SM_CrestFoamGrid`（600m×96m、2m 一格）+ actor `CrestFoamOverlay` @ `(0,0,0)`。→ 1–2 道成排白冠；**没做**压暗浪前脸/卷唇。
 - **湿沙（第九轮改）**：`M_Sand_Final` 的 Custom：`d=y−bend(x)`；`edge=128+16·sin(x·2π/510+1.0)+7·sin(x·2π/113+2.2)`；`wet=saturate((d+10)/12)·saturate((edge−d)/75)` → 基色×0.66、rough 0.10、spec 0.60（d<−10 强制 0）。效果 = 湿带更深 + 高光斑（未到「整片镜面」）。
+- **近岸浪壁（第十轮，现用；`water54_breaker.py`）**：`M_BreakerWall` + `SM_BreakerRibbon` + actor `BreakerWall` @ `(0,0,0)`。4.1s 一个周期：远处（d≈−26m）淡入的小浪 → 涌起 → 唇前探（`EMAX=170`、`WF=86`，可见 overhang ≈80cm）→ `sw .80–.91` 唇下砸/白水铺开（`H` 用 `hfall` .845–.965 晚掉、`BREAK_DROP=.66`；`WF→132`、`skirt 32→22`）→ `sw .94–.97` 低白水脊冲到水线，接水膜 foam trail（`FADE0=.975`、`wrapFade` 0–.03）。体量：`HMAX=112`、`LIPTOP=14`、`LF0=34/LF1=16`、`WB=430`、`DROP_AMP=.19` + `DROP_BRK=.38`、`E_COLLAPSE=.50`、`E_THROW=18`、`E_COLLAPSE2=.55`。着色：深青浪面 + 亮青唇顶（`lipGlow` 只留唇顶）+ 唇下暗腔（`under` ×0.54）+ 下脸 gloss；泡沫 `T_FoamClump` 三采样 + `T_ShoreNoise`（`NA` 疏密 + `N.g` 竖向白水舌 `spill`）；`brkFoam=smoothstep(.745,.855,sw)` 提前铺白水。相位与 water53 对齐（x=250）：浪在 T≈−1.0..−0.5 碎、白水 T≈−0.43..−0.27 到岸；水膜前缘 T≈−1.33 起涨、T≈0.06 最高（含 0.284s 的 x 相位）。
 - `DefaultEngine.ini`：`r.GenerateMeshDistanceFields=False`（第八轮开过验内置 Ocean Foam → 证实它依赖 FluidSim 的 FoamRT，不开就只是静态泡沫白纱 → 关回）。
 - **第九轮完成（2026-12-19 晚）**：把「水线」做真——贴地水膜条带 + 菜花团泡沫 + 湿沙镜面 + 浪冠白线；新机位 `-DreamFollow/-FollowCam`（默认第三人称跟随相机）；新图 46–52；详见 `docs/10` §14、`docs/11` §2.11、`docs/TODO.md` #0。参考/划线图在 `_downloads/user_r9/`（不入库）。**待用户实机验收动态**。
-- 已知未做：翻卷浪壁 / 飞沫（Niagara）、水膜真实反射、浪冠压暗/卷唇、湿沙强镜面（当前偏弱）、白沫残沫无模拟；`Time Offset`/`SWASH_PHASE` 的严格同相未核对；浅水带加宽 / 沙底色调；动作气质；描边；帽子；音效；VRM 许可证；LFS 决策（`docs/TODO.md`）。
+- **第十轮完成（2026-12-19 深夜）**：按用户「直接上浪壁吧」加**近岸破浪浪壁**（ribbon + WPO，卷唇/下砸/白水到岸）；新图 53–60（含动图 GIF 59）；`GameMode` 截图日志加 `WorldTime`（相位可复现：`delay = 4.1*sw + 7.438`）；详见 `docs/10` §15、`docs/11` §2.12、`docs/TODO.md` #0。**待用户实机验收动态**。
+- 已知未做：飞沫/水雾（Niagara）、水膜真实反射、浪壁只有一道主浪（没有第二道/卷唇喷嘴飞沫）、白水是贴图非流体模拟、湿沙强镜面（当前偏弱）、浅水带加宽 / 沙底色调；`Time Offset` 的严格同相未逐一核对；动作气质；描边；帽子；音效；VRM 许可证；LFS 决策（`docs/TODO.md`）。
 
 ## 任务手册（怎么干 + 怎么算完成）
 
 ### A. 调水/画面
-1. 改 `scripts/ue/water44_landscape.py`（永久）或临时 `DREAM_MIC2`/`DREAM_MASK_DEPTH`/`DREAM_WAVES` 跑 `water46_tune.py`（`docs/11` §9.3）；**岸线水膜/泡沫团 → `water53_shorefilm.py`（`DREAM_FILM_*` 可临时 A/B）；浪冠白沫 → `water52_crestfoam.py`**。
+1. 改 `scripts/ue/water44_landscape.py`（永久）或临时 `DREAM_MIC2`/`DREAM_MASK_DEPTH`/`DREAM_WAVES` 跑 `water46_tune.py`（`docs/11` §9.3）；**岸线水膜/泡沫团 → `water53_shorefilm.py`（`DREAM_FILM_*` 可临时 A/B）；浪冠白沫 → `water52_crestfoam.py`；近岸浪壁 → `water54_breaker.py`（`DREAM_BRK_*` 可临时 A/B；改网格行分布跑 `gen_breaker_ribbon_obj.py`）**。
 2. 跑 `Run-EditorScript.ps1`，日志确认 verify 值 + `save_current_level -> True`。
 3. `Shot-Play.ps1` 拍同一机位前后对比（至少「水边玩家」+「全景」）；必要时 `-WaterDump` 看数值。
-4. 满意 → 写回 `water44`（岸线水膜/泡沫常量写回 `water53`；浪冠写回 `water52`；岸线 `SHORE_BEND` 三处同步 + `gen_shore_strip_obj.py`）→ 新图入库 `docs/reports/water-plugin/` + 更新其 README → 更新 `docs/10` §9–14 / `docs/11` §2.6 / TODO → commit（`tune(water): …`）。
+4. 满意 → 写回 `water44`（岸线水膜/泡沫常量写回 `water53`；浪冠写回 `water52`；浪壁写回 `water54`；岸线 `SHORE_BEND` 同步 `water44`/`water53`/`water54`/`water50` + `gen_shore_strip_obj.py`）→ 新图入库 `docs/reports/water-plugin/` + 更新其 README → 更新 `docs/10` §9–15 / `docs/11` §2.6 / TODO → commit（`tune(water): …`）。
 
 ### B. 改 C++ / 加调试开关
 - 先 `Get-Process UnrealEditor`；`Rebuild-Project.ps1 -Force`；保持「不带开关时行为不变」；调试输出统一 `[Dream…]` 前缀（日志好过滤）。

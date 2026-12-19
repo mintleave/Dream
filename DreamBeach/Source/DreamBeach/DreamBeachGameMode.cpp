@@ -286,13 +286,14 @@ namespace
 				FTimerHandle ShotTimer;
 				FTimerHandle QuitTimer;
 
-				GameMode->GetWorldTimerManager().SetTimer(ShotTimer, FTimerDelegate::CreateWeakLambda(GameMode, [ShotName]()
+				GameMode->GetWorldTimerManager().SetTimer(ShotTimer, FTimerDelegate::CreateWeakLambda(GameMode, [ShotName, GameMode]()
 				{
 					const FString Dir = FPaths::ScreenShotDir();
 					IFileManager::Get().MakeDirectory(*Dir, true);
 					const FString File = FPaths::ConvertRelativePathToFull(Dir / (ShotName + TEXT(".png")));
 					FScreenshotRequest::RequestScreenshot(File, false, false);
-					UE_LOG(LogTemp, Log, TEXT("[Dream] 截图请求 -> %s"), *File);
+					// 第十轮：把截图时的世界时间写进日志 → 可与 M_BreakerWall 的 sw 相位/多相位拼图对齐
+					UE_LOG(LogTemp, Log, TEXT("[Dream] 截图请求 -> %s (WorldTime=%.2f)"), *File, GameMode->GetWorld()->GetTimeSeconds());
 				}), Delay, false);
 
 				GameMode->GetWorldTimerManager().SetTimer(QuitTimer, FTimerDelegate::CreateWeakLambda(GameMode, []()
