@@ -914,9 +914,10 @@ wet = saturate(d/25) · saturate((115 − d)/85)     # d∈[0,25] 全湿 → d�
 
 ---
 
-## 14. 第九轮（方案已确认，2026-12-19 开工）：把「水线」做真——水膜 + 泡沫团 + 湿沙镜面 + 浪冠白线
+## 14. 第九轮（2026-12-19）：把「水线」做真——水膜 + 泡沫团 + 湿沙镜面 + 浪冠白线
 
-> 状态：**方案已与用户确认（12-19 凌晨），约定「明天再开始」**。本节只记录诊断与计划，**尚未动手**。
+> 状态：**方案 12-19 凌晨与用户确认（「就按这个来」），当晚实施并完成**（R9-1/R9-2/R9-3/R9-4 落地；「压暗浪前脸」未做；
+> 翻卷浪壁按约定留 R10）。结果见 14.5–14.10；计划（14.1–14.4）保留原样作记录。
 > 用户 12-19 反馈（附 3 张参考 + 3 张划线截图）：**「岸边的海浪视觉上依旧是平面的；你看一下我画线的部分，截断的边缘很平滑，很突兀」**；
 > 「按你的意思来」。
 > 用户参考图（**不入库**，存 `_downloads/user_r9/`：`ref1-blue-illustration.jpg` / `ref2-sunset-anime.jpg` / `ref3-sunset-photo.jpg`；
@@ -973,3 +974,97 @@ wet = saturate(d/25) · saturate((115 − d)/85)     # d∈[0,25] 全湿 → d�
 - 旧资产：`ShoreFoam` 平面（`/Engine/BasicShapes/Plane`）与 `M_ShoreFoam` v3 → R9-1 上线后退役（保留脚本可回退）。
 - 新资产/脚本预计：`gen_shore_strip_obj.py`（或直接程序化 mesh）、`water53_shorefilm.py`、新泡沫团贴图（`gen_foam_clump.py` 之类）。
 - 参考图不入库（来源/许可不明；已存 `_downloads/user_r9/`，`.gitignore` 已忽略 `_downloads/`）。
+
+### 14.5 实施结果（2026-12-19 晚完成）
+
+**新增 / 修改的文件**
+
+| 文件 | 作用 |
+| --- | --- |
+| `scripts/gen_foam_clump.py` → `SourceArt/Environment/Generated/T_FoamClump.png`（1024² RGBA，可平铺） | **菜花团泡沫场**：R=mass（9/18/36 格三尺度 worley 团 + fbm）、G=lace（孔洞/腐蚀）、B=bubbles（稀疏细泡）；固定 seed 20261219；`_downloads/foam_lab/final_preview.png` 有示意 |
+| `scripts/gen_shore_noise.py` → `T_ShoreNoise.png`（512×8 RGBA） | **前缘 1D 噪声**：R 舌瓣 ~280cm / G 缺口 ~100cm / B 蕾丝 ~35cm / A 疏密 ~350cm（带限随机 Fourier → 秩归一到均匀 0..1；tile=1400cm；8 行相同） |
+| `scripts/gen_shore_strip_obj.py` → `SM_ShoreFilmStrip.obj`（11556 顶点 / 11200 quads） | **贴地近岸条带**：x∈[−400m,400m] 每 2.5m；d=y−bend(x)∈[−170,+180] 每 10cm；`z=max(profile(d),−10)+2.5cm`（水下段 clamp 在水面之上，沙上段贴沙面）；OBJ Y 取反 |
+| `scripts/ue/water53_shorefilm.py` → `/Game/Materials/M_ShoreFilm`、`/Game/Environment/Meshes/SM_ShoreFilmStrip`、actor `ShoreFilm` @ (0,0,0) | **核心**（约 50 节点）：导入 T_FoamClump/T_ShoreNoise + 网格，建材质，删除旧 `ShoreFoam` actor；
+| `scripts/ue/water52_crestfoam.py`（改） | M_CrestFoam 换 T_FoamClump 团块白沫（14.7） |
+| `DreamBeachGameMode.cpp` + `Shot-Play.ps1` | **`-DreamFollow=pitch,yaw` / `-FollowCam "pitch,yaw"`**：不设固定机位，用默认第三人称 SpringArm 相机（只 `SetControlRotation`）；`-View` 改可选（二选一）。`Shot-Play.ps1` 另加 `.EXAMPLE` |
+| `water44_landscape.py`（改） | 湿沙改「镜面湿沙」（14.8）；末尾自动调用 water53（不再 water50；water50/M_ShoreFoam 保留作回退） |
+
+**M_ShoreFilm（Unlit / Translucent / TwoSided；一个主 Custom 返回 float4 = rgb + alpha）**
+
+- **前缘 e(x,t)**：`ph=frac((T+0.32·sin(x/640+0.7))/4.1+0.255)`（同旧 swash：4.1s / 0.34 快涨 / 0.255 相位；加 x 向 0.32s 到达差）；
+  `wave=up·down`；`e = 34 + 66·wave + ((N.r−.5)·36 + (N.g−.5)·16 + (N.b−.5)·6)·(0.55+0.45·wave)`
+  → 最小 ≈18cm、最大 ≈129cm：**低潮时也 > 前缘淡出宽度 16cm → d=0 的几何切线永远被水膜盖住**。
+- **水膜 film**：`filmSea=saturate((d+60)/30)`（海侧渐入）·`filmEdge=saturate((e−d)/16)`（前缘 16cm 淡出）·`lerp(1, 0.34, saturate((d−6)/30))`（沙上变薄，THIN=0.34）；
+  `filmCol = AQUA_(0.26,0.34,0.45) × (0.94+0.12·N.g)`（淡紫青——接近浅水边缘色，见 14.6）。
+- **泡沫团**：`u=e−d`；`covFront=saturate((u+26)/24)·saturate(1−(u−8)/34)`（浓带，u=8..42）；`covTrail=0.50·saturate(1−(u−34)/85)·saturate(u/18)`（向海拖尾斑块）；
+  `res=0.55·saturate(1+u/48)·saturate(−u/8)`（前缘以上残沫）；`cov=max(...)·(0.70+0.60·NA)`（沿岸疏密）；
+  `thr=1−cov·0.98`；`clump=smooth((C.r−thr)/0.16)`；`holes=0.28+1.45·C2.g`；`bub=C.b+0.55·C2.b`；
+  `foam=min(sat(clump·(0.50+0.50·holes) + bub·(0.25+0.75·cov)·0.85)·0.95,1)`；
+  UV 的 v 用 **`d−e`**（纹理随前缘走，不滑动）；3 个采样：C（tile 340cm）/ CS（v+0.045 假光照）/ C2（tile 132cm 细层）。
+- **合成**：`a=1−(1−filmA)(1−foam)`；`col=(filmCol·filmA·(1−foam)+foamCol·foam)/max(a,0.001)`；foamCol = 淡紫白 × 浮雕 shade。
+- 可调：标量 `Time Offset`；环境变量 `DREAM_FILM_*`（AQUA / THIN / FOAM_OPACITY / FOAM_THR / EDGE_MIN / EDGE_SPAN / FOAM / DEBUG）只用于 A/B，最终值写回常量。
+
+### 14.6 迭代 A/B：为什么水膜是「淡紫青」不是「青」
+
+| 版 | AQUA（线性） | THIN | 泡沫拖尾 | 观感（同机位） |
+| --- | --- | --- | --- | --- |
+| v1 | (0.35,0.55,0.68) | 0.24 | 78cm | 过亮 + 整条**奶白带**（拖尾泡沫把水膜糊满）→ 还是平 |
+| v2 | (0.20,0.43,0.56) | 0.10 | 30+残沫 | 变成一条**饱和青带**（比周边浅水青太多），且与泡沫之间**断档**（青带→湿沙→泡沫） |
+| **v3（采用）** | **(0.26,0.34,0.45)** | 0.42→**0.34** | 34 + trail 0.50 | 水膜变淡紫青、连续铺到泡沫前缘；泡沫带变密（FOAM_THR 0.92→0.98） |
+
+**为什么不能照抄「青」**：用 `DREAM_FILM_DEBUG=3`（把 d 画成灰度）标定屏幕上的 d 分布（pitch −8 / PlayerAt 250,360，x=250 一列）：
+- d=0 在屏幕 y≈504；d=+100 ≈ y≈630；d=−100 ≈ y≈480（d<−100 灰度=0 的黑带顶边在 y≈452 → d≈−170 的条带起点）。
+- **Ocean 在 d∈[−100, 0] 的浅水区是淡紫/近沙色**（depth 0–2cm → SLW 几乎透明，露出沙色），青色只在更远（d≲−130）才出现。
+  → 水膜若按「青色」画，就会在淡紫的浅水边缘上多出一条青带（v2 实测）。所以 AQUA 向浅水边缘色靠（淡紫青），
+  让「水」的观感来自**前缘泡沫团 + 渐隐 + 湿沙**，而不是一条色带。
+- 拖尾：v1 的 78cm 拖尾让整条带变奶白；v2 收太短（30cm）又断成两截 → v3 折中（浓带 34cm + 0.50 低覆盖拖尾斑块）。
+
+**新坑（也写进 `docs/11` §0）**：
+1. **UE 的 Custom 节点代码被插进函数体，不能定义辅助函数** → `function definition is not allowed here`（hash/vn 都不行）。→ 噪声改成采样 `T_ShoreNoise` 小贴图（更便宜）。
+2. **Custom 输入接 TextureSample 的默认输出是 float3**（写 `.a` 报 `vector swizzle 'a' is out of bounds`）→ A 通道要用
+   `MEL.connect_material_expressions(ts, "A", custom, "NA")` 单独连成一个标量输入。
+3. `blueprint_get_size_x()` 在**导入同一进程**里读到 32×32（缓存未刷新）；**另起进程**读回才是 1024×1024 / 512×8（`_downloads/verify_r9.py`）。
+4. 调试开关 `DREAM_FILM_DEBUG`：0 全关（基线对照）/ 1 只水膜 / 2 只泡沫 / 3 d 灰度图 / 4 e 灰度图。d 灰度受 tonemap 压缩（灰度不能精确反算），
+   用「0 值黑带边界 + 粗略灰度」定位 d=0 已足够。
+5. 另：`DREAM_FILM_*` 在 `water53` 里是 import 时读环境变量 → 运行 `Run-EditorScript.ps1`（新进程）时在调用前 `$env:DREAM_FILM_DEBUG="3"` 即可；测完要**不带 env 重跑**一次把材质还原。
+
+### 14.7 R9-4 浪冠白线（M_CrestFoam 改）
+
+- 旧：插件细丝泡沫图 + `crest=saturate((hn−0.33)/0.26)` → 零散小点（`40/45` 里几乎看不出「一排排」）。
+- 新：`T_FoamClump` 三采样（tile 420 / 160 / 假光照偏移 v+0.045）+ `crest_foam_code()` 一个 Custom(float4)：
+  `cov=CREST`；`thr=1−cov·0.95`；`clump=smooth((CR−thr)/0.16)`；`holes=0.25+1.5·CL`；
+  `foam=min(sat(clump·(0.45+0.55·holes)+bub·(0.25+0.75·cov)·0.8)·0.92,1)`；`shade=0.85+0.35·sh+0.22·glint`（同岸线浮雕）。
+- 参数：`CREST_BIAS 0.33→0.26`、`CREST_WIDTH 0.26→0.30`、`NEAR_BONUS 0.20→0.22`、`DEPTH_GATE 30→25`、`OPACITY 0.90→0.92`。
+- 结果：中近距离出现 1–2 道成排的白色团块浪冠（`47/48/50/51`），跟着波峰走；仍偏「连续白带」，没有「浪壁变暗 / 卷唇」。
+- 未做：**压暗浪前脸**（要改 Ocean 着色或加半透明暗带，风险高，留 R10）。
+
+### 14.8 湿沙镜面（M_Sand_Final，R9-3）
+
+- `wet_code`：`edge=128 + 16·sin(x·2π/510+1.0) + 7·sin(x·2π/113+2.2)`；`wet=saturate((d+10)/12)·saturate((edge−d)/75)`（d<−10 强制 0 —— 保持上一轮「水下不湿」的坑）。
+- 数值：基色 ×0.66；rough 0.42→**0.10**；spec 0.32→**0.60**（A/B 过 0.16/0.55 与 0.06/0.60，差别不大；最终取 0.10/0.60）。
+- 效果：湿带可见（比干沙深/偏粉）+ 夕阳高光斑（`47` 中心下方）；**没有达到 ref2/3 的「整片镜面」**——SkyLight 的反射在本场景偏弱，
+  主要靠太阳高光；而且湿带一部分被水膜（alpha 0.34–1.0）盖住。→ 下一步可做（给 film 加假反射 / 调 SkyLight / 夜间）。
+
+### 14.9 验收（`_downloads/verify_r9.py`，新进程读回）
+
+```
+[VR9] has ShoreFoam(old)=False  ShoreFilm(new)=True
+[VR9] ShoreFilm loc=(0,0,0) mesh=SM_ShoreFilmStrip mat=M_ShoreFilm move=STATIC shadow=False
+[VR9]   mesh bounds origin=(0.0,5.6,-6.90) extent=(40000.0,408.0,0.60)   → x±400m, y −402..413, z −7.5..−6.3
+[VR9] T_FoamClump srgb=False TC_MASKS size=1024x1024
+[VR9] T_ShoreNoise srgb=False TC_MASKS size=512x8
+[VR9] Ocean mask_depth=450.0 waves=9 gen=DreamShoreWaveGenerator
+[VR9] CrestFoamOverlay loc=(0,0,-10) mat=M_CrestFoam mesh=SM_CrestFoamGrid
+```
+（`MaterialEditingLibrary.get_material_statistics` 在本版 Python 不存在 → 看编译日志：最新编译没有 Failed；`M_Sand_Final` 等 3 个材质 blend/shading 属性读回正常。）
+另：`46`（before）→ `47`（after）同机位对比；`48` 低机位；`49` 六相位（8.0 / 8.7 / 9.4 / 10.1 / 10.8 / 11.5s，2×3 裁剪 rows 390–605）；
+`50` 固定机位（与 `40` 对比）；`51` 全景（与 `43` 对比）；`52` 特写。**新图 46–52 已入库**（`docs/reports/water-plugin/`，README 已索引）。
+验收口径（`47`/`48`）：看不到裸露的光滑水线；水边 = 水膜渐隐 + 浪花前缘团块 + 湿沙过渡；`49` 里前缘泡沫带在爬/退（≈25–30px 行程）且舌瓣在变。
+
+### 14.10 不足 / 下一步
+
+- 水膜是 Unlit 半透明色块，**没有真实反射**（反射不了夕阳/云）；目前靠颜色 + 泡沫 + 湿沙高光。下一步可采样 SceneColor / 假天空反射（或并入水材质）。
+- 湿沙镜面偏弱（14.8）。
+- 浪冠白线偏连续、没有「浪壁压暗 / 卷唇」；**翻卷浪壁（ref2/3 那种）仍是 R10 候选**（要额外浪壁层/白色水墙 + 飞沫）。
+- 水膜只覆盖 x∈±400m；残沫仍以贴图为主，无模拟。
+- 待用户实机看动态（前缘爬退节奏、泡沫团大小、湿沙反光强弱）→ 再决定下一轮。

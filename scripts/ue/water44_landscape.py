@@ -11,7 +11,8 @@
    （保留 MI_Ocean_Beach 作为干净基线），打开 UseWaterInfoTexture；
    —— 注意 Ocean 的 spline 定义的是海洋网格中间的「岛洞」，必须从默认 ±100m 挪到干沙滩下面（见下面的注释）；
 5. 保存地图 + 打印材质参数清单，供后续调参；
-6. 调用 water50_shorefoam.py：自建岸线白沫带（M_ShoreFoam + T_FoamMask + 平面 ShoreFoam）。
+6. 调用 water53_shorefilm.py（第九轮）：贴地岸线「水膜」条带（M_ShoreFilm + T_FoamClump + SM_ShoreFilmStrip，
+   取代旧 water50 的白沫平面 ShoreFoam）+ water52_crestfoam.py 浪尖白沫覆盖层。
 
 调好的参数（第五轮末尾；详见 docs/10-Water插件.md 第 8~10 节）：
   - 浪：5 个 Gerstner 波，波长 4~18m，振幅 10~40cm，风向 90°（朝岸），方向扩散 20°
@@ -26,7 +27,8 @@
           （第五轮调「太阳高光带」：默认 0.225/0.225/0.02 时反光偏细碎，调大后水面拉出更宽更亮的金色光路）
           其余保持默认（Water Albedo=(0.85,0.85,0.85)、Water Opacity Mask Offset=-24、
           Default Near/Distant Normal Strength=0.25/0.3）
-  - 岸线白沫：自建（water50_shorefoam.py）；内置 Enable Ocean Foam 不用（A/B 见 docs/10 第 10 节）
+  - 岸线：第九轮自建「水膜条带」（water53_shorefilm.py：浅水膜 + 不规则进退前缘 + 泡沫团 + 湿沙镜面）；
+    内置 Enable Ocean Foam 不用（A/B 见 docs/10 第 10 节）。旧 water50 白沫平面保留作回退。
 """
 import traceback
 import unreal
@@ -45,7 +47,7 @@ DONE = OUT + r"\p93_done.txt"
 # 第五轮：把笔直岸线弯成自然弧形。水线（z=-10 等高线）位置 = bend(x)：
 #   y_s(x) = A1*sin(2πx/L1 + P1) + A2*sin(2πx/L2 + P2)      [cm]
 # 传给 C++ DreamLandscapeBuilder.CreateLandscapeFromYProfile 的 ShoreBend* 参数。
-# ★ 白沫带材质 M_ShoreFoam 里用的是同一组数（scripts/ue/water50_shorefoam.py 顶部），改这里必须同步改那里！
+# ★ 岸线材质里用的是同一组数：water53_shorefilm.py（现用，BEND）与 water50_shorefoam.py（旧，回退用）顶部；改这里必须同步改！
 SHORE_BEND = dict(
     shore_bend_amplitude_cm=180.0, shore_bend_wavelength_cm=7000.0, shore_bend_phase_rad=0.6,
     shore_bend_amplitude2_cm=55.0, shore_bend_wavelength2_cm=1900.0, shore_bend_phase2_rad=1.1)
@@ -166,13 +168,16 @@ def build_sand_world_uv():
         log("  world UV -> {} pin={!r}".format(tex_path.split("/")[-1], p))
         return t
 
-    # ---- 湿沙带（第八轮）：d = y − bend(x) < 115cm 的沙被潮水浸湿 → 颜色更深、更光滑、反光更强。
-    # 水线 y = bend(x) 与 SHORE_BEND / water50 的 BEND 同一组数。d<30 → 全湿；d>115 → 干沙。
+    # ---- 湿沙带（第八轮；第九轮 R9-3 改成「镜面湿沙」）：
+    # d = y − bend(x)；wet = 潮线以上 ~10cm 起全湿 → 到最大爬高（~128cm，带 x 向不规则）渐干。
+    # 第九轮：rough 0.42→0.16、spec 0.32→0.55、色 ×0.74→×0.66，目标 = 参考 2/3 里「湿沙反夕阳」的镜面感。
+    # 仍是 d>0 才湿（d<−10 强制 0）——上一轮踩过的坑：水下沙变湿 → GGX 高光透过 SLW → 水面一片白亮。
     wet_code = (
         "float2 p = WP.xy;\n"
         "float bend = 180.0*sin(p.x*(6.2831853/7000.0)+0.6) + 55.0*sin(p.x*(6.2831853/1900.0)+1.1);\n"
         "float d = p.y - bend;\n"
-        "float wet = saturate(d/25.0) * saturate((115.0 - d)/85.0);\n"
+        "float edge = 128.0 + 16.0*sin(p.x*(6.2831853/510.0)+1.0) + 7.0*sin(p.x*(6.2831853/113.0)+2.2);\n"
+        "float wet = saturate((d + 10.0)/12.0) * saturate((edge - d)/75.0);\n"
         "return wet;\n")
     wet = expr(unreal.MaterialExpressionCustom, -900, 1180)
     wet.set_editor_property("code", wet_code)
@@ -192,10 +197,10 @@ def build_sand_world_uv():
         link(tex, "RGB", lerp, "A")
         link(pale, "", lerp, "B")
         link(const(0.88, -560, 280), "", lerp, "Alpha")
-        # 湿沙 → 基色 × 0.74
+        # 湿沙 → 基色 × 0.66（第九轮：更深一点，配镜面反光）
         wetmix = expr(unreal.MaterialExpressionLinearInterpolate, -320, 140)
         link(const(1.0, -470, 280), "", wetmix, "A")
-        link(const(0.74, -470, 400), "", wetmix, "B")
+        link(const(0.66, -470, 400), "", wetmix, "B")
         link(wet, "", wetmix, "Alpha")
         basemul = expr(unreal.MaterialExpressionMultiply, -140, 100)
         link(lerp, "", basemul, "A")
@@ -210,20 +215,20 @@ def build_sand_world_uv():
         link(flat, "", fb, "B")
         link(const(0.80, -760, 1040), "", fb, "Alpha")
         mexprs.connect_material_property(fb, "", unreal.MaterialProperty.MP_NORMAL)
-    # 粗糙度 0.93（干沙）→ 0.42（湿沙）；高光 0.10 → 0.32
+    # 粗糙度 0.93（干沙）→ 0.16（湿沙，镜面）；高光 0.10 → 0.55（第九轮 R9-3：0.42/0.32 → 0.16/0.55）
     rough = expr(unreal.MaterialExpressionLinearInterpolate, -300, 480)
     link(const(0.93, -470, 480), "", rough, "A")
-    link(const(0.42, -470, 560), "", rough, "B")
+    link(const(0.10, -470, 560), "", rough, "B")
     link(wet, "", rough, "Alpha")
     mexprs.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     spec = expr(unreal.MaterialExpressionLinearInterpolate, -300, 620)
     link(const(0.10, -470, 640), "", spec, "A")
-    link(const(0.32, -470, 720), "", spec, "B")
+    link(const(0.60, -470, 720), "", spec, "B")
     link(wet, "", spec, "Alpha")
     mexprs.connect_material_property(spec, "", unreal.MaterialProperty.MP_SPECULAR)
     mexprs.recompile_material(m)
     unreal.EditorAssetLibrary.save_loaded_asset(m, only_if_is_dirty=False)
-    log("M_Sand_Final 重建完成（世界坐标 UV，米白基色 + 20% 法线 + 湿沙带）")
+    log("M_Sand_Final 重建完成（世界坐标 UV，米白基色 + 20% 法线 + 湿沙镜面带）")
 
 
 def dump_mi(mic):
@@ -389,13 +394,15 @@ try:
                                                                         "StaticMeshActor", "DirectionalLight",
                                                                         "SkyLight", "ExponentialHeightFog"))))
 
-    # ------------------------------------------------------------ 6) 岸线白沫带（water50，可单独重跑）
+    # ------------------------------------------------------------ 6) 岸线水膜条带（第九轮：water53 取代旧 water50 白沫平面）
+    # 旧 water50_shorefoam.py 仍保留（回退用：跑它 → 重新生成 ShoreFoam 平面）；
+    # water53 会删除旧 ShoreFoam 并建 ShoreFilm（贴地水膜条带 M_ShoreFilm）。
     try:
-        foam_script = r"D:\Project\Dream\scripts\ue\water50_shorefoam.py"
-        log("calling water50_shorefoam.py ...")
+        foam_script = r"D:\Project\Dream\scripts\ue\water53_shorefilm.py"
+        log("calling water53_shorefilm.py ...")
         exec(compile(open(foam_script, encoding="utf-8").read(), foam_script, "exec"), {"__name__": "__main__"})
     except Exception:
-        log("water50 调用失败:\n" + traceback.format_exc())
+        log("water53 调用失败:\n" + traceback.format_exc())
 
     # ------------------------------------------------------------ 7) 浪尖白沫覆盖层（water52：M_CrestFoam + SM_CrestFoamGrid + CrestFoamOverlay）
     try:

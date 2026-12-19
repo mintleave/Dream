@@ -250,6 +250,32 @@ namespace
 			}
 		}
 
+		// -DreamFollow=pitch,yaw：不设固定机位，改用游戏默认的第三人称跟随相机（验收用用户机位）。
+		// 只设控制器朝向（SpringArm 会跟着转）；配合 -DreamPlayerAt 把角色放到指定位置。
+		{
+			const TCHAR* Cmd = FCommandLine::Get();
+			const FString Key = TEXT("-DreamFollow=");
+			if (const TCHAR* Found = FCString::Strstr(Cmd, *Key))
+			{
+				const TCHAR* Start = Found + Key.Len();
+				const TCHAR* End = Start;
+				while (*End && !FChar::IsWhitespace(*End))
+				{
+					++End;
+				}
+				TArray<FString> Parts;
+				FString(static_cast<int32>(End - Start), Start).ParseIntoArray(Parts, TEXT(","), false);
+				APlayerController* PC = UGameplayStatics::GetPlayerController(GameMode, 0);
+				if (PC)
+				{
+					const float Pitch = Parts.Num() >= 1 ? FCString::Atof(*Parts[0]) : -15.0f;
+					const float Yaw = Parts.Num() >= 2 ? FCString::Atof(*Parts[1]) : -90.0f;
+					PC->SetControlRotation(FRotator(Pitch, Yaw, 0.0f));
+					UE_LOG(LogTemp, Log, TEXT("[Dream] 默认跟随相机 pitch=%.1f yaw=%.1f"), Pitch, Yaw);
+				}
+			}
+		}
+
 		FString ShotSpec;
 		if (FParse::Value(FCommandLine::Get(), TEXT("DreamShot="), ShotSpec))
 		{

@@ -1,17 +1,21 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
     自动运行游戏（-game）并截一张固定机位的 Play 画面。
 .DESCRIPTION
     利用 DreamBeachGameMode 的调试开关：
       -DreamView=x,y,z,pitch,yaw[,fov]  固定机位
+      -DreamFollow=pitch,yaw            游戏默认第三人称跟随相机（只设朝向；配合 -PlayerAt）
       -DreamShot=delay:name             延迟后截图并退出
     截图输出到 DreamBeach\Saved\Screenshots\Windows\<name>.png
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -View "250,4150,150,-4,-90,90" -Name "play_test"
+.EXAMPLE
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -FollowCam "-16,-90" -PlayerAt "250,480" -Name "follow_test"
 #>
 param(
-    [Parameter(Mandatory = $true)][string]$View,
+    [string]$View = '',
+    [string]$FollowCam = '',
     [string]$Name = 'play_shot',
     [double]$Delay = 8.0,
     [int]$TimeoutSec = 50,
@@ -35,12 +39,14 @@ Get-Process UnrealEditor -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 2
 if (Test-Path $outFile) { Remove-Item $outFile -Force }
 
+if (-not $View -and -not $FollowCam) { throw '必须给 -View (固定机位) 或 -FollowCam (默认跟随相机)' }
+
 $argList = @(
     "`"$proj`"",
     '-game', '-windowed', "-ResX=$ResX", "-ResY=$ResY", '-nosplash',
-    "-DreamView=$View",
     "-DreamShot=$($Delay.ToString([System.Globalization.CultureInfo]::InvariantCulture)):$Name"
 )
+if ($FollowCam) { $argList += "-DreamFollow=$FollowCam" } else { $argList += "-DreamView=$View" }
 if ($ExecCmds) { $argList += "-ExecCmds=$ExecCmds" }
 if ($PlayerAt) { $argList += "-DreamPlayerAt=$PlayerAt" }
 if ($WaterDump) { $argList += '-DreamWaterDump' }

@@ -8,8 +8,12 @@
 > - 除 `05` 外都是 `-game`（Play）截图，1366×768；`Shot-Play.ps1` 固定机位（参数见 [`10-Water插件.md`](../../10-Water插件.md) §4/§9）。
 > - 轮次：**第二轮** = 定位「关 WIT 后干净」；**第三轮** = 找真凶（Ocean spline 岛洞）+ 加 Landscape + 调清；
 >   **第四轮** = 远水调成淡紫；**第五轮** = 弧形岸线 + 自建岸线白沫带 + 太阳高光带（22–29）；
->   **第六轮** = 白沫「立体化」重做材质（30–35）；**第七轮（进行中）** = 白沫动画 v3（36–39）+ 「替换平面海浪」探索。
+>   **第六轮** = 白沫「立体化」重做材质（30–35）；**第七轮** = 白沫动画 v3（36–39）+ 「替换平面海浪」探索；
+>   **第八轮** = 自定义朝岸长涌浪 + 浪尖白沫覆盖层 + 湿沙（40–45）；**第九轮** = 水线重做：贴地水膜 + 泡沫团 +
+>   湿沙镜面 + 浪冠白线（46–52，见 `../../10-Water插件.md` §14）。
 > - 第五轮起「水边玩家机位」的常规构图是 `250,800,165,-8,-90,90` + `-PlayerAt "250,500"`（16/24 同机位，可直接前后对比）。
+> - **第九轮起新增「默认第三人称跟随相机」验收机位**：`Shot-Play.ps1 -FollowCam "pitch,yaw" -PlayerAt "x,y"`
+>   （用游戏默认的 SpringArm 相机，不再设固定机位；`46/47` 同为 `-FollowCam "-16,-90" -PlayerAt "250,480"`）。
 > - 编号 **06–08** 是第三轮中途（沙地法线选错 → 紫斑）的过渡图，已删除，编号保留不复用。
 > - 最终参数以 `scripts/ue/water44_landscape.py` 为准；旧图只代表当时状态。
 
@@ -57,6 +61,13 @@
 | `43-swell-wide.png` | 第八轮 | `0,7000,600,-8,-90,75` | 全景：整条海岸线的涌浪节奏（与 `33` 对比） |
 | `44-swell-close.png` | 第八轮 | `250,650,110,-12,-90,85` | 贴近水线：湿沙/浪尖白沫/水色（与 `39` 对比） |
 | `45-swell-phases.png` | 第八轮 | 水边玩家机位，Delay 11 / 12 / 13 / 14 s 四相位 2×2 裁剪（rows 240–600） | swash（4.1s 周期）+ 浪尖白沫随时间的变化（静态图只能看相位；动感需实机确认） |
+| `46-shore-before-follow.png` | 第九轮 before | **默认跟随相机**：`-FollowCam "-16,-90" -PlayerAt "250,480"`（= 第八轮结束时的状态） | **对照基线**：水线是一条光滑的几何切线（Ocean 平面 ∩ 沙面）；白沫退走后裸露、突兀（用户划线处） |
+| `47-shore-after-follow.png` | 第九轮 **最终** | 同 `46`：`-FollowCam "-16,-90" -PlayerAt "250,480"` | **R9 最终**：贴地水膜条带（`M_ShoreFilm`）+ 不规则进退前缘 + 菜花团泡沫 + 湿沙镜面；水线不再裸露。另有 2–3 道浪冠白线（`M_CrestFoam` 团块化） |
+| `48-shore-after-low.png` | 第九轮 **最终** | 低机位靠近水线：`-FollowCam "-8,-90" -PlayerAt "250,360"`（构图接近用户「截断」截图） | 水膜/泡沫团/前缘在近距离的样子（与 `46/47` 同一状态，仅换机位） |
+| `49-shore-swash-phases.png` | 第九轮 | 同 `48` 机位，Delay 8.0 / 8.7 / 9.4 / 10.1 / 10.8 / 11.5 s 六相位 2×3 裁剪（rows 390–605） | 一个 4.1s 周期：前缘泡沫带在爬/在退、舌瓣形状在变（静态图只能看相位；动感需实机确认） |
+| `50-shore-after-fixed.png` | 第九轮 | 固定机位 `-View "250,800,165,-8,-90,90" -PlayerAt "250,500"`（与 `40` 同机位） | 同机位对比 `40`：岸边青带/硬边 → 水膜+泡沫团；远浪冠白线 |
+| `51-shore-after-wide.png` | 第九轮 | `-View "0,7000,600,-8,-90,75"`（与 `43` 同机位） | 全景：岸线水膜带 + 近岸浪冠白线的整体效果 |
+| `52-shore-closeup.png` | 第九轮 | 从 `48` 左上裁剪放大（原图 0–760 × 430–590 → 1500×316） | 近看：泡沫团（菜花团 + 孔洞 + 小泡）、水膜渐隐、湿沙过渡（不再是细丝/硬边） |
 
 ## 复现 / 重拍
 
@@ -64,16 +75,21 @@
 # 0) 第五轮改了 C++（DreamLandscapeBuilder 加了 ShoreBend 参数；第八轮又加了 DreamShoreWaves / DreamMaterialTools）→ 先编译一次
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Rebuild-Project.ps1 -Force
 
-# 1) 重建水+地形+白沫+浪尖白沫+湿沙（一条命令：Landscape / Ocean / WaterZone / M_Sand_Final /
-#    MI_Ocean_Beach_Landscape → 末尾自动 exec water50_shorefoam.py（M_ShoreFoam + ShoreFoam 平面）
+# 1) 重建水+地形+岸线水膜+浪尖白沫+湿沙（一条命令：Landscape / Ocean / WaterZone / M_Sand_Final /
+#    MI_Ocean_Beach_Landscape → 末尾自动 exec water53_shorefilm.py（M_ShoreFilm + SM_ShoreFilmStrip + ShoreFilm）
 #    + water52_crestfoam.py（M_CrestFoam + SM_CrestFoamGrid + CrestFoamOverlay））
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 `
     -Script scripts\ue\water44_landscape.py -DoneFile _downloads\p93_done.txt
 
-# 1b) 只重做白沫带（改 M_ShoreFoam 常量 / 重导入 T_FoamMask 时）
-#     改了白沫贴图先跑：python scripts\gen_foam_mask.py
+# 1a) 只重做岸线水膜（第九轮；改 water53 常量后）。若改了贴图/网格先重新生成：
+#     python scripts\gen_foam_clump.py     -> T_FoamClump.png   （菜花团泡沫，1024²）
+#     python scripts\gen_shore_noise.py    -> T_ShoreNoise.png  （前缘 1D 噪声，512×8）
+#     python scripts\gen_shore_strip_obj.py-> SM_ShoreFilmStrip.obj（贴地条带）
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 `
-    -Script scripts\ue\water50_shorefoam.py -DoneFile _downloads\p99_done.txt
+    -Script scripts\ue\water53_shorefilm.py -DoneFile _downloads\p110_done.txt
+
+# 1b) 旧岸线白沫平面（第八轮及以前；回退用：会重新建 ShoreFoam 平面，需先删 ShoreFilm actor）
+#     python scripts\gen_foam_mask.py ; water50_shorefoam.py
 
 # 1c) 只重做浪尖白沫覆盖层（改 M_CrestFoam 常量 / 重生成网格时；网格源 OBJ：python scripts\gen_foam_grid_obj.py）
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.ps1 `
@@ -89,6 +105,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ue\Run-EditorScript.
 # 2) 固定机位截图（例：第五轮的水边玩家机位）
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 `
     -View "250,800,165,-8,-90,90" -Name "shore_foam_user" -Delay 12 -PlayerAt "250,500"
+
+# 2b) 第九轮起：默认第三人称跟随相机（-View 换成 -FollowCam "pitch,yaw"）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 `
+    -FollowCam "-16,-90" -PlayerAt "250,480" -Name "r9_follow" -Delay 8
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 `
+    -FollowCam "-8,-90" -PlayerAt "250,360" -Name "r9_low" -Delay 8
 
 # 3) 加 -WaterDump 可同时打印 WaterInfo 数值 / spline / MID 参数，并导出 Saved/WaterDump/waterinfo.png
 ```

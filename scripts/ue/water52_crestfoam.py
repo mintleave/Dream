@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """第八轮：浪尖白沫覆盖层（M_CrestFoam + SM_CrestFoamGrid + CrestFoamOverlay）。
+第九轮 R9-4：白沫从「插件细丝 + 稀疏阈值」→「T_FoamClump 团块贴图」的**团块状浪冠白线**
+（crest 阈值 0.33→0.26、宽度 0.26→0.30，覆盖率→团块阈值；假光照浮雕；见 crest_foam_code）。
 
 为什么自建：把插件的 BeachFoam 材质层导出成 T3D 后看清了它的公式——所谓 Height Bias 并不是「浪高阈值」，
 而是加在一张 tiled 泡沫贴图上的偏移：`foam = saturate(TS2 + HeightBias - 1) * saturate(depth/64) * FoamOpacity`
@@ -48,17 +50,23 @@ BEND = dict(A1=180.0, L1=7000.0, P1=0.6, A2=55.0, L2=1900.0, P2=1.1)
 MASK_DEPTH = 450.0     # 与 Ocean.target_wave_mask_depth 一致
 RIPPLE_SUM_A = 14.0    # 3 个细碎波纹的振幅和（约 5cm × 3 × 0.95）——归一化用
 
-# ---- 白沫外观常量
-TILE = 380.0
+# ---- 白沫外观常量（第九轮 R9-4：改成「团块浪冠白线」）
+# 旧版：插件泡沫图细丝 + 稀疏阈值 → 零散小点（用户说 「海边还是平」）。
+# 新版：用与岸线同一张 T_FoamClump 团块贴图；浪高覆盖率 cov 决定团块阈值 → 浪冠上出现
+#       较连续的白色团块带（有孔洞/碎泡），阈值 0.33→0.26、宽度 0.26→0.30 让白线更明显。
+CLUMP_TEX = "/Game/Environment/Textures/T_FoamClump"
+TILE = 420.0               # 团块贴图平铺（cm）
+TILE2 = 160.0              # 细一层（孔洞/碎泡）
 UV_DRIFT = (0.004, -0.018)
 FOAM_COLOR = (0.95, 0.94, 0.99)
-CREST_BIAS = 0.33          # 浪高阈值（归一化浪高 hn ∈ [-1,1]）；0.55 时只有 2~3% 面积冒白（几乎看不见）→ 降到 0.33
-NEAR_BONUS = 0.20          # 浅水区把阈值降一点 → 近岸更容易冒白
+CREST_BIAS = 0.26          # 浪高阈值（归一化浪高 hn ∈ [-1,1]）
+NEAR_BONUS = 0.22          # 浅水区把阈值降一点 → 近岸更容易冒白
 NEAR_DEPTH = 120.0         # 阈值变化的深度范围（cm）
-CREST_WIDTH = 0.26
-DEPTH_GATE = 30.0          # depth < 30cm 不出白沫（水线附近浪太小）
-OPACITY = 0.90
+CREST_WIDTH = 0.30
+DEPTH_GATE = 25.0          # depth < 25cm 不出白沫（水线附近浪太小）
+OPACITY = 0.92
 Z_OFFSET = 1.5             # WPO +1.5cm，防 z-fighting
+SHIFT_V = 0.045            # 假光照：v 偏 0.045 个 tile（≈19cm）再采一次
 
 
 def wave_terms():
@@ -158,6 +166,31 @@ def build_code(terms):
         crest = "return saturate(frac(T*0.1));\n"
         wpo = "return float3(0, 0, 40.0);\n"
     return wpo, crest
+
+
+def crest_foam_code():
+    """Custom(float4)：浪冠白沫团块 —— rgb + alpha。
+    CREST = 浪高覆盖率（0..1，由 build_code 的 crest 公式给出）
+    CR/CB = T_FoamClump 的 mass/bubbles；CSR = 偏 v 再采的 mass（假光照）；CL/C2B = 细层 lace/bubbles
+    """
+    return (
+        "float cov = CREST;\n"
+        "float thr = 1.0 - cov * 0.95;\n"
+        "float clump = saturate((CR - thr) / 0.16);\n"
+        "clump = clump*clump*(3.0-2.0*clump);\n"
+        "float holes = saturate(0.25 + 1.5*CL);\n"
+        "float foam = clump * (0.45 + 0.55*holes);\n"
+        "float bub = saturate(CB + 0.5*C2B);\n"
+        "foam = saturate(foam + bub * (0.25 + 0.75*cov) * 0.8);\n"
+        "foam *= %.2f;\n"
+        "float dh = CSR - CR;\n"
+        "float sh = saturate(0.5 + dh * 2.6);\n"
+        "float glint = saturate(dh * 3.4);\n"
+        "float shade = 0.85 + 0.35*sh + 0.22*glint;\n"
+        "shade *= 0.88 + 0.16*holes;\n"
+        "float3 col = float3(%.3f, %.3f, %.3f) * shade;\n"
+        "return float4(col, foam);\n"
+    ) % (OPACITY, FOAM_COLOR[0], FOAM_COLOR[1], FOAM_COLOR[2])
 
 
 def import_mesh():
@@ -272,30 +305,67 @@ def make_material(terms):
             raise RuntimeError("T -> custom 失败")
     log("custom nodes ok (wpo {} chars, crest {} chars)".format(len(wpo_code), len(crest_code)))
 
-    # ---- 泡沫纹理（世界 UV + 漂移）
+    # ---- 泡沫团贴图 T_FoamClump（与岸线同一张；世界 UV + 漂移）→ 三个采样（团块 / 假光照偏移 / 细层）
     xm = new(unreal.MaterialExpressionComponentMask, r=True, g=False, b=False, a=False)
     MEL.connect_material_expressions(wp, "", xm, "")
     ym = new(unreal.MaterialExpressionComponentMask, r=False, g=True, b=False, a=False)
     MEL.connect_material_expressions(wp, "", ym, "")
+
+    def append2(a, b):
+        v = new(unreal.MaterialExpressionAppendVector)
+        if not MEL.connect_material_expressions(a, "", v, "A"):
+            raise RuntimeError("AppendVector A 连线失败")
+        if not MEL.connect_material_expressions(b, "", v, "B"):
+            raise RuntimeError("AppendVector B 连线失败")
+        return v
+
     ux = ADD(MUL(xm, 1.0 / TILE), MUL(tm, UV_DRIFT[0]))
     uy = ADD(MUL(ym, 1.0 / TILE), MUL(tm, UV_DRIFT[1]))
-    uv = new(unreal.MaterialExpressionAppendVector)
-    MEL.connect_material_expressions(ux, "", uv, "A")
-    MEL.connect_material_expressions(uy, "", uv, "B")
-    ts = new(unreal.MaterialExpressionTextureSample)
-    ts.set_editor_property("texture", unreal.load_asset(FOAM_TEX))
-    if not MEL.connect_material_expressions(uv, "", ts, "UVs"):
-        raise RuntimeError("UV -> texture fail")
-    fA = SAT(MUL(SUB((ts, "R"), 0.20), 1.9))
+    uv = append2(ux, uy)
+    uvS = append2(ux, ADD(uy, SHIFT_V))
+    u2x = ADD(MUL(xm, 1.0 / TILE2), MUL(tm, 0.012))
+    u2y = ADD(MUL(ym, 1.0 / TILE2), MUL(tm, 0.031))
+    uv2 = append2(u2x, u2y)
 
-    # ---- alpha = crest * (0.30 + 0.70*fA) * OPACITY
-    mask = ADD(0.30, MUL(fA, 0.70))
-    alpha = SAT(MUL(MUL(cc, mask), OPACITY))
+    clump_tex = unreal.load_asset(CLUMP_TEX)
+    if clump_tex is None:
+        raise RuntimeError("找不到 " + CLUMP_TEX)
 
-    # ---- 颜色：淡紫白 * (0.82 + 0.18*fA)
-    col = new(unreal.MaterialExpressionConstant3Vector,
-              constant=unreal.LinearColor(FOAM_COLOR[0], FOAM_COLOR[1], FOAM_COLOR[2], 1.0))
-    emis = MUL(col, ADD(0.82, MUL(fA, 0.18)))
+    def sample(tex, uv_):
+        ts = new(unreal.MaterialExpressionTextureSample)
+        ts.set_editor_property("texture", tex)
+        if not MEL.connect_material_expressions(uv_, "", ts, "UVs"):
+            raise RuntimeError("UV -> texture fail")
+        return ts
+
+    ts = sample(clump_tex, uv)
+    tsS = sample(clump_tex, uvS)
+    ts2 = sample(clump_tex, uv2)
+
+    # ---- 浪冠白沫：浪高覆盖率 cc → 团块阈值；一个 Custom(float4) 出 rgb + alpha
+    cf = new(unreal.MaterialExpressionCustom)
+    cf.set_editor_property("code", crest_foam_code())
+    cf.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    cf.set_editor_property("description", "Crest whitecap clumps")
+    ins = []
+    for nm in ("CREST", "CR", "CB", "CSR", "CL", "C2B"):
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", nm)
+        ins.append(ci)
+    cf.set_editor_property("inputs", ins)
+    for nm, src, out in (("CREST", cc, ""), ("CR", ts, "R"), ("CB", ts, "B"),
+                         ("CSR", tsS, "R"), ("CL", ts2, "G"), ("C2B", ts2, "B")):
+        if not MEL.connect_material_expressions(src, out, cf, nm):
+            raise RuntimeError("crest foam input {} 连线失败".format(nm))
+
+    rgb = new(unreal.MaterialExpressionComponentMask, r=True, g=True, b=True, a=False)
+    if not MEL.connect_material_expressions(cf, "", rgb, ""):
+        raise RuntimeError("crest foam -> RGB mask 失败")
+    am = new(unreal.MaterialExpressionComponentMask, r=False, g=False, b=False, a=True)
+    if not MEL.connect_material_expressions(cf, "", am, ""):
+        raise RuntimeError("crest foam -> alpha mask 失败")
+    emis = rgb
+    alpha = am
 
     # MP_WorldPositionOffset 在 C++ 枚举里是 UMETA(Hidden) → Python 枚举里没有它
     # → 用我们自己 C++ 的 UDreamMaterialTools.ConnectWorldPositionOffset（DreamMaterialTools.cpp）。
