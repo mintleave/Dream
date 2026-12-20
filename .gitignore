@@ -96,3 +96,6 @@ DreamBeach/Plugins/Beach chair*/
 
 # Python cache
 __pycache__/
+
+# ---------- Local licensed third-party asset: SoStylized (purchased; NOT redistributable) ----------
+DreamBeach/Content/SoStylized/

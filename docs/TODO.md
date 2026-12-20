@@ -21,6 +21,12 @@
 - **不动**：Ocean 9 波（4.1s）、`M_CrestFoam`、远景、水膜配色、调色。
 - **验收**：机位 B 一整轮 GIF（8s ≈ 24 帧）、机位 A 相位、岸线衔接特写、R10↔R11 对比；`verify_r11`；文档 + commit + push。
 - **状态**：等用户说开始（2026-12-20 凌晨用户已晚安）。
+- **12-20 上午：用户买了第三方素材 SoStylized「Stylized Water」→ 已调研（见 `docs/12-素材研究-SoStylized.md`）**：
+  高质量明亮动画风水体（5 预设 + 海洋/河流/瀑布/水下/焦散/岸边泡沫/闪光 + Sky Lite）；**没有卷唇/破浪**；
+  试装进 L_Beach：颜色自动变粉紫很搭，但海浪（Displace 500cm）会**淹我们的 10cm 干舷沙滩**、太阳反射柱过曝；
+  4 个预设（Classic/Lightweight/Retro 的 Ocean MI）在 5.4.4 编译失败（MF_StylizedThreshold 类型错），Fantasy/Pirate 可用。
+  **结论：暂不替换；R11 仍按上面计划用我们自己的水**。付费素材 → `Content/SoStylized/` 已 gitignore 不入库。
+  可选下一步：把它的焦散/闪光/水线泡沫/涟漪思路借来自研；或以后单开一轮「换水」实验（调小波高适配干舷 + 保留浪壁 + 调色）。
 
 ---
 
