@@ -76,13 +76,18 @@ def envc(key, default):
         return tuple(default)
 
 
-# ---------------- swash 前缘（与第八轮 M_ShoreFoam 同周期/同相位；加 x 向不规则） ----------------
-SWASH_PERIOD = 4.1
-SWASH_PHASE = 0.255
-SWASH_RISE = 0.34
+# ---------------- swash 前缘（R11：周期跟浪壁一起改成 8s；「浪到才涨」重定时；加 x 向不规则） ----------------
+# R11 时序（x=250）：
+#   浪壁在 T≈5.79 开始碎、6.75 碎完；白水前缘 T≈6.91 过水线、7.26 到 +88cm、7.71 淡出（+190cm）；
+#   前缘 e 在 T≈7.3 才开始涨（此时白水前缘≈+90cm，e=34 + 泡沫带向海 55cm ≈ 89cm → 正好接住），
+#   T≈8.4 涨到最高 ~110cm（泡沫带前沿 ≈165cm = 白水最大爬高），之后慢慢退 6.9s。
+#   旧 R10：4.1s 周期、前缘在浪还没碎时就已经 58–90cm → 泡沫带跑到白水前面 → 浪/沫分离。
+SWASH_PERIOD = 8.0
+SWASH_PHASE = 0.0431                  # ph=0 在 T≈7.30（x=250，含 xshift）
+SWASH_RISE = 0.1375                   # 涨 1.1s（8s×0.1375）→ 峰值在 T≈8.4；之后 6.9s 慢慢退
 EDGE_MIN = envf("EDGE_MIN", 34.0)     # 低潮时前缘也在水线以上（cm）
-EDGE_SPAN = envf("EDGE_SPAN", 66.0)   # 高潮时 +66 → 100cm
-EDGE_XSHIFT = 0.32                    # 不同 x 处前缘到达时间差（秒）
+EDGE_SPAN = envf("EDGE_SPAN", 76.0)   # 高潮时 +76 → 110cm（R11：比 R10 的 100 再远一点，接白水爬滩）
+EDGE_XSHIFT = 0.40                    # 不同 x 处前缘到达时间差（秒）
 EDGE_AMP1 = 36.0                      # 舌瓣（~280cm 波长）
 EDGE_AMP2 = 16.0                      # 缺口（~100cm）
 EDGE_AMP3 = 6.0                       # 蕾丝（~35cm）
@@ -111,8 +116,8 @@ FOAM_THR = envf("FOAM_THR", 0.98)      # thr = 1 − cov*FOAM_THR（0.92→0.98�
 FOAM_SOFT = 0.16
 FOAM_HOLE0 = 0.28
 FOAM_HOLE1 = 1.45
-FOAM_EDGE_AHEAD = 26.0    # 泡沫领先前缘多少 cm（u = −26 → 0）
-FOAM_EDGE_RAMP = 24.0
+FOAM_EDGE_AHEAD = envf("FOAM_EDGE_AHEAD", 55.0)   # R11：泡沫带向海加宽（26→55cm）→ 白水到水线时能「接住」它
+FOAM_EDGE_RAMP = envf("FOAM_EDGE_RAMP", 40.0)     # 26→40：更软的海侧渐入
 FOAM_TAIL = 34.0          # 前缘向海侧的「浓泡沫带」宽度（u=8..42 渐隐）
 FOAM_TAIL_START = 8.0
 FOAM_TRAIL_GAIN = 0.50    # 浓泡沫带之后向海拖尾的「残沫斑块」覆盖率上限（v1 的 78cm 拖尾太宽 → 整条带变成奶白）

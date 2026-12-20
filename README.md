@@ -21,15 +21,15 @@
 
 ## 效果预览
 
-`2026-12-19` 水面（**第十轮：近岸「浪壁」——会卷的破浪 + 白水到岸**；默认第三人称跟随相机 Play 截图）：
+`2026-12-20` 水面（**第十一轮：浪壁做软 + 放慢到 8s + 接岸合一**；默认第三人称跟随相机 Play 截图）：
 
-![R10 近岸浪壁：卷唇 + 菜花团白帽 + 唇下暗腔（机位 A）](docs/reports/water-plugin/53-breaker-intact-follow.png)
-![R10 近岸浪壁低机位（机位 B）](docs/reports/water-plugin/54-breaker-intact-low.png)
+![R11 近岸浪壁：唇缘起伏的卷唇 + 菜花团白帽 + 唇下暗腔（机位 A）](docs/reports/water-plugin/66-r11-curl-follow.png)
+![R11 近岸浪壁低机位（机位 B）](docs/reports/water-plugin/67-r11-curl-low.png)
 
-> **一个 4.1s 周期的完整动图**（机位 B，17 帧）见 [`59-breaker-motion-low.gif`](docs/reports/water-plugin/59-breaker-motion-low.gif)；
-> 8 相位条带见 `55-breaker-phases-A.png` / `56-breaker-phases-B.png`；同机位前后对比（R9 平带 → R10 破浪）见 `60-breaker-before-after.png`；
-> 白水墙/到岸见 `57`/`58`。第九轮的「水线重做」图仍是 `46–52`（`47` 是 R10 的 before）。
-> 更多对比图（冰凌伪影 → 干净 → 淡紫远水 → 弧形岸线/白沫带/高光 → 长涌浪/浪尖白沫 → 水线重做 → 近岸浪壁）见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md)。
+> **一个 8.0s 周期的完整动图**（机位 B，21 帧）见 [`64-r11-motion-low.gif`](docs/reports/water-plugin/64-r11-motion-low.gif)；
+> 10 相位条带见 `61-r11-breaker-phases-A.png` / `62-r11-breaker-phases-B.png`；接岸特写 `63-r11-shore-merge-closeup.png`；
+> R10↔R11 同机位对比 `65-r11-before-after.png`；白水墙 `68`。第十轮（4.1s）的图仍是 `53–60`。
+> 更多对比图（冰凌伪影 → 干净 → 淡紫远水 → 弧形岸线/白沫带/高光 → 长涌浪/浪尖白沫 → 水线重做 → 近岸浪壁 → 做软/放慢/接岸）见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md)。
 
 ## 当前状态
 
@@ -88,9 +88,14 @@
 - [x] 水面第十轮：**近岸浪壁**——ribbon + WPO 的会卷破浪（暗青浪面 + 亮青唇顶 + 唇下暗腔 + 菜花团白帽 + 白水舌）
       → 唇下砸、白水墙 → 低白水脊到岸接水膜；`M_BreakerWall` + `SM_BreakerRibbon` + `BreakerWall` + `water54_breaker.py`；
       4.1s 一循环；动图 59 + 相位 55/56 + 前后对比 60（[docs/10](docs/10-Water插件.md) 第 15 节；图 53–60；待用户实机验收）
+- [x] 水面第十一轮：**浪壁做软 + 放慢到 8s + 接岸合一**——`PERIOD=8.0`、`yc=−2612·(1−sw)^1.15`（靠岸减速）、
+      brk 0.96s / hfall 1.04s / peel ±.48s、唇形 x 噪声（E/dropfac/H/LF）、网格 0.5m×40 行、泡沫阈值过渡加宽；
+      `water53` 前缘重定时（白水过水线后才涨，峰值 T≈8.4）+ `FOAM_EDGE_AHEAD 55` → 白水撞进泡沫带再一起爬滩；
+      动图 64（21 帧≈8.0s）+ 相位 61/62 + 接岸特写 63 + 前后对比 65（[docs/10](docs/10-Water插件.md) 第 16 节；图 61–68；待用户实机验收）。
+      ⚠ 飞沫/水雾试过但未交付（独立 actor 白幕、原因未定位、默认关）；唇尖圆钝/内卷加厚未做。
 - [x] 自动 Play 截图（`Shot-Play.ps1`，固定机位 + 第九轮默认跟随相机 `-FollowCam`）+ 编辑器 Python 运行器（`Run-EditorScript.ps1`）
 - [x] 文档体系：踩坑手册、文档导航、逐图索引、`AGENTS.md`
-- [ ] 下一轮候选：浪壁飞沫/水雾（Niagara）、水膜真实反射、湿沙强镜面、第二道浪；浅水带加宽；动作气质、描边、帽子；音效 / 打包 / 发布（[docs/TODO.md](docs/TODO.md) 0 / 2b）
+- [ ] 下一轮候选：飞沫/水雾（并进 ribbon 或 Niagara）、Ocean 9 波放慢到 ~8s（与近岸同步）、唇尖圆钝/内卷加厚；水膜真实反射、湿沙强镜面、第二道浪；浅水带加宽；动作气质、描边、帽子；音效 / 打包 / 发布（[docs/TODO.md](docs/TODO.md) 0 / 2b）
 - [ ] 开源前：VRM 许可证重导出、模板资产清理、Git LFS 决策
 
 路线图见 [docs/00-项目启动方案.md](docs/00-项目启动方案.md)；剩余待办见 [docs/TODO.md](docs/TODO.md)。
@@ -176,7 +181,7 @@ Dream/
 │  ├─ README.md                  文档导航：按目标选阅读路线
 │  ├─ 00-项目启动方案.md … 10-Water插件.md / 11-踩坑与经验手册.md
 │  ├─ TODO.md                    待办与已知问题
-│  └─ reports/                   验收截图与对比图；water-plugin/ 有逐图索引（01–60，含 GIF 59）
+│  └─ reports/                   验收截图与对比图；water-plugin/ 有逐图索引（01–68，含 GIF 59/64）
 ├─ scripts/                      自动化脚本
 │  ├─ Open-Project.cmd           用 UE 5.4 打开工程（推荐入口）
 │  ├─ Run-EnvCheck.cmd / Check-UE5Environment.ps1   环境自检
@@ -184,11 +189,12 @@ Dream/
 │  ├─ Shot-Play.ps1              Play 截图（固定机位 -View / 默认跟随相机 -FollowCam；-WaterDump / -PlayerAt）
 │  ├─ Install-VRM4U.ps1 / Inspect-VRM.ps1
 │  ├─ gen_foam_clump.py / gen_shore_noise.py / gen_shore_strip_obj.py   第九轮：菜花团泡沫 / 前缘噪声 / 贴地岸线条带
-│  ├─ gen_breaker_ribbon_obj.py   第十轮：浪壁 ribbon 网格（UV.y = 截面参数 u）
+│  ├─ gen_breaker_ribbon_obj.py   第十轮/十一轮：浪壁 ribbon 网格（R11 x±250m×0.5m × 40 行 u；UV.y = 截面参数 u）
+│  ├─ gen_breaker_spray_obj.py    第十一轮：飞沫带网格（试验，默认不建；SM_BreakerSpray.obj）
 │  └─ ue/                        编辑器内 Python + 运行器
 │     ├─ Run-EditorScript.ps1    跑 -ExecutePythonScript、等 done 标记、收日志
 │     ├─ water44_landscape.py    ★ 重建水面 + Landscape + 材质 + 水膜 + 浪冠白沫 + 浪壁 + 湿沙（要重来就跑它）
-│     ├─ water54_breaker.py      ★ 第十轮近岸浪壁（M_BreakerWall + SM_BreakerRibbon + BreakerWall）
+│     ├─ water54_breaker.py      ★ 第十轮/十一轮近岸浪壁（M_BreakerWall + SM_BreakerRibbon + BreakerWall；R11 8s/做软/接岸；飞沫带 DREAM_BRK_SPRAY=1 才建）
 │     ├─ water53_shorefilm.py    ★ 第九轮岸线水膜（M_ShoreFilm + SM_ShoreFilmStrip + ShoreFilm）
 │     ├─ water52_crestfoam.py    浪冠白沫覆盖层（M_CrestFoam + SM_CrestFoamGrid + CrestFoamOverlay）
 │     ├─ water50_shorefoam.py    旧岸线白沫平面（回退用）

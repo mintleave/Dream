@@ -77,6 +77,14 @@
 | `58-breaker-to-shore-follow.png` | 第十轮 | 机位 A，sw≈0.94（0.9395） | 低白水脊（可见峰高 ~38cm）冲到水线，接水膜 foam trail |
 | `59-breaker-motion-low.gif` | 第十轮 | 机位 B，**17 帧 ≈ 4.1s 循环**（sw .06→.96 每 .06 一帧 + sw≈.998 收尾；裁剪 rows 280–590 + 标注条，1024×262） | **动图**：一圈完整破浪（比静帧更能判断「像不像浪」）；由 `_downloads/r10_final*.ps1` 逐帧拍 + `_downloads/r10_compose.py` 拼 |
 | `60-breaker-before-after.png` | 第十轮 | 左 `47`（R9 最终）/ 右 `53`（R10 最终），同机位 A（缩放 900 宽 + 标注） | 同机位前后：近岸 0–26m 从「平带」→「会卷的破浪」 |
+| `61-r11-breaker-phases-A.png` | 第十一轮 **最终** | 机位 A；sw=.45/.58/.70/.78/.84/.88/.92/.95/.98/.99（2×5 裁剪 rows 225–450，每格标实际 sw） | **R11 最终**：8.0s 周期 10 相位——远浪 → 涌起 → 卷唇（唇缘起伏）→ 慢塌（~1s）→ 白水墙 → 白水冲上滩接住泡沫带 → 前缘涨到最高 |
+| `62-r11-breaker-phases-B.png` | 第十一轮 **最终** | 机位 B；sw=.62/.70/.78/.84/.88/.91/.93/.95/.97/.98（2×5 裁剪 rows 280–560） | 低机位 10 相位：卷唇 → 碎 → 白水到水线 → 与泡沫带重叠 → 淡出 |
+| `63-r11-shore-merge-closeup.png` | 第十一轮 | 机位 A 岸线特写 4 相位（sw≈.92/.95/.98/.99，裁剪 rows 270–480，放大 1.08） | **看接岸**：白水冲上滩、接住并带着前缘泡沫带一起爬（R10 这里两者之间有间隙） |
+| `64-r11-motion-low.gif` | 第十一轮 **最终** | 机位 B，**21 帧 ≈ 8.0s 循环**（.05→.68 缓拍 + .74→.988 密拍；裁剪 rows 280–590 + 标注条，1024×约 262） | **动图**：8s 一整轮——放慢后的节奏、先挂后塌、白水→泡沫带一条链（由 `_downloads/r11_final.ps1` 拍 + `_downloads/r11_compose.py` 拼） |
+| `65-r11-before-after.png` | 第十一轮 **最终** | 上：`53`（R10）/ R11 A .78；下：`58`（R10）/ R11 A .92（同机位 A） | 同机位前后：上=卷唇从「整齐一条弧」→「唇缘起伏/撕开、塌得慢」；下=到岸从「白水与泡沫带分离」→「白水冲上滩接住泡沫带」 |
+| `66-r11-curl-follow.png` | 第十一轮 **最终** | 机位 A，sw≈.78 全图（2.5K 1560 宽） | R11 卷唇（跟随相机 A）：唇前探、唇顶亮青、唇下暗腔、白帽有缺口 |
+| `67-r11-curl-low.png` | 第十一轮 **最终** | 机位 B，sw≈.78 全图 | 低机位卷唇（与 `54` 同机位对照） |
+| `68-r11-whitewater-follow.png` | 第十一轮 **最终** | 机位 A，sw≈.88 全图 | 白水墙（碎完、铺开）；与 `57` 同相位对照 |
 
 ## 复现 / 重拍
 
@@ -119,6 +127,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -Follo
 # 55/56 相位条带：A sw=.45/.58/.66/.74/.80/.84/.88/.94；B sw=.30/.42/.54/.66/.78/.84/.90/.96
 # 59 GIF：B sw=.06→.96 每 .06 一帧 + sw≈.998 收尾共 17 帧；_downloads\r10_compose.py 按实测 sw 的
 #         Δsw×4.1s 设帧时长、裁剪/缩放/加标注条 → 59-breaker-motion-low.gif
+
+# 1e2) R11（第十一轮，2026-12-20 深夜）：
+#   water54 周期 8.0s + 非线性 yc + 唇形噪声；water53 前缘重定时（SWASH_PERIOD 8.0 / RISE .1375 / PHASE .0431 / EDGE_SPAN 76 / FOAM_EDGE_AHEAD 55）；
+#   网格 x 0.5m×40 行（重生成：python scripts\gen_breaker_ribbon_obj.py → SM_BreakerRibbon.obj，40,040 顶点）
+#   相位：Delay ≈ 8.0·sw + 7.39（WorldTime≈Delay+.61；x=250 peel=.0362 → sw=frac(WorldTime/8+.0362)）
+#   重拍 61–68：powershell -File _downloads\r11_final.ps1（A 10 相位 + B 10 相位 + B GIF 21 帧）
+#                python _downloads\r11_compose.py（拼图/对比/GIF）
+#   飞沫带（试验、默认关）：DREAM_BRK_SPRAY=1 才会建 SM_BreakerSpray/M_BreakerSpray/BreakerSpray；默认只清理旧 actor
+#   （原因未定位：独立 spray actor 一进场整屏白幕 → docs/10 §16.5；不要在没有把关截图的情况下打开它）
 
 # 1f) 调浪/ mask / MIC 的单步调参器（env 驱动；例：换涌浪参数、改 mask）—— 不会重建地形
 $env:DREAM_SWELL="swell_wavelength=2600;swell_amplitude=60;swell_steepness=0.32"
