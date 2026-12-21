@@ -845,29 +845,43 @@ def place_spray_actor(mesh, mat):
 
 try:
     unreal.EditorLoadingAndSavingUtils.load_map(MAP)
-    tex_clump = unreal.load_asset(CLUMP_TEX)
-    tex_noise = unreal.load_asset(NOISE_TEX)
-    if tex_clump is None or tex_noise is None:
-        raise RuntimeError("贴图缺失: clump={} noise={}".format(tex_clump, tex_noise))
-    mesh = import_mesh()
-    mat = make_material(tex_clump, tex_noise)
-    place_actor(mesh, mat)
-    # R11 飞沫/水雾带（试验，默认关）：独立 spray actor 会与浪壁半透明/WPO 打架（整屏白幕），
-    # 保留代码与网格（SM_BreakerSpray / M_BreakerSpray）供后续再做；默认只清理旧 actor。
-    if os.environ.get("DREAM_BRK_SPRAY", "0") == "1":
-        try:
-            spray_mesh = import_spray_mesh()
-            spray_mat = make_spray_material(tex_clump, tex_noise)
-            place_spray_actor(spray_mesh, spray_mat)
-        except Exception:
-            log("spray build fail:\n" + traceback.format_exc())
-    else:
-        n_sp = 0
+    # ------------------------------------------------------------------
+    # R12（2026-12-21 用户拍板）：「先别做大波浪」→ 默认把近岸浪壁从场景撤下。
+    # 脚本 / 网格 / 材质 / 图 61–68 都保留（思路先留着）；想切回 R11 大浪：
+    #   $env:DREAM_BRK_ENABLE="1"; 跑本脚本（会把 BreakerWall 重新放回 L_Beach）。
+    # ------------------------------------------------------------------
+    if os.environ.get("DREAM_BRK_ENABLE", "0") != "1":
+        n_rm = 0
         for a in list(unreal.EditorLevelLibrary.get_all_level_actors()):
-            if a.get_actor_label() == SPRAY_ACTOR:
-                a.destroy_actor(); n_sp += 1
-        log("spray off (DREAM_BRK_SPRAY!=1); removed stray {} actors: {}".format(SPRAY_ACTOR, n_sp))
-    log("save_current_level -> {}".format(unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()))
+            if a.get_actor_label() in (ACTOR, SPRAY_ACTOR):
+                a.destroy_actor(); n_rm += 1
+        log("R11 breaker DISABLED (DREAM_BRK_ENABLE!=1); removed actors: {}".format(n_rm))
+        if n_rm > 0:
+            log("save_current_level -> {}".format(unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()))
+    else:
+        tex_clump = unreal.load_asset(CLUMP_TEX)
+        tex_noise = unreal.load_asset(NOISE_TEX)
+        if tex_clump is None or tex_noise is None:
+            raise RuntimeError("贴图缺失: clump={} noise={}".format(tex_clump, tex_noise))
+        mesh = import_mesh()
+        mat = make_material(tex_clump, tex_noise)
+        place_actor(mesh, mat)
+        # R11 飞沫/水雾带（试验，默认关）：独立 spray actor 会与浪壁半透明/WPO 打架（整屏白幕），
+        # 保留代码与网格（SM_BreakerSpray / M_BreakerSpray）供后续再做；默认只清理旧 actor。
+        if os.environ.get("DREAM_BRK_SPRAY", "0") == "1":
+            try:
+                spray_mesh = import_spray_mesh()
+                spray_mat = make_spray_material(tex_clump, tex_noise)
+                place_spray_actor(spray_mesh, spray_mat)
+            except Exception:
+                log("spray build fail:\n" + traceback.format_exc())
+        else:
+            n_sp = 0
+            for a in list(unreal.EditorLevelLibrary.get_all_level_actors()):
+                if a.get_actor_label() == SPRAY_ACTOR:
+                    a.destroy_actor(); n_sp += 1
+            log("spray off (DREAM_BRK_SPRAY!=1); removed stray {} actors: {}".format(SPRAY_ACTOR, n_sp))
+        log("save_current_level -> {}".format(unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()))
 except Exception:
     log(traceback.format_exc())
 

@@ -1397,3 +1397,109 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 - 白水仍是贴图不是流体；水膜无真实反射、湿沙镜面偏弱；无角色交互；从机位 A 俯视卷唇仍不如 B 明显。
 - 试验残留：`SM_BreakerSpray` / `M_BreakerSpray` 资产与 `gen_breaker_spray_obj.py` 保留（本地，默认不会被 `water44` 建）；
   地图里**没有** BreakerSpray actor。
+
+---
+
+## 17. 第十二轮（R12）：平静海面（2026-12-21 夜）
+
+> 用户 12-21 22:52 看图反馈：「先别做那种大波浪了，就做那种很平静的海，那种没有浪花的小波纹，海水在岸边慢慢起伏」；
+> 贴了编辑器视口截图：红线以上（远海）还行；中间像**粘液**；黄圈白沫**不会消失**；「先保留这一思路」（大浪方案）。
+> 次日逐项拍板：**Q1 A 远海原样保留 / Q2 B《轻呼吸》细纹+缓波 8–12cm / Q3 b 潮前缘薄软蕾丝边、退潮消失 / Q4 12s / Q5 A 素材只当参考自研 / Q6 保留 R11**。
+> 需求确认稿：[`13-第十二轮需求-平静海面.md`](13-第十二轮需求-平静海面.md)。**R11 的脚本/网格/图 61–68 全部保留**（`water54` 默认关，`DREAM_BRK_ENABLE=1` 切回）。
+
+### 17.1 先拆病根：三个症状各对应什么
+
+| 用户看到 | 是什么 | 处理 |
+|---|---|---|
+| 红线上方「还行」 | 远海 Ocean 6 个涌浪（2600cm/60cm/.32）+ `M_CrestFoam` 浪冠白线 | **原样保留**（Q1 A）：swell 6 波、`M_CrestFoam`、mask 450 全不动 |
+| 中间「像粘液」 | **R11 的浪壁** `M_BreakerWall`（Unlit/Translucent 一整条暗青+亮边、硬轮廓）压在大涌浪宽带上 | `water54` 默认关 → `BreakerWall` 从 `L_Beach` 移除（脚本/资产留） |
+| 黄圈白沫「不会消失」 | `M_ShoreFilm` 的两个**常驻**项：`RESIDUAL=.55`（前缘前残沫）、`FOAM_TRAIL_GAIN=.50`（前缘后拖尾）→ 不管前缘怎么动，岸上永远有白斑 | 两项**归零** + 泡沫乘「潮汐活跃度」`act`（`e<~33cm` → 0）→ 退潮泡沫消失 |
+
+### 17.2 改动（最终值）
+
+**A. 浪壁撤下（`water54_breaker.py`）**
+- 顶部 `DREAM_BRK_ENABLE` 默认 `"0"`：不建材质/网格，只把 `BreakerWall` / `BreakerSpray` 从 `L_Beach` 删掉并保存（`R11 breaker DISABLED ... removed actors: 1`）。
+- `DREAM_BRK_ENABLE=1` → 走原 R11 流程（重建 `SM_BreakerRibbon`/`M_BreakerWall`/`BreakerWall`）。**注意**：R12 改了 `water53` 的 8s→12s 时序，单开 `DREAM_BRK_ENABLE=1` 只恢复浪壁、水膜仍是 12s；**完整 R11** = 提交 `d78f95b`（或 `git checkout d78f95b -- scripts/` 后重跑）。脚本/网格/材质/图 61–68 都在仓库。
+- `water44` 末尾仍会调用 `water54` → 重建后默认保持「无浪壁」。
+
+**B. 水膜 12s 慢涨慢退（`water53_shorefilm.py`）**
+
+| 常量 | R11 | R12 | 说明 |
+|---|---|---|---|
+| `SWASH_PERIOD` | 8.0 | **12.0** | 12s 一轮 |
+| `SWASH_RISE` | .1375（涨 1.1s） | **.21（涨 2.52s）** | 涨得慢、退 9.48s |
+| `SWASH_PHASE` | .0431 | **.0657** | x=250：低潮 T≈10.68、峰值 T≈13.2（=T 1.2 mod 12） |
+| `EDGE_XSHIFT` | .40 | **.60** | 沿 x 到达差 ±0.6s |
+| `EDGE_MIN / EDGE_SPAN` | 34 / 76（→110） | **30 / 45（→75）** | 爬滩浅一点（R11 是 110cm） |
+| `EDGE_AMP1/2/3` | 36/16/6 | **32/14/5** | 舌瓣/缺口/蕾丝略收 |
+| `FOAM_EDGE_AHEAD / RAMP` | 55 / 40 | **24 / 26** | 泡沫只在前缘一条窄带 |
+| `FOAM_TAIL / START` | 34 / 8 | **20 / 8** | 向海侧浓带收窄 |
+| `FOAM_THR / SOFT` | .98 / .16 | **.93 / .20** | 更稀、更软（蕾丝感） |
+| `FOAM_OPACITY` | .95 | **.82** | 薄一点 |
+| `FOAM_TRAIL_GAIN` | .50 | **0** | 关掉拖尾残沫 |
+| `RESIDUAL` | .55 | **0** | 关掉前缘前残沫 |
+
+**潮汐活跃度包络**（main_code 新增）：
+`act = smoothstep(0.06, 0.45, (E − EDGE_MIN) / EDGE_SPAN)` → `covFront *= act`、`foam *= act`。
+`act=0` 当 e≤32.2cm（低潮 e=30）；`act=1` 当 e≥50.25（wave≥.445）。→ 只有高潮前后才看得到泡沫，退到低处**完全消失**（`RESIDUAL/TRAIL` 已 0，连 `bub` 的小泡也被 `foam *= act` 关掉）。
+
+相位表（x=250，忽略噪声；`T` 为世界/材质时间约值；`e` cm；`act` 0..1）：
+
+| T(s) | ph | wave | e | act | 画面 |
+|---|---|---|---|---|---|
+| 10.68 | .000 | .000 | 30.0 | 0.00 | **低潮**：只有水膜边 + 湿沙，**无泡沫** |
+| 11.40 | .060 | .434 | 49.5 | 1.00 | 起涨，泡沫出现（薄蕾丝边） |
+| 12.00 | .110 | .733 | 63.0 | 1.00 | 涨潮中 |
+| 12.60 | .160 | .931 | 71.9 | 1.00 | 接近高潮 |
+| 13.20 | .210 | 1.000 | 75.0 | 1.00 | **高潮**（泡沫带最宽，随前缘） |
+| 14.40 | .310 | .980 | 74.1 | 1.00 | 退潮开始 |
+| 16.00 | .443 | .894 | 70.2 | 1.00 | 退 |
+| 18.20 | .627 | .676 | 60.4 | 1.00 | 退潮后段 |
+| 20.50 | .818 | .353 | 45.9 | 0.85 | 快回到低处、泡沫变淡 |
+| 21.80 | .927 | .145 | 36.5 | 0.12 | 只剩零星 |
+| 22.68 | .000 | .000 | 30.0 | 0.00 | 下一轮低潮（≡10.68） |
+
+**C. Ocean 细纹（`water44_landscape.py` / 临时 `DREAM_SWELL`）**
+- 涟漪：`ripple_count 3→6`、`ripple_min/max_wavelength 420/950→150/520`、`ripple_amplitude 5→3.0`、`ripple_steepness .12→.08`、`ripple_direction_spread_deg 30→40`；`seed=17` 不变。
+- **主涌浪不动**：`swell_wavelength 2600 / swell_amplitude 60 / swell_steepness .32 / wind 90 / spread 1`；`target_wave_mask_depth 450` 不动。→ 远海（红线上方）与 R11 同一条海；中近景受浅水衰减只剩很缓的波（≈8–15cm 级）+ 细涟漪。
+- 改完必须跑 `water52_crestfoam.py`（它从 Ocean 读 12 条波重写 `M_CrestFoam` 的 HLSL）。**注意**：涟漪幅度不能大——见 §17.3。
+
+**D. 近景法线 → 细碎小波纹 + 微光（MIC `MI_Ocean_Beach_Landscape`，写进 `water44`）**
+- `Default Near Normal Strength 0.25→0.60`、`Default Near Water Scale 512→380`（近区法线更强更细）；`Default Distant Normal Strength = 0.30`、`...StrengthB = 0.25` 保持默认（远区基本不变）。
+- 其他不动：`Water Roughness .06`、`Water Specular .65`、`Water Fresnel Specular .55`、`Absorption/Scattering`、`WIT on / Waves on / Foam off`、`Height Bias -1`。
+
+**不动**：`AQUA`、`THIN`、湿沙 `M_Sand_Final`、粉紫调色/曝光/太阳/雾、`M_CrestFoam` 的参数（只重跑了它读波列）。
+
+### 17.3 A/B 记录（为什么是这组数）
+
+| 尝试 | 改了什么 | 结果 |
+|---|---|---|
+| s1（基线） | 撤浪壁 + R12 水膜（12s、泡沫窄带 + act）；涟漪仍 3 条 5cm / 原法线 | 已明显安静；低潮**无泡沫**、峰值薄蕾丝边；中近景偏「玻璃」，细纹少 |
+| s2 | 涟漪 6 条、**8cm**、λ160–560、steep .10、spread 38 | **远海浪冠白线满屏**（`M_CrestFoam` 也吃涟漪）→ 太吵，否 |
+| s3 | 涟漪 6 条、**3.0cm**、λ150–520、steep .08、spread 40 | 远带≈s1（仍 2 条白线）；中近景多出细碎微光 ✓ |
+| s4 | 涟漪 6 条、**4.5cm**、steep .09 | 远带开始变碎、白点变多 → 不如 s3 稳 |
+| n1 | 法线：Near .60 / NearScale 380 + Distant .50/.40 | 中近景小波纹/微光明显 ✓；远带也略变 |
+| **n2（最终）** | **Near .60 / NearScale 380，Distant 回默认 .30/.25** | 与 s3 比：远带平均差 ~5、中景 ~17 → **改的主要是近处**；远海≈原样 ✓ |
+
+→ 最终 = **s3 涟漪 + n2 法线**（落盘值见 §17.2；`verify_r12` 已核）。
+
+### 17.4 验收（图 69–78；`_downloads/verify_r12.py`）
+
+- **69** `r12-calm-phases-A.png`：机位 A、10 相位（T=10.68/11.4/12.0/12.6/13.2/14.4/16.0/18.2/20.5/21.8），2×5 裁剪 rows 190–450；
+- **70** `r12-calm-phases-B.png`：机位 B、8 相位（T=10.8/11.8/12.8/13.3/14.3/15.8/18.3/20.3），2×4 裁剪 rows 280–590；
+- **71** `r12-shore-slow-phases.png`：A 机位岸线特写 8 相位（T=11.4→20.5，rows 300–520）→ 看慢涨慢退 + 泡沫出现→淡→消失；
+- **72** `r12-motion-low.gif`：机位 B、**25 帧 = 12.0s 循环**（T=10.3→22.3 每 0.5s 一帧；按实测 WorldTime 差设帧时长）；
+- **73** `r12-before-after.png`：R11→R12 同机位 A 两行对比（上：大浪 vs 平静；下：白水到岸 vs 低潮干净水线）；
+- **74** `r12-calm-peak-A.png`（A 高潮全图）、**75** `r12-calm-low-A.png`（A 低潮全图）、**76** `r12-calm-peak-B.png`（B 高潮全图）、**77** `r12-calm-high-view.png`（高机位 `-View 250,800,165,-8,-90,90`，近似用户截图构图）、**78** `r12-calm-low-B.png`（B 低潮全图）。
+- `_downloads/verify_r12.py`（新进程读回）：`BreakerWall=False`、`BreakerSpray=False`、`ShoreFilm/CrestFoamOverlay/Ocean/WaterZone=True`；
+  `mask 450`；generator = `DreamShoreWaveGenerator`（swell 2600/60/.32；ripple 6/150/520/3.0/.08/40；seed 17）；
+  MIC NearNormal .60 / NearScale 380 / Distant .30/.25；`M_BreakerWall`/`SM_BreakerRibbon` 资产仍在（保留）。
+- 相位拍法：**`Delay = T − 0.61`**（`WorldTime≈Delay+0.61`；T 为 12s 周期里的小数秒，可取 10.68..22.68，脚本里 `<6` 会 +12）。
+  `_downloads/r12_final.ps1` 拍 → `_downloads/r12_compose.py` 拼图/对比/GIF。实际 WorldTime 见 `_downloads/r12_final_times.txt`。
+- 重拍：`water53_shorefilm.py`（只改水膜）→ `r12_final.ps1` → `r12_compose.py`；改涟漪用 `water51_swell.py`（`DREAM_SWELL`）→ 再跑 `water52_crestfoam.py`；改法线用 `water51_swell.py`（`DREAM_MIC2`，只传 MIC 参数时不重建波）。
+
+### 17.5 结论 / 不足 / 下一步
+
+- **症状对应**：中间粘液→撤浪壁；白沫不消失→`RESIDUAL/TRAIL=0` + `act` 包络；远海保留→Ocean swell & `M_CrestFoam` 不动；细碎小波纹→细涟漪 + 近景法线；慢涨退→12s 水膜（30→75cm）。
+- **不足**：① 中近景的「细纹」目前主要是法线微光 + 3cm 细涟漪，没有真正的细波纹位移（再大就会顶出浪冠白线）；② 没做 SoStylized 那种焦散/浅水微光（Q5 A 只借观感，未引入）；③ 涌浪仍 60cm（为了保远海）→ 中景还有缓波带，如果觉得还不够平，下一步可试 `swell_amplitude 60→40` 或 `mask 450→600` 的 A/B（会动远海，要先看）；④ 水膜无真实反射；湿沙镜面仍偏弱；⑤ 泡沫「蕾丝边」的密度可按实机再调（`FOAM_THR/OPACITY/AHEAD`）。
+- **R11 保留**：`water54_breaker.py`/`SM_BreakerRibbon`/`M_BreakerWall`/图 61–68 都在；`DREAM_BRK_ENABLE=1` 可把浪壁放回（完整 R11 = 提交 `d78f95b`）。

@@ -76,21 +76,19 @@ def envc(key, default):
         return tuple(default)
 
 
-# ---------------- swash 前缘（R11：周期跟浪壁一起改成 8s；「浪到才涨」重定时；加 x 向不规则） ----------------
-# R11 时序（x=250）：
-#   浪壁在 T≈5.79 开始碎、6.75 碎完；白水前缘 T≈6.91 过水线、7.26 到 +88cm、7.71 淡出（+190cm）；
-#   前缘 e 在 T≈7.3 才开始涨（此时白水前缘≈+90cm，e=34 + 泡沫带向海 55cm ≈ 89cm → 正好接住），
-#   T≈8.4 涨到最高 ~110cm（泡沫带前沿 ≈165cm = 白水最大爬高），之后慢慢退 6.9s。
-#   旧 R10：4.1s 周期、前缘在浪还没碎时就已经 58–90cm → 泡沫带跑到白水前面 → 浪/沫分离。
-SWASH_PERIOD = 8.0
-SWASH_PHASE = 0.0431                  # ph=0 在 T≈7.30（x=250，含 xshift）
-SWASH_RISE = 0.1375                   # 涨 1.1s（8s×0.1375）→ 峰值在 T≈8.4；之后 6.9s 慢慢退
-EDGE_MIN = envf("EDGE_MIN", 34.0)     # 低潮时前缘也在水线以上（cm）
-EDGE_SPAN = envf("EDGE_SPAN", 76.0)   # 高潮时 +76 → 110cm（R11：比 R10 的 100 再远一点，接白水爬滩）
-EDGE_XSHIFT = 0.40                    # 不同 x 处前缘到达时间差（秒）
-EDGE_AMP1 = 36.0                      # 舌瓣（~280cm 波长）
-EDGE_AMP2 = 16.0                      # 缺口（~100cm）
-EDGE_AMP3 = 6.0                       # 蕾丝（~35cm）
+# ---------------- swash 前缘（R12「平静海面」：12s 慢涨慢退；e 30→75cm；沿 x 到达差 ±0.6s） ----------------
+# 时序（x=250，含 xshift ≈0.532s）：T≈10.68 最低（e=30）→ 涨 2.52s → T≈13.2（即 T=1.2+12）最高 e=75 →
+# 慢慢退 9.48s → T≈22.68 回到最低。一个来回 12s；没有白水/浪壁来「接岸」，只是水膜自己慢慢呼吸。
+# （R11 的 8s 浪沫合一已存档；R11 的浪壁 actor 默认撤下、脚本保留，DREAM_BRK_ENABLE=1 切回。）
+SWASH_PERIOD = 12.0
+SWASH_PHASE = 0.0657                  # ph=0 在 T≈10.68（x=250，含 xshift 0.532）；峰值 T≈13.2 → 1.2
+SWASH_RISE = 0.21                     # 涨 2.52s（12s×0.21）→ 峰值；之后 9.48s 慢慢退
+EDGE_MIN = envf("EDGE_MIN", 30.0)     # 低潮时前缘也在水线以上（cm）→ 永远盖住 d=0 的几何切线
+EDGE_SPAN = envf("EDGE_SPAN", 45.0)   # 高潮时 +45 → 75cm（R11 是 110；平静海爬得浅一点）
+EDGE_XSHIFT = 0.60                    # 不同 x 处前缘到达时间差（秒）→ ±0.6s
+EDGE_AMP1 = 32.0                      # 舌瓣（~280cm 波长）
+EDGE_AMP2 = 14.0                      # 缺口（~100cm）
+EDGE_AMP3 = 5.0                       # 蕾丝（~35cm）
 # 前缘/覆盖率噪声贴图 T_ShoreNoise（scripts/gen_shore_noise.py）：512×8，R 舌瓣/G 缺口/B 蕾丝/A 疏密
 NOISE_SPAN = 1400.0                   # 贴图在 x 方向覆盖的世界宽度（cm）
 NOISE_DRIFT = 0.006                   # 贴图沿 x 的缓慢漂移（tile/s）→ 噪声随时间缓慢变形
@@ -110,20 +108,20 @@ TILE2 = 132.0             # 细一层
 DRIFT_U1 = 0.010
 DRIFT_V1 = 0.020
 SHIFT_V = 0.045           # 假光照：v 偏 0.045 个 tile（≈15cm）
-FOAM_OPACITY = envf("FOAM_OPACITY", 0.95)
+FOAM_OPACITY = envf("FOAM_OPACITY", 0.82)     # R12：0.95→0.82（薄一点、软一点）
 FOAM_COLOR = envc("FOAM", (0.95, 0.93, 0.99))
-FOAM_THR = envf("FOAM_THR", 0.98)      # thr = 1 − cov*FOAM_THR（0.92→0.98：浓泡沫带更密更连续）
-FOAM_SOFT = 0.16
+FOAM_THR = envf("FOAM_THR", 0.93)      # thr = 1 − cov*FOAM_THR（R12：0.98→0.93 → 覆盖少一点、更稀更蕾丝）
+FOAM_SOFT = 0.20                       # R12：0.16→0.20（边缘更软）
 FOAM_HOLE0 = 0.28
 FOAM_HOLE1 = 1.45
-FOAM_EDGE_AHEAD = envf("FOAM_EDGE_AHEAD", 55.0)   # R11：泡沫带向海加宽（26→55cm）→ 白水到水线时能「接住」它
-FOAM_EDGE_RAMP = envf("FOAM_EDGE_RAMP", 40.0)     # 26→40：更软的海侧渐入
-FOAM_TAIL = 34.0          # 前缘向海侧的「浓泡沫带」宽度（u=8..42 渐隐）
+FOAM_EDGE_AHEAD = envf("FOAM_EDGE_AHEAD", 24.0)   # R12：55→24（只在涨潮前缘一条窄带，不再向海铺一大片）
+FOAM_EDGE_RAMP = envf("FOAM_EDGE_RAMP", 26.0)     # 40→26
+FOAM_TAIL = 20.0          # R12：34→20（前缘向海侧的浓泡沫带 u=8..28）
 FOAM_TAIL_START = 8.0
-FOAM_TRAIL_GAIN = 0.50    # 浓泡沫带之后向海拖尾的「残沫斑块」覆盖率上限（v1 的 78cm 拖尾太宽 → 整条带变成奶白）
+FOAM_TRAIL_GAIN = 0.0     # R12：0.50→0（**关掉**拖尾残沫——黄圈白斑「不会消失」的元凶之一）
 FOAM_TRAIL_START = 34.0
 FOAM_TRAIL_LEN = 85.0
-RESIDUAL = 0.55           # 前缘以上残沫强度
+RESIDUAL = 0.0            # R12：0.55→0（**关掉**前缘前的残沫——另一个「不会消失」的元凶）
 RESIDUAL_LEN = 48.0
 SHADE_FLOOR = 0.84
 SHADE_RANGE = 0.34
@@ -182,6 +180,9 @@ def main_code():
         "float filmEdge = saturate(u / %.1f);\n"
         "float filmA = filmSea * filmEdge * lerp(1.0, %.3f, saturate((d - %.1f) / %.1f));\n"
         "float covFront = saturate((u + %.1f) / %.1f) * saturate(1.0 - (u - %.1f) / %.1f);\n"
+        # R12：潮汐活跃度包络——前缘涨到 e≳52cm 才有泡沫，退下去就归零 →「黄圈白沫会消失」
+        "float act = smoothstep(0.06, 0.45, (E - %.1f) / %.1f);\n"
+        "covFront *= act;\n"
         "float covTrail = %.3f * saturate(1.0 - (u - %.1f) / %.1f) * saturate(u / 18.0);\n"
         "float res = %.3f * saturate(1.0 + u / %.1f) * saturate(-u / 8.0);\n"
         "float cov = max(max(covFront, covTrail), res);\n"
@@ -195,6 +196,7 @@ def main_code():
         "float bub = saturate(C.b + 0.55 * C2.b);\n"
         "foam = saturate(foam + bub * (0.25 + 0.75 * cov) * %.2f);\n"
         "foam *= %.2f;\n"
+        "foam *= act;\n"
         "float dh = CS.r - C.r;\n"
         "float sh = saturate(0.5 + dh * %.2f);\n"
         "float glint = saturate(dh * 3.4);\n"
@@ -206,6 +208,7 @@ def main_code():
         "%s"
     ) % (FILM_SEA0, FILM_SEA1, FILM_EDGE, THIN, THIN_START, THIN_LEN,
          FOAM_EDGE_AHEAD, FOAM_EDGE_RAMP, FOAM_TAIL_START, FOAM_TAIL,
+         EDGE_MIN, EDGE_SPAN,
          FOAM_TRAIL_GAIN, FOAM_TRAIL_START, FOAM_TRAIL_LEN,
          RESIDUAL, RESIDUAL_LEN, FOAM_THR, FOAM_SOFT,
          FOAM_HOLE0, FOAM_HOLE1, BUB_GAIN, FOAM_OPACITY,

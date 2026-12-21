@@ -85,6 +85,16 @@
 | `66-r11-curl-follow.png` | 第十一轮 **最终** | 机位 A，sw≈.78 全图（2.5K 1560 宽） | R11 卷唇（跟随相机 A）：唇前探、唇顶亮青、唇下暗腔、白帽有缺口 |
 | `67-r11-curl-low.png` | 第十一轮 **最终** | 机位 B，sw≈.78 全图 | 低机位卷唇（与 `54` 同机位对照） |
 | `68-r11-whitewater-follow.png` | 第十一轮 **最终** | 机位 A，sw≈.88 全图 | 白水墙（碎完、铺开）；与 `57` 同相位对照 |
+| `69-r12-calm-phases-A.png` | 第十二轮 **最终** | 机位 A；T=10.68/11.4/12.0/12.6/13.2/14.4/16.0/18.2/20.5/21.8（2×5 裁剪 rows 190–450，每格标实际 T） | **R12 平静海面**：12.0s 一轮 10 相位——低潮无泡沫 → 起涨细蕾丝边 → 高潮 e≈75cm → 退潮 → 泡沫消失 |
+| `70-r12-calm-phases-B.png` | 第十二轮 **最终** | 机位 B；T≈10.8/11.8/12.8/13.3/14.3/15.8/18.3/20.3（2×4 裁剪 rows 280–590） | 低机位 8 相位：慢涨慢退 + 薄软泡沫边随前缘来去 |
+| `71-r12-shore-slow-phases.png` | 第十二轮 **最终** | 机位 A 岸线特写 8 相位（T=11.4→20.5，裁剪 rows 300–520，放大 1.05） | **看退潮泡沫消失**：高潮一圈薄蕾丝白边 → 跟着前缘退 → 变淡 → 几乎没了（`RESIDUAL/TRAIL=0` + `act` 包络） |
+| `72-r12-motion-low.gif` | 第十二轮 **最终** | 机位 B，**25 帧 = 12.0s 循环**（T=10.3→22.3 每 0.5s 一帧；裁剪 rows 280–600 + 标注条，1024×约 262） | **动图**：12s 一整轮慢涨慢退——细小波纹 + 缓波；泡沫只在前缘一条薄软白边、退潮消失（`_downloads/r12_final.ps1` + `r12_compose.py`） |
+| `73-r12-before-after.png` | 第十二轮 **最终** | 上：`66`（R11）/ R12 A 高潮；下：`58`（R11）/ R12 A 低潮（同机位 A） | R11→R12：大浪卷唇→平静细纹；白水到岸/残沫→低潮干净水线（R11 保留：`DREAM_BRK_ENABLE=1` 可切回） |
+| `74-r12-calm-peak-A.png` | 第十二轮 **最终** | 机位 A，T≈13.2s（高潮）全图 | R12 主静帧：细碎小波纹 + 缓长波 + 薄软蕾丝泡沫边 |
+| `75-r12-calm-low-A.png` | 第十二轮 **最终** | 机位 A，T≈10.68s（低潮）全图 | 低潮：**无泡沫**——只剩水膜边 + 湿沙（对照用户「白沫不会消失」） |
+| `76-r12-calm-peak-B.png` | 第十二轮 **最终** | 机位 B，T≈13.3s（高潮）全图 | 低机位高潮：泡沫薄边 / 细小波纹 / 缓波 |
+| `77-r12-calm-high-view.png` | 第十二轮 | 高机位 `-View "250,800,165,-8,-90,90" -PlayerAt "250,500"`，T≈13.2s | 近似用户截图构图：远海不变、中段无浪壁无粘液、岸线泡沫很薄 |
+| `78-r12-calm-low-B.png` | 第十二轮 **最终** | 机位 B，T≈10.8s（低潮）全图 | 低潮全图：泡沫消失、水膜边 + 湿沙 + 细纹 |
 
 ## 复现 / 重拍
 
@@ -136,6 +146,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -Follo
 #                python _downloads\r11_compose.py（拼图/对比/GIF）
 #   飞沫带（试验、默认关）：DREAM_BRK_SPRAY=1 才会建 SM_BreakerSpray/M_BreakerSpray/BreakerSpray；默认只清理旧 actor
 #   （原因未定位：独立 spray actor 一进场整屏白幕 → docs/10 §16.5；不要在没有把关截图的情况下打开它）
+
+# 1e3) R12（第十二轮「平静海面」，2026-12-21 夜）：
+#   浪壁默认撤下：water54 默认（DREAM_BRK_ENABLE != 1）只删 BreakerWall actor、不建材质；=1 可放回 R11 浪壁
+#   （完整 R11 = 提交 d78f95b；R12 的 water53 已改 12s 时序，单放浪壁会不同步）
+#   water53：SWASH_PERIOD 12.0 / RISE .21 / PHASE .0657 / EDGE_XSHIFT .60 / EDGE_MIN 30 / EDGE_SPAN 45；
+#            FOAM_EDGE_AHEAD 24 / RAMP 26 / TAIL 20 / THR .93 / SOFT .20 / OPACITY .82；TRAIL_GAIN 0 / RESIDUAL 0；
+#            main_code 加 act=smoothstep(.06,.45,(E−EDGE_MIN)/EDGE_SPAN) → covFront*=act; foam*=act
+#   Ocean 涟漪：DREAM_SWELL="swell_wavelength=2600;swell_amplitude=60;swell_steepness=0.32;direction_spread_scale=1;ripple_count=6;ripple_min_wavelength=150;ripple_max_wavelength=520;ripple_amplitude=3.0;ripple_steepness=0.08;ripple_direction_spread_deg=40;wind_angle_deg=90;seed=17"
+#               → water51_swell.py → water52_crestfoam.py（读 12 条波）
+#   MIC 近景法线：DREAM_MIC2="sc:Default Near Normal Strength=0.60;sc:Default Near Water Scale=380"
+#               （Distant 保持 .30/.25；只传 DREAM_MIC2 时 water51 不重建波）
+#   相位：Delay = T − 0.61（T 为 12s 周期的小数秒；低潮 T≈10.68、峰值 T≈13.2；<6 加 12）
+#   拍法：powershell -File _downloads\r12_final.ps1（A 10 相位 + B GIF 25 帧 + 高机位 2 张）
+#         python _downloads\r12_compose.py（69–78 拼图/对比/GIF）
+#   verify：_downloads\verify_r12.py（BreakerWall=False、ripple 6/150/520/3.0/.08/40、MIC .60/380、mask 450）
 
 # 1f) 调浪/ mask / MIC 的单步调参器（env 驱动；例：换涌浪参数、改 mask）—— 不会重建地形
 $env:DREAM_SWELL="swell_wavelength=2600;swell_amplitude=60;swell_steepness=0.32"

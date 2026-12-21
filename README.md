@@ -21,15 +21,16 @@
 
 ## 效果预览
 
-`2026-12-20` 水面（**第十一轮：浪壁做软 + 放慢到 8s + 接岸合一**；默认第三人称跟随相机 Play 截图）：
+`2026-12-21` 水面（**第十二轮：平静海面**——不做大浪了；细碎小波纹 + 缓波 + 水线 12s 慢涨慢退 + 泡沫只在前缘、退潮消失；默认第三人称跟随相机 Play 截图）：
 
-![R11 近岸浪壁：唇缘起伏的卷唇 + 菜花团白帽 + 唇下暗腔（机位 A）](docs/reports/water-plugin/66-r11-curl-follow.png)
-![R11 近岸浪壁低机位（机位 B）](docs/reports/water-plugin/67-r11-curl-low.png)
+![R12 平静海面·机位 A 高潮：细碎小波纹 + 缓波 + 薄软蕾丝泡沫边](docs/reports/water-plugin/74-r12-calm-peak-A.png)
+![R12 平静海面·机位 B 高潮](docs/reports/water-plugin/76-r12-calm-peak-B.png)
 
-> **一个 8.0s 周期的完整动图**（机位 B，21 帧）见 [`64-r11-motion-low.gif`](docs/reports/water-plugin/64-r11-motion-low.gif)；
-> 10 相位条带见 `61-r11-breaker-phases-A.png` / `62-r11-breaker-phases-B.png`；接岸特写 `63-r11-shore-merge-closeup.png`；
-> R10↔R11 同机位对比 `65-r11-before-after.png`；白水墙 `68`。第十轮（4.1s）的图仍是 `53–60`。
-> 更多对比图（冰凌伪影 → 干净 → 淡紫远水 → 弧形岸线/白沫带/高光 → 长涌浪/浪尖白沫 → 水线重做 → 近岸浪壁 → 做软/放慢/接岸）见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md)。
+> **一个 12.0s 周期的完整动图**（机位 B，25 帧）见 [`72-r12-motion-low.gif`](docs/reports/water-plugin/72-r12-motion-low.gif)；
+> 10 相位条带 `69-r12-calm-phases-A.png` / 8 相位 `70-r12-calm-phases-B.png`；岸线慢涨退特写 `71-r12-shore-slow-phases.png`；
+> R11→R12 同机位对比 `73-r12-before-after.png`；低潮无泡沫 `75`/`78`、高机位 `77`。
+> **R11 的「大浪/浪壁」思路保留**（脚本/网格/图 61–68 都在，`DREAM_BRK_ENABLE=1` 可切回）；第十轮 4.1s 的图仍是 `53–60`。
+> 更多对比图（冰凌伪影 → 干净 → 淡紫远水 → 弧形岸线/白沫带/高光 → 长涌浪/浪尖白沫 → 水线重做 → 近岸浪壁 → 做软/放慢/接岸 → 平静海面）见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md)。
 
 ## 当前状态
 
@@ -93,9 +94,11 @@
       `water53` 前缘重定时（白水过水线后才涨，峰值 T≈8.4）+ `FOAM_EDGE_AHEAD 55` → 白水撞进泡沫带再一起爬滩；
       动图 64（21 帧≈8.0s）+ 相位 61/62 + 接岸特写 63 + 前后对比 65（[docs/10](docs/10-Water插件.md) 第 16 节；图 61–68；待用户实机验收）。
       ⚠ 飞沫/水雾试过但未交付（独立 actor 白幕、原因未定位、默认关）；唇尖圆钝/内卷加厚未做。
+- [x] 水面第十二轮：**平静海面**——按用户「不做大波浪了」：撤下 R11 浪壁（脚本保留、默认关）+ 归零残沫 + `water53` 改 **12s 慢涨慢退**（e 30→75cm，泡沫只在涨潮前缘一条薄软蕾丝边、退潮消失）+ Ocean 涟漪 6 条/3cm/λ150–520 + MIC 近景法线（.60/380）→ 细碎小波纹 + 缓波；**远海 Ocean/浪冠白线原样保留**；
+      动图 72（25 帧=12.0s）+ 相位 69/70 + 岸线特写 71 + R11→R12 对比 73 + 全图 74–78（[docs/10](docs/10-Water插件.md) 第 17 节；需求稿 [docs/13](docs/13-第十二轮需求-平静海面.md)；待用户实机验收）。
 - [x] 自动 Play 截图（`Shot-Play.ps1`，固定机位 + 第九轮默认跟随相机 `-FollowCam`）+ 编辑器 Python 运行器（`Run-EditorScript.ps1`）
 - [x] 文档体系：踩坑手册、文档导航、逐图索引、`AGENTS.md`
-- [ ] 下一轮候选：飞沫/水雾（并进 ribbon 或 Niagara）、Ocean 9 波放慢到 ~8s（与近岸同步）、唇尖圆钝/内卷加厚；水膜真实反射、湿沙强镜面、第二道浪；浅水带加宽；动作气质、描边、帽子；音效 / 打包 / 发布（[docs/TODO.md](docs/TODO.md) 0 / 2b）
+- [ ] 下一轮候选：平静海面细调（中景缓波再平一点？泡沫密度？真正的焦散/浅水微光？）；R11 大浪思路仍在（飞沫并进 ribbon / Niagara、唇尖圆钝/内卷加厚）；水膜真实反射、湿沙强镜面；动作气质、描边、帽子；音效 / 打包 / 发布（[docs/TODO.md](docs/TODO.md) 0r / 0 / 2b）
 - [ ] 开源前：VRM 许可证重导出、模板资产清理、Git LFS 决策
 
 路线图见 [docs/00-项目启动方案.md](docs/00-项目启动方案.md)；剩余待办见 [docs/TODO.md](docs/TODO.md)。

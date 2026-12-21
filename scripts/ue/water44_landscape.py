@@ -26,7 +26,9 @@
           Water Fresnel Specular=0.55 / Water Specular=0.65 / Water Roughness=0.06
           （第五轮调「太阳高光带」：默认 0.225/0.225/0.02 时反光偏细碎，调大后水面拉出更宽更亮的金色光路）
           其余保持默认（Water Albedo=(0.85,0.85,0.85)、Water Opacity Mask Offset=-24、
-          Default Near/Distant Normal Strength=0.25/0.3）
+          Default Distant Normal Strength=0.3/0.25）
+          R12（平静海面，2026-12-21）：Default Near Normal Strength 0.25→0.60、Default Near Water Scale 512→380
+          （细碎微光/小波纹，主要作用在中近景；远区仍用 Distant 默认 → 远海观感基本不变，见 docs/10 §17）
   - 岸线：第九轮自建「水膜条带」（water53_shorefilm.py：浅水膜 + 不规则进退前缘 + 泡沫团 + 湿沙镜面）；
     内置 Enable Ocean Foam 不用（A/B 见 docs/10 第 10 节）。旧 water50 白沫平面保留作回退。
 """
@@ -336,8 +338,12 @@ try:
     # 其余曾被 water46_tune.py 试过的参数显式恢复默认，保证从任何状态跑本脚本都得到同一套结果
     MEL.set_material_instance_vector_parameter_value(mic, "Water Albedo", unreal.LinearColor(0.85, 0.85, 0.85, 0.5))
     MEL.set_material_instance_scalar_parameter_value(mic, "Water Opacity Mask Offset", -24.0)
-    MEL.set_material_instance_scalar_parameter_value(mic, "Default Near Normal Strength", 0.25)
+    # R12 平静海面：把「近景法线」调强/调细 → 中近景多出细碎小波纹 + 微光；远区仍用 Distant 默认（0.3/0.25）
+    # （A/B 见 docs/10 §17：s3→n2 远带平均差 ~5、中景差 ~17 → 改的主要是近处；远海观感基本不变）
+    MEL.set_material_instance_scalar_parameter_value(mic, "Default Near Normal Strength", 0.60)
+    MEL.set_material_instance_scalar_parameter_value(mic, "Default Near Water Scale", 380.0)
     MEL.set_material_instance_scalar_parameter_value(mic, "Default Distant Normal Strength", 0.3)
+    MEL.set_material_instance_scalar_parameter_value(mic, "Default Distant Normal StrengthB", 0.25)
     unreal.EditorAssetLibrary.save_asset(mic_path, False)
     log("MIC saved: {}".format(mic_path))
     dump_mi(mic)
@@ -358,14 +364,16 @@ try:
     ocean.set_water_material(mic)
 
     # 第八轮：自定义「朝岸涌浪」生成器（C++ UDreamShoreWaveGenerator，DreamShoreWaves.h/.cpp）
-    # 6 个涌浪/短浪 + 3 个细碎波纹；参数含义见 DreamShoreWaves.h。改这里也要同步 water52_crestfoam.py
+    # 6 个涌浪/短浪 + 6 个细碎波纹（R12：3→6 条、5cm→3cm、λ 420–950→150–520、steep .12→.08）
+    # 参数含义见 DreamShoreWaves.h。改这里也要同步 water52_crestfoam.py
+    # R12 主涌浪仍 2600cm/60cm/.32（远海原样保留，用户 Q1=A）；涟漪只做「细纹」——8cm 会把浪冠白线弄得满屏（A/B：s2 太吵）
     # （不过 water52 会直接从 Ocean 读真实波列 → 通常不用手改）。
     waves = unreal.new_object(unreal.GerstnerWaterWaves, outer=ocean, name="BeachWaves")
     gen = unreal.new_object(unreal.DreamShoreWaveGenerator, outer=waves, name="BeachWaveGen")
     vals = dict(swell_wavelength=2600.0, swell_amplitude=60.0, swell_steepness=0.32,
                 wind_angle_deg=90.0, direction_spread_scale=1.0,
-                ripple_count=3, ripple_min_wavelength=420.0, ripple_max_wavelength=950.0,
-                ripple_amplitude=5.0, ripple_steepness=0.12, ripple_direction_spread_deg=30.0, seed=17)
+                ripple_count=6, ripple_min_wavelength=150.0, ripple_max_wavelength=520.0,
+                ripple_amplitude=3.0, ripple_steepness=0.08, ripple_direction_spread_deg=40.0, seed=17)
     for k, v in vals.items():
         gen.set_editor_property(k, v)
     waves.set_editor_property("gerstner_wave_generator", gen)
