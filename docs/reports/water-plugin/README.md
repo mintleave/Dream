@@ -95,6 +95,14 @@
 | `76-r12-calm-peak-B.png` | 第十二轮 **最终** | 机位 B，T≈13.3s（高潮）全图 | 低机位高潮：泡沫薄边 / 细小波纹 / 缓波 |
 | `77-r12-calm-high-view.png` | 第十二轮 | 高机位 `-View "250,800,165,-8,-90,90" -PlayerAt "250,500"`，T≈13.2s | 近似用户截图构图：远海不变、中段无浪壁无粘液、岸线泡沫很薄 |
 | `78-r12-calm-low-B.png` | 第十二轮 **最终** | 机位 B，T≈10.8s（低潮）全图 | 低潮全图：泡沫消失、水膜边 + 湿沙 + 细纹 |
+| `79-r13-foam-sometimes-A.png` | 第十三轮 **最终** | 机位 A 2×2：T≈13.2 高潮（gate .30 半量）/ T≈25.2 高潮（gate 0 **没有泡沫**）/ T≈37.2 高潮（gate 1 满量）/ T≈34.68 低潮 | **R13「时有时无」**：36s 慢门（3 个 12s 浪周期：半量→没有→满量）；裁剪 rows 225–470 |
+| `80-r13-shallow-before-after.png` | 第十三轮 **最终** | 机位 A 高潮同潮位：上 R12（图 74）vs 下 R13（T≈37.2），裁剪 rows 290–520 | **R13 浅水更平静/更清澈**：mask 650（浅水更早衰减）+ Scattering×.55 + 水侧水膜 α 1.0→.55 → 水膜更透、可见沙底/湿沙、浅水波更小 |
+| `81-r13-calm-peak-A.png` | 第十三轮 **最终** | 机位 A，T≈37.2s 高潮·满量泡沫 全图 | R13 主静帧（满量轮） |
+| `82-r13-calm-no-foam-A.png` | 第十三轮 **最终** | 机位 A，T≈25.2s 高潮·**没有泡沫** 全图 | R13：「某些时候干脆没有」——高潮但只有水膜边 |
+| `83-r13-calm-low-A.png` | 第十三轮 **最终** | 机位 A，T≈34.68s 低潮 全图 | 低潮：无泡沫、水膜退到最低 |
+| `84-r13-calm-peak-B.png` | 第十三轮 **最终** | 机位 B，T≈37.2s 高潮·满量 全图 | 低机位：薄软泡沫边 / 更透的浅水 |
+| `85-r13-calm-no-foam-B.png` | 第十三轮 **最终** | 机位 B，T≈25.2s 高潮·无泡沫 全图 | 低机位「没有泡沫」那一轮 |
+| `86-r13-calm-low-B.png` | 第十三轮 **最终** | 机位 B，T≈34.68s 低潮 全图 | 低机位低潮 |
 
 ## 复现 / 重拍
 
@@ -161,6 +169,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -Follo
 #   拍法：powershell -File _downloads\r12_final.ps1（A 10 相位 + B GIF 25 帧 + 高机位 2 张）
 #         python _downloads\r12_compose.py（69–78 拼图/对比/GIF）
 #   verify：_downloads\verify_r12.py（BreakerWall=False、ripple 6/150/520/3.0/.08/40、MIC .60/380、mask 450）
+
+# 1e4) R13（第十三轮微调，2026-12-22 夜）：
+#   water53：泡沫 36s 慢门 FOAM_GATE_PERIOD=36 / PHASE=.9 / X=2400
+#            （gate=smoothstep(.30,.62,.5+.5sin(2πT/36+.9+WP.x/2400)); act*=gate → T13.2 半量 / 25.2 没有 / 37.2 满量）
+#            FILM_SEA_OP=.55（filmA = filmSea*filmEdge*lerp(FILM_SEA_OP, THIN, …)：水侧水膜 alpha 1→.55）
+#   Ocean：target_wave_mask_depth 450→650（DREAM_MASK_DEPTH=650 跑 water51）
+#   MIC：vec:Scattering=0.011,0.019,0.030,0.5（×.55）；Fresnel .55 / Spec .65 / Roughness .06 不动；
+#        Near .60 / 380 不动；主涌浪 2600/60/.32、涟漪 6/150–520/3.0/.08/40 不动
+#   拍法：r12_sweep.ps1 -Cam A -Times "13.2,25.2,37.2,34.68" -Tag r13；-Cam B -Times "25.2,34.68,37.2" -Tag r13b
+#         （Delay=T−0.61；T=37.2 → Delay 36.6 → 截图耗时 ~48s）
+#   python _downloads\r13_compose.py（79–86）；verify：_downloads\verify_r13.py（mask 650 / Scattering / actors）
+#   本轮没拍新 GIF（36s 慢门 + 静态通透用静帧更合适；R12 GIF 72 仍作 12s 水膜节奏参考）
 
 # 1f) 调浪/ mask / MIC 的单步调参器（env 驱动；例：换涌浪参数、改 mask）—— 不会重建地形
 $env:DREAM_SWELL="swell_wavelength=2600;swell_amplitude=60;swell_steepness=0.32"

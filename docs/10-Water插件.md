@@ -1503,3 +1503,47 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 - **症状对应**：中间粘液→撤浪壁；白沫不消失→`RESIDUAL/TRAIL=0` + `act` 包络；远海保留→Ocean swell & `M_CrestFoam` 不动；细碎小波纹→细涟漪 + 近景法线；慢涨退→12s 水膜（30→75cm）。
 - **不足**：① 中近景的「细纹」目前主要是法线微光 + 3cm 细涟漪，没有真正的细波纹位移（再大就会顶出浪冠白线）；② 没做 SoStylized 那种焦散/浅水微光（Q5 A 只借观感，未引入）；③ 涌浪仍 60cm（为了保远海）→ 中景还有缓波带，如果觉得还不够平，下一步可试 `swell_amplitude 60→40` 或 `mask 450→600` 的 A/B（会动远海，要先看）；④ 水膜无真实反射；湿沙镜面仍偏弱；⑤ 泡沫「蕾丝边」的密度可按实机再调（`FOAM_THR/OPACITY/AHEAD`）。
 - **R11 保留**：`water54_breaker.py`/`SM_BreakerRibbon`/`M_BreakerWall`/图 61–68 都在；`DREAM_BRK_ENABLE=1` 可把浪壁放回（完整 R11 = 提交 `d78f95b`）。
+
+---
+
+## 18. 第十三轮（R13）：泡沫「时有时无」+ 浅水区更平静/更清澈（2026-12-22 夜）
+
+> 用户看完 R12 的五条反馈（原文）：「1. 现在挺合适 2. 某些时候干脆没有吧 3. 目前先这样 4. 目前先这样 5. 浅水区再平静一点，清澈一点」。
+> 需求稿：[`14-第十三轮需求-泡沫时有时无与浅水更清澈.md`](14-第十三轮需求-泡沫时有时无与浅水更清澈.md)。
+> **只在 R12 上小步微调**：节奏/幅度、细纹、远海、Ocean 涌浪全部不动。
+
+### 18.1 改了什么（最终值）
+
+**A. 泡沫 36s 慢门 —— 「某些时候干脆没有」**（`water53_shorefilm.py`）
+- 新增常量：`FOAM_GATE_PERIOD=36.0`、`FOAM_GATE_PHASE=0.9`、`FOAM_GATE_X=2400.0`（env `DREAM_FILM_*` 可调）。
+- main_code 在 `act` 后加：`float gate = smoothstep(0.30, 0.62, 0.5 + 0.5*sin(6.2831853*T/36.0 + 0.9 + WP.x/2400.0));` → `act *= gate;`
+  （`act` 同时乘在 `covFront` 与 `foam` 上 → gate=0 时**一点泡沫都不剩**）。
+- x=250 实测：**T≈13.2 高潮 → gate≈0.30（只有零星）；T≈25.2 高潮 → gate=0（完全没有）；T≈37.2 高潮 → gate=1（满量薄蕾丝边）**；36s = 3 个 12s 周期循环，沿 x ±0.6s 相位差。
+  低潮仍 `act=0`（无泡沫，R12 行为不变）。
+
+**B. 浅水更平静：`target_wave_mask_depth 450→650`**（Ocean 组件；同时是「浪强+深水色深度」旋钮）
+- 浅水/中景的浪更早被深度衰减 → 浅水波更小；水色出现得更靠外 → 浅水更浅亮。
+- A/B（A 机位 T≈13.2，R12 base vs mask650）：天空 0.2、远带 **6.9**、中景 **9.5**、浅带 1.4（平均绝对差）→ 远海基本保持（白线仍在）、中景/浅水更浅；主涌浪 2600/60/.32、`M_CrestFoam`、涟漪参数不动。
+
+**C. 浅水更清澈**
+- `Scattering` `(0.02,0.035,0.055,0.5)` → **`(0.011,0.019,0.030,0.5)`**（×0.55；Scattering=浑浊度）。实测对当前浅水像素影响很小（与 ×0.55 前差 <1 灰阶），但方向对、无害。
+- `M_ShoreFilm` 水侧水膜 alpha：新常量 `FILM_SEA_OP=0.55`（`filmA = filmSea*filmEdge*lerp(FILM_SEA_OP, THIN, saturate((d-THIN_START)/THIN_LEN))`，R12 是 `lerp(1.0, THIN, …)`）→ 水线上方 60cm 不再被不透明 AQUA 水膜盖住 → 露出真水面/沙底，浅水带更透、更干净（**肉眼可见的主要清澈来源**）。
+- `Water Fresnel Specular .55 / Water Specular .65 / Water Roughness .06` 恢复 R12（A/B 试过 `.35/.45`、`.15/.45`、Fresnel `.35`：画面差异很小 → 不做无谓改动）。
+- 其它不动：近景法线 `.60/380`、涟漪 6/150–520/3.0/.08/40、`AQUA`、`THIN=.34`、湿沙、调色、曝光、Ocean 涌浪、`M_CrestFoam`。
+
+### 18.2 验收（图 79–86；`_downloads/verify_r13.py`）
+
+- **79** `r13-foam-sometimes-A.png`：A 机位 2×2 —— T≈13.2 半量（gate .30）/ **T≈25.2 无泡沫**（gate 0）/ T≈37.2 满量 / T≈34.68 低潮（无泡沫）→ 36s 慢门「时有时无」一眼看完。
+- **80** `r13-shallow-before-after.png`：A 机位高潮同潮位 上 R12（图 74）vs 下 R13（T≈37.2），裁剪 rows 290–520 → 水膜更透、可见沙底、浅水波更小更清亮。
+- **81–86**：81 A 高潮满量；82 A 高潮无泡沫；83 A 低潮；84 B 高潮满量；85 B 高潮无泡沫；86 B 低潮（全图）。
+- `_downloads/verify_r13.py`（新进程读回，**RESULT: OK**）：`BreakerWall=False`；**mask 650**；generator swell 2600/60/.32、ripple 6/150/520/3.0/.08；MIC `Scattering=(0.011,0.019,0.030,0.5)`、`Near .60/380`、`Specular .65`、`Fresnel .55`、`Roughness .06`、`Absorption` 不变；`M_BreakerWall/SM_BreakerRibbon` 仍保留。
+- 拍法：`_downloads/r12_sweep.ps1 -Cam A|B -Times "<T,...>" -Tag r13`（`Delay=T−0.61`；T=25.2→Delay 24.6，T=37.2→Delay 36.6，截图耗时会变长）；`_downloads/r13_compose.py` 拼 79/80 与 81–86。
+- **本轮没拍新 GIF**：两处新变化是「36s 慢门」和「浅水通透」——静态 79/80 + 实机看更合适；R12 的 12s GIF（图 72）仍是水膜节奏参考（泡沫按 R12 满量）。
+
+### 18.3 结论 / 不足
+
+- 用户 5 条反馈的落地：1→不动；2→36s 慢门（半量/没有/满量轮转）；3→不动；4→不动；5→mask 650 + Scattering×.55 + 水侧水膜 α .55。
+- 「时有时无」是**确定性慢门**（不是随机）：`T mod 36` 决定，可复现；想更频繁/更随机调 `FOAM_GATE_PERIOD/PHASE/X`。
+- 浅水「清澈」主要是**水膜更透 + 浅水浪更小**；Scattering 改动的画面贡献很小。没引入真正焦散/浅水微光（Q5 A）。
+- mask 650 让远海略浅亮一点（远带差 ~7，白线仍在）；若觉得远海变了可试 550。
+- 未做仍同 R12：水膜真实反射、湿沙强镜面、焦散；「细纹」主要靠法线 + 3cm 细涟漪；主涌浪仍 60cm（保远海）。

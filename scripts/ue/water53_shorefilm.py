@@ -101,6 +101,7 @@ FILM_EDGE = 16.0          # 前缘处 16cm 内淡出
 THIN = envf("THIN", 0.34)      # 沙上水膜最薄处 alpha（v1 0.24 太实、v2 0.10 断成一条青带 → 0.42：薄水膜一直铺到泡沫前缘）
 THIN_START = 6.0
 THIN_LEN = 30.0
+FILM_SEA_OP = envf("FILM_SEA_OP", 0.55)   # R13：水侧（d<0，水线上方）水膜 alpha 1.0→0.55 → 露出真水面/沙底，浅水更「清澈」
 
 # ---------------- 泡沫团 ----------------
 TILE1 = 340.0             # 菜花团贴图平铺（cm）
@@ -128,6 +129,10 @@ SHADE_RANGE = 0.34
 SHADE_GAIN = 2.6
 GLINT = 0.22
 BUB_GAIN = 0.85
+# ---- R13：泡沫「时有时无」——36s 慢包络（3 个浪周期里大约 1 个高潮没有泡沫、1 个半量、1 个全量） ----
+FOAM_GATE_PERIOD = envf("FOAM_GATE_PERIOD", 36.0)
+FOAM_GATE_PHASE = envf("FOAM_GATE_PHASE", 0.9)
+FOAM_GATE_X = envf("FOAM_GATE_X", 2400.0)   # 沿 x 的相位偏移（cm）→ 南/北段不同时出现
 FOAM_DEBUG = os.environ.get("DREAM_FILM_DEBUG", "")
 
 
@@ -178,10 +183,13 @@ def main_code():
         "float u = e - d;\n"
         "float filmSea  = saturate((d + %.1f) / %.1f);\n"
         "float filmEdge = saturate(u / %.1f);\n"
-        "float filmA = filmSea * filmEdge * lerp(1.0, %.3f, saturate((d - %.1f) / %.1f));\n"
+        "float filmA = filmSea * filmEdge * lerp(%.3f, %.3f, saturate((d - %.1f) / %.1f));\n"
         "float covFront = saturate((u + %.1f) / %.1f) * saturate(1.0 - (u - %.1f) / %.1f);\n"
         # R12：潮汐活跃度包络——前缘涨到 e≳52cm 才有泡沫，退下去就归零 →「黄圈白沫会消失」
         "float act = smoothstep(0.06, 0.45, (E - %.1f) / %.1f);\n"
+        # R13：慢门 → 某些高潮干脆没有泡沫（36s 周期 ≈ 3 轮：无 / 半 / 满）
+        "float gate = smoothstep(0.30, 0.62, 0.5 + 0.5*sin(6.2831853*T/%.2f + %.3f + WP.x/%.1f));\n"
+        "act *= gate;\n"
         "covFront *= act;\n"
         "float covTrail = %.3f * saturate(1.0 - (u - %.1f) / %.1f) * saturate(u / 18.0);\n"
         "float res = %.3f * saturate(1.0 + u / %.1f) * saturate(-u / 8.0);\n"
@@ -206,9 +214,10 @@ def main_code():
         "float3 filmCol = float3(%.4f, %.4f, %.4f) * (0.94 + 0.12 * N.g);\n"
         "float3 foamCol = float3(%.4f, %.4f, %.4f) * shade;\n"
         "%s"
-    ) % (FILM_SEA0, FILM_SEA1, FILM_EDGE, THIN, THIN_START, THIN_LEN,
+    ) % (FILM_SEA0, FILM_SEA1, FILM_EDGE, FILM_SEA_OP, THIN, THIN_START, THIN_LEN,
          FOAM_EDGE_AHEAD, FOAM_EDGE_RAMP, FOAM_TAIL_START, FOAM_TAIL,
          EDGE_MIN, EDGE_SPAN,
+         FOAM_GATE_PERIOD, FOAM_GATE_PHASE, FOAM_GATE_X,
          FOAM_TRAIL_GAIN, FOAM_TRAIL_START, FOAM_TRAIL_LEN,
          RESIDUAL, RESIDUAL_LEN, FOAM_THR, FOAM_SOFT,
          FOAM_HOLE0, FOAM_HOLE1, BUB_GAIN, FOAM_OPACITY,

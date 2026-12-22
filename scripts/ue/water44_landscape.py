@@ -16,11 +16,11 @@
 
 调好的参数（第五轮末尾；详见 docs/10-Water插件.md 第 8~10 节）：
   - 浪：5 个 Gerstner 波，波长 4~18m，振幅 10~40cm，风向 90°（朝岸），方向扩散 20°
-  - target_wave_mask_depth = 900（WaveDepthFalloff 同时管「浪的衰减」和「深水色出现得多快」：
-      250 → 30~100m 就变深蓝（旧版）；5000 → 全程淡色但浪几乎没了；900 是折中）
+  - target_wave_mask_depth = 650（R13；WaveDepthFalloff 同时管「浪的衰减」和「深水色出现得多快」：
+      250 → 30~100m 就变深蓝（旧版）；5000 → 全程淡色但浪几乎没了；第八轮 900→450 让涌浪进浅水；R13 450→650 让浅水更平静/更浅亮）
   - 岸线弯曲：SHORE_BEND（A1=180cm/L1=70m/P1=0.6 + A2=55cm/L2=19m/P2=1.1）→ 水线 ±2.35m 起伏
   - 材质：UseWaterInfoTexture=True / Enable Waves=True / Enable Ocean Foam=False
-          Absorption 默认 (10,150,350,8)；Scattering=(0.02,0.035,0.055,0.5)
+          Absorption 默认 (10,150,350,8)；Scattering=(0.011,0.019,0.030,0.5)（R13 ×0.55；R12 前是 0.02,0.035,0.055）
           （Scattering 是水体浑浊度/不透明度：默认 (1,1,1) 时 30cm 水深就完全不透明，
             降到 0.02~0.055 才有「清澈见底」；详见第 8 节）
           Water Fresnel Specular=0.55 / Water Specular=0.65 / Water Roughness=0.06
@@ -330,7 +330,8 @@ try:
         MEL.set_material_instance_scalar_parameter_value(mic, k, v)
     # 清澈见底的关键：Scattering 控制水体浑浊度（默认 (1,1,1) 时 30cm 水深就完全不透明）
     MEL.set_material_instance_vector_parameter_value(mic, "Absorption", unreal.LinearColor(10.0, 150.0, 350.0, 8.0))
-    MEL.set_material_instance_vector_parameter_value(mic, "Scattering", unreal.LinearColor(0.02, 0.035, 0.055, 0.5))
+    # R13：浅水更清澈 → Scattering ×0.55（(0.02,0.035,0.055,0.5)→(0.011,0.019,0.030,0.5)）；实测画面贡献很小，主要清澈靠 M_ShoreFilm 的 FILM_SEA_OP
+    MEL.set_material_instance_vector_parameter_value(mic, "Scattering", unreal.LinearColor(0.011, 0.019, 0.030, 0.5))
     # 第五轮「太阳高光带」：默认 0.225 / 0.225 / 0.02 → 0.55 / 0.65 / 0.06（A/B 见 docs/10 第 10 节）
     MEL.set_material_instance_scalar_parameter_value(mic, "Water Fresnel Specular", 0.55)
     MEL.set_material_instance_scalar_parameter_value(mic, "Water Specular", 0.65)
@@ -360,7 +361,7 @@ try:
     ocean.set_actor_label("Ocean")
     comp = ocean.get_component_by_class(unreal.WaterBodyComponent)
     comp.set_editor_property("ocean_extents", unreal.Vector2D(200000.0, 200000.0))
-    comp.set_editor_property("target_wave_mask_depth", 450.0)  # 第八轮：900→450，让长涌浪推进浅水（远水淡紫仍在；A/B 见 docs/10 §13）
+    comp.set_editor_property("target_wave_mask_depth", 650.0)  # R13：450→650（浅水更早衰减 → 浅水更平静/更浅亮；远海基本保持；A/B 见 docs/10 §18）
     ocean.set_water_material(mic)
 
     # 第八轮：自定义「朝岸涌浪」生成器（C++ UDreamShoreWaveGenerator，DreamShoreWaves.h/.cpp）
