@@ -84,6 +84,8 @@
 | `81-r41-dusk-v1-vs-v2.png` | R41 前后：上 R38 原版 / 下 R41（暖光晕 + 风线） | 差 3.53 |
 | `82-r42-sun-hero-A.png` / `83-r42-sun-hero-B.png` | **R42「仰望太阳」**：day pitch 18/yaw −112、pitch 24/yaw −125 | 太阳光晕 + 光芒 + 风线 + 积云；逆光 |
 | `84-r42-dusk-up.png` | R42 dusk 仰望（pitch 16 / yaw −102）| 粉紫天 + 柔光 + 风线 |
+| `85-r43-night-meteors-A.png` | R43 夜 + 6 条小流星（pitch 10，原机位）| vs `58` 差 9.8 |
+| `86-r43-night-meteors-up.png` | R43 夜仰望（pitch 24 / yaw −100）：银河 + 大彗星 + 流星 | 最像 02 的夜空 |
 
 ## 复现 / 脚本
 
@@ -230,3 +232,8 @@
 ## R42（新机位「仰望太阳」）
 
 - 不改参数，只抬镜头：day `18,-112` / `24,-125`；dusk `16,-102`。图 `82–84`；`docs/10` §44、`docs/11` §2.41。
+
+## R43（夜/彗星深化：流星群）
+
+- `r30_night_sky.py` 加 6 条短尾小流星（dot+exp）；env `R30_METEORS`/`R30_METEOR_I`；坑：第一版 atan2+pow → 灰色竖带。
+- 图 `85`（pitch 10）、`86`（pitch 24 / yaw −100）；`docs/10` §45、`docs/11` §2.42。

@@ -172,10 +172,40 @@ try:
             "float head = exp(-(a < 0.0 ? 1.0 : (u*u + side*side) / {hs:.5f}));\n"
             "float3 colTail = lerp(float3(1.00, 0.55, 1.00), float3(0.40, 0.78, 1.50), saturate(u/0.30));\n"
             "float3 comet = colTail * tail * {tailI:.3f} + float3(1.0, 0.95, 1.0) * head * {headI:.3f};\n"
-            "return comet;\n"
         ).format(H[0], H[1], H[2], Td[0], Td[1], Td[2], Nn[0], Nn[1], Nn[2],
                  tau=envf("TAIL_TAU", 0.22), hs=envf("HEAD_S2", 0.00003),
                  tailI=envf("TAIL_I", 1.6), headI=envf("HEAD_I", 4.0))
+        # R43: 流星群（6 条短尾小流星，参考 02 的满天流星）；env R30_METEORS / R30_METEOR_I
+        if envf("METEORS", 1.0) >= 0.5:
+            mi = envf("METEOR_I", 0.8)
+            mlist = [
+                (-128.0, 26.0, -112.0, 36.0, (0.80, 0.90, 1.20)),
+                (-104.0, 31.0, -90.0, 38.5, (1.00, 0.85, 0.95)),
+                (-72.0, 24.0, -58.0, 33.0, (0.80, 0.90, 1.20)),
+                (-58.0, 12.0, -46.0, 19.0, (1.00, 0.88, 0.95)),
+                (-140.0, 11.0, -128.0, 16.0, (0.85, 0.92, 1.15)),
+                (-95.0, 6.0, -86.0, 11.0, (1.00, 0.90, 1.00)),
+            ]
+            mcode = "float3 met = float3(0.0, 0.0, 0.0);\n"
+            for i, (myaw, mele, tyaw, tele, col) in enumerate(mlist):
+                Mh = dirv(myaw, mele)
+                Mt = dirv(tyaw, tele)
+                MTd = norm(sub(Mt, tuple(Mh[k] * dot(Mt, Mh) for k in range(3))))
+                MN = norm(cross(Mh, MTd))
+                mcode += (
+                    "float mh{i}=dot(d,float3({h0:.5f},{h1:.5f},{h2:.5f}));\n"
+                    "float mt{i}=dot(d,float3({t0:.5f},{t1:.5f},{t2:.5f}));\n"
+                    "float mn{i}=dot(d,float3({n0:.5f},{n1:.5f},{n2:.5f}));\n"
+                    "float mw{i}=0.0012+0.0025*max(mt{i},0.0);\n"
+                    "float mta{i}=exp(-(mn{i}*mn{i})/(mw{i}*mw{i}))*exp(-(1.0-mh{i})/0.00060)*smoothstep(0.0,0.003,mt{i});\n"
+                    "float mhe{i}=exp(-((1.0-mh{i})/0.000004+(mn{i}*mn{i})/0.000010));\n"
+                    "met += (float3({c0:.2f},{c1:.2f},{c2:.2f})*mta{i} + float3(1.0,0.97,0.95)*mhe{i}*1.4) * {mi:.2f};\n"
+                ).format(i=i, h0=Mh[0], h1=Mh[1], h2=Mh[2], t0=MTd[0], t1=MTd[1], t2=MTd[2],
+                         n0=MN[0], n1=MN[1], n2=MN[2], c0=col[0], c1=col[1], c2=col[2], mi=mi)
+            ccode = ccode + mcode + "return comet + met;\n"
+            log("meteors: {} x {:.2f}".format(len(mlist), mi))
+        else:
+            ccode = ccode + "return comet;\n"
         cu = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -300, 300)
         cu.set_editor_property("code", ccode)
         cu.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
