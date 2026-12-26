@@ -1879,3 +1879,33 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 - 不足：仍是**假反射**（只反 HDRI 天空/云；不反人/岸）；条带两端（d 110→180）用 alpha 渐隐，但靠近沙面处可能有一点硬边/白纹（图 22 左右）；湿沙反射强度 0.55 还可调；性能未测。
 - 回退：`R21_WET=0` 删 WetMirrorStrip；或 `git checkout 55cd4ef --`（R19 状态）。
 - 下一步：光束/光晕；镜像相机 RT（含人/岸）；湿沙条带边缘再修；Time 波纹；性能。
+
+---
+
+## 27. 第二十二轮（R22）：「光感」pass —— 太阳光晕 + Bloom/镜头光晕（2026-12-27 凌晨）
+
+> 参考 01/05 的晴空眩光/光晕感。HDRI 的太阳在实际 48.5° 高处、入不了画 → **在画面上方偏左的**世界方向上**加一团「太阳光晕」**（材质里算），并把 Bloom/镜头光晕推高。
+> 图：`docs/reports/shinkai/26`（R21→R22 前后）、`27–29`（A/B/H 全图）；脚本 `scripts/ue/r22_sunglow.py`；`_downloads/verify_r22.py` → OK。
+
+### 27.1 做法（`r22_sunglow.py`，重建 `M_Sky_ShinkaiHDRI`）
+
+- 天空材质（Unlit/TwoSided/IsSky）在原来的 `WorldPosition→TextureSample(T_KloofendalSky)×0.45 → Emissive` 基础上加 **Custom float3 glow**：
+  `d=normalize(WP)`（穹顶中心=原点 → d 就是世界方向）；`S` = 世界方向 `yaw −123° / elev 10°`（≈画面左上 ~x180,y60 处）；
+  `g = pow(saturate(dot(d,S)), 250)*5.0 + pow(...,16)*0.8`；返回暖白 `(g*1.00, g*0.96, g*0.86)`；`Add` 进 Emissive。
+  → 一个核（P=250 ≈ 4° 半径）+ 大晕（P=16 ≈ 18°）。
+- **PPV**：bloom_intensity **1.0 → 1.5**、bloom_threshold **.6 → .5**、lens_flare_intensity **.3 → 1.2**（其余 grain .06 / fringe .30 / vignette .25 不变）。
+- 方向：相机朝 −Y 时左 = −X；左上角 = yaw −123（相对视轴左 ~33°）、elev 10°。和角色影子（往右下）方向一致 → 看起来像真的左上方太阳。
+
+### 27.2 迭代
+
+| 次 | 参数 | 结果 |
+|---|---|---|
+| r22a | yaw −140 / elev 10 / I1 4 P1 300 / I2 .6 P2 24 + bloom 1.5 / thr .5 / flare 1.2 | 左上角一团柔光（一部分出画）→ 太靠边 |
+| **r22b** | **yaw −123 / elev 10 / I1 5 P1 250 / I2 .8 P2 16** | 光晕入画（左上 x≈180,y≈60），有大晕+暖白核；B 机位也明显（图 28）→ **选它** |
+
+### 27.3 验证 / 不足
+
+- `_downloads/verify_r22.py` → OK：`M_Sky_ShinkaiHDRI` Unlit/TwoSided/IsSky、9 个表达式（=原 5 + Custom + Add 等）；PPV contrast 1.22 / sat 1.42 / exposure −0.45 / **bloom 1.50 / thr .50 / flare 1.20** / grain .06 / fringe .30 / vignette .25；MirrorAlpha .85/Gain .52/Lift .30；WetMirrorStrip / MirrorSheet / SkyDomeHDRI 都在（76 actors）；Sun −48.5/35/4.0。
+- 不足：**是假光晕**（画在天空上的 glow，不是真的太阳/体积光/丁达尔）；光晕不参与水面倒影（倒影采样 cube 纹理，没 glow）；HDRI 里真实太阳在 48.5°（画外）→ 严格说光源方向与光晕位置不完全一致（只求观感）；光晕强度/大小可调；B 机位有点“白爆”；性能未测。
+- 可回退：`R22_GLOW=0` 跑 `r22_sunglow.py`（去掉 glow；但 bloom/flare 仍是 1.5/1.2 → 需要一起调回）；或 git checkout（回 R21：`94dfe05`）。
+- 下一步：**光束/丁达尔**（真体积光？）、**镜像相机 RT（含人/岸）**、湿沙边缘修、**Time 波纹**、测帧率；等用户选默认（蓝天/金色/切换）。

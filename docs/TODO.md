@@ -30,6 +30,8 @@
 - **待用户选**：默认蓝天（现选）/ 金色黄昏 / 两个都要（做白天/黄昏切换）。若选金色：跑 `r20_sunset_sky.py` → `R18_SKY_TEX=…T_KloppenheimSky` 跑 `r18_mirror.py` 并提交 map。其余仍待：光束/丁达尔/光晕、镜像相机 RT（含人/岸）、湿沙倒影、Time 波纹、性能、暮色/夜/彗星。
 - **R21（2026-12-27 凌晨，已完成 · 湿沙带倒影）**：试错：直接给 alpha 加 wet 遮罩+加长 MirrorSheet → 湿沙无变化（平面 z=−9.7 比湿沙低 → 被沙挡住）。解：复用贴地条带 `SM_ShoreFilmStrip` → 新 actor **`WetMirrorStrip`**（mat M_ShallowMirror、sort 11、NoCollision、`scripts/ue/r21_wetmirror.py`）；alpha 加 `wet=saturate((110−d)/20)·saturate((d+5)/15)`，`A·(mask·fade+wet·.55)`。→ 湿沙出现反天空/云镜面光（04 湿地面）。图 `docs/reports/shinkai/21–25`；`verify_r21` → OK；`docs/10` §26、`docs/11` §2.23、`docs/16` §16.15。
 - **R22 候选**：光束/丁达尔/光晕；镜像相机 RT（含人/岸）；湿沙条带边缘修（略硬/白纹）；Time 波纹动画；测帧率；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星。
+- **R22（2026-12-27 凌晨，已完成 · 光感 pass）**：`M_Sky_ShinkaiHDRI` 加 Custom 太阳光晕（世界 yaw −123°/elev 10°；`pow(dot(d,S),250)*5 + pow(...,16)*.8`，暖白 → Add Emissive）；PPV bloom 1.0→1.5、thr .6→.5、flare .3→1.2；r22a 偏出画 → r22b 入画（选）。假光晕（非丁达尔、不参与倒影）。图 `docs/reports/shinkai/26–29`；`verify_r22` → OK；`docs/10` §27、`docs/11` §2.24、`docs/16` §16.16。
+- **R23 候选**：真·光束/丁达尔；镜像相机 RT（含人/岸）；湿沙边缘修；Time 波纹动画；测帧率；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 

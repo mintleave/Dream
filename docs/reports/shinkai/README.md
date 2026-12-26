@@ -47,6 +47,8 @@
 | `21-r21-before-after-A.png` | 上 R19（湿沙哑光）vs 下 R21（湿沙反天空/云） | **R21 湿沙带倒影**：贴地条带 `WetMirrorStrip` + M_ShallowMirror wet 遮罩 |
 | `22-r21-wet-closeup.png` | 湿沙带特写（裁剪 y 330–510）before/after | 看湿沙的镜面光 |
 | `23-r21-final-A.png` / `24-r21-final-B.png` / `25-r21-final-H.png` | R21 最终 A / B / H 全图 | 当前 `L_Beach` 状态（WIP 原型；默认仍 R19 蓝天 + R21 湿沙） |
+| `26-r22-before-after-A.png` | 上 R21（无太阳/眩光）vs 下 R22（太阳光晕 + bloom/flare） | **R22 光感 pass**：天空材质加 glow + 推高 Bloom/Flare |
+| `27-r22-final-A.png` / `28-r22-final-B.png` / `29-r22-final-H.png` | R22 最终 A / B / H 全图 | 当前 `L_Beach` 状态（WIP 原型） |
 
 ## 复现 / 脚本
 
@@ -95,3 +97,9 @@
 - 试错：给 M_ShallowMirror 加 wet alpha + 加长 MirrorSheet → 湿沙无变化（平面 z=−9.7 比湿沙低，被沙面挡）。
 - 解法：复用贴地条带 `SM_ShoreFilmStrip` → actor **`WetMirrorStrip`**（mat `M_ShallowMirror`、sort 11、NoCollision；`scripts/ue/r21_wetmirror.py`；`R21_WET=0` 删）；alpha 加 wet 遮罩 `wet=saturate((110−d)/20)·saturate((d+5)/15)`，`A·(mask·fade+wet·.55)`；MirrorSheet loc −29750/scale 605。
 - 图 `21`（前后）、`22`（特写）、`23–25`（最终 A/B/H）；`_downloads/r21_compose.py`；`_downloads/verify_r21.py` → OK（76 actors）。
+
+## R22（光感 pass：太阳光晕 + Bloom/Flare）
+
+- `M_Sky_ShinkaiHDRI` 加 Custom glow：`S`=世界 yaw −123° / elev 10°；`pow(dot(d,S),250)*5 + pow(...,16)*.8` 暖白 → Add Emissive；PPV bloom 1.5 / thr .5 / flare 1.2。
+- 是假光晕（非丁达尔/不参与倒影）；r22a 偏出画 → r22b（yaw −123 / elev 10 / I1 5 P1 250 / I2 .8 P2 16）选。
+- 图 `26`（前后）、`27–29`（A/B/H）；`scripts/ue/r22_sunglow.py`；`_downloads/r22_compose.py`；`_downloads/verify_r22.py` → OK。
