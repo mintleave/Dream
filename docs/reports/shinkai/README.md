@@ -71,6 +71,8 @@
 | `60-r31-watercolor-tests.png` | R31 水色调研（负结果）：水区裁切 3 行 = R28 基线 / Scattering ×.64 / FADE0 .40 | 证明「动 Ocean 水色 / 近岸 alpha」几乎无效 |
 | `61-r32-before-after-A.png` | 上 R28（LIFT .30）vs 下 R32（LIFT .45） | **R32**：新 grade 下 LIFT .45 → 中景更深蓝、云倒影带更大 |
 | `62-r32-final-A.png` / `63-r32-final-B.png` / `64-r32-final-H.png` | R32 最终 A / B / H 全图 | 当前 `L_Beach` 状态（LIFT .45） |
+| `65-r33-before-after-A.png` | 上 R32 vs 下 R33（波光成片 + 湿沙外缘噪声） | **R33 细节修** |
+| `66-r33-final-A.png` / `67-r33-final-B.png` / `68-r33-final-H.png` | R33 最终 A / B / H 全图 | 当前 `L_Beach` 状态 |
 
 ## 复现 / 脚本
 
@@ -175,3 +177,8 @@
 
 - 近岸亮带：AQUA/FADE0 都无效 → 是低空镜面反射；新 grade 下 **LIFT .45**：mid 57/157/206 → 44/151/206，云倒影带更大 → `MirrorLift` 默认 .30→.45。
 - 图 `61`（前后）、`62–64`（A/B/H）；`_downloads/r32_compose.py`；`verify_r31` 读回 lift .45 OK。
+
+## R33（细节修：波光成片 + 湿沙外缘噪声）
+
+- `SPARK_CODE` 低频 patch（成片闪）；`ALPHA_CODE` wet 外缘 wob ±13cm；与 R32 差 mean 0.95。
+- 图 `65`（前后）、`66–68`（A/B/H）；`_downloads/r33_compose.py`。

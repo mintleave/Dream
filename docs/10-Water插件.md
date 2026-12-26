@@ -2146,6 +2146,29 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 
 ---
 
+## 37. 第三十三轮（R33）：细节修 —— 波光「成片闪」+ 湿沙带外缘噪声（2026-12-27 凌晨）
+
+> 两个小 polish：① 波光不再均匀撒点，用低频 patch 调制成片闪；② 湿沙带外缘（d≈110 的 wet 渐隐）加 x 噪声 → 不再是沿 bend(x) 的规则直边。
+> 图：`docs/reports/shinkai/65`（R32→R33 前后）、`66–68`（A/B/H）；`verify_r31` 读回 → OK。
+
+### 37.1 改动（`r18_mirror.py`，只改 Custom 代码字符串）
+
+- **波光 patch**：`SPARK_CODE` 里 `s *= patch`，`patch = 0.30 + 0.70·saturate(0.5 + 0.5·sin(WP.x·0.018 + 1.3)·sin(WP.y·0.031 + 0.4))`（~30–80m 尺度的「起风区」）→ 亮点成片，有的水面碎光多、有的少。
+- **湿沙外缘 wob**：`ALPHA_CODE` 的 wet：`saturate((110.0 − d + wob)/22.0)`，`wob = 9·sin(WP.x·0.047+0.8) + 4·sin(WP.x·0.11+2.0)`（±13cm）→ 外缘起伏。
+- 其它 = R32（LIFT .45 / Alpha .90 / Gain .65 / mirror grade / wet / sparkle thr .96 等）。
+
+### 37.2 结果 / 验证
+
+- 与 R32 差：mean **0.95**（水 1.65 / 湿沙 1.43）→ 小改动、不伤画面；近看波光成片、湿沙外缘有起伏（图 65）。
+- `verify_r31` → OK：`M_ShallowMirror` 26 表达式、alpha .90 / gain .65 / lift .45；MIC Scattering (.011,.019,.030,.5) / Absorption (10,150,350,8)。
+
+### 37.3 不足 / 下一步
+
+- 波光 patch 是低频 sin（不随 T 变）；湿沙 wob 只是 x 方向 1D 噪声；都很轻。
+- 下一步：真·光束/丁达尔；暮色 06；测帧率；mood 切换；等用户选（3 个 mood）。
+
+---
+
 ## 36. 第三十二轮（R32）：LIFT .45 复测（新 grade 下）+ 近岸亮带成因普查（2026-12-27 凌晨）
 
 > R31 之后继续追「近岸亮青带到底是什么」：试了 ShoreFilm AQUA、FADE0 上下限 → 都不是；最后确认**亮带 = 低空镜面反射**（那片本来就几乎全被镜面层盖着）。顺手在新 grade 下复测 **LIFT .45** → 比 .30 更深蓝、云倒影更大 → **改用 .45**。

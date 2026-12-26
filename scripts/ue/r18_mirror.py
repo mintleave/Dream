@@ -31,7 +31,8 @@ ALPHA_CODE = (
     "float mask = saturate((5.0 - d) / 30.0);\n"
     "float shallow = saturate((-d - 20.0) / 130.0);\n"
     "float fade = {f0:.3f} + {f1:.3f} * shallow;\n"
-    "float wet = saturate((110.0 - d) / 20.0) * saturate((d + 5.0) / 15.0);\n"
+    "float wob = 9.0*sin(WP.x*0.047 + 0.8) + 4.0*sin(WP.x*0.11 + 2.0);\n"
+    "float wet = saturate((110.0 - d + wob) / 22.0) * saturate((d + 5.0) / 15.0);\n"
     "return A * (mask * fade + wet * 0.55);\n"
 ).format(f0=envf("FADE0", 0.15), f1=1.0 - envf("FADE0", 0.15))
 REFLECT_CODE = (
@@ -48,7 +49,8 @@ SPARK_CODE = (
     "float h = frac(sin(dot(c, float2(127.1, 311.7)))*43758.5453);\n"
     "float tw = 0.5 + 0.5*sin(T*{spd:.2f}*(1.0 + 1.7*h) + h*6.2831);\n"
     "float near = saturate((WP.y + 900.0) / 700.0);\n"
-    "float s = step({thr:.3f}, h) * pow(tw, 6.0) * smoothstep(0.45, 0.0, length(f - 0.5)) * near;\n"
+    "float patch = 0.30 + 0.70 * saturate(0.5 + 0.5*sin(WP.x*0.018 + 1.3)*sin(WP.y*0.031 + 0.4));\n"
+    "float s = step({thr:.3f}, h) * pow(tw, 6.0) * smoothstep(0.45, 0.0, length(f - 0.5)) * near * patch;\n"
     "float g = s * {inten:.2f};\n"
     "return float3(g*1.0, g*0.98, g*0.90);\n"
 ).format(cx=envf("SPKX", 0.09), cy=envf("SPKY", 0.13), spd=envf("SPKSPD", 2.2),
