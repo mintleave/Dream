@@ -88,6 +88,9 @@
 | `86-r43-night-meteors-up.png` | R43 夜仰望（pitch 24 / yaw −100）：银河 + 大彗星 + 流星 | 最像 02 的夜空 |
 | `87-r44-meteor-anim-zoom.png` | R44 流星动起来：同位置放大 3×（上 T13.2 / 下 T13.9）| 亮段沿尾滑动（很轻）|
 | `88-r45-evolution-filmstrip-3.png` | **R45 演进长图 #3**：R14→R44，4×4（含四套 look / 仰望机位 / 流星）| 阶段盘点 |
+| `89-r46-golden-up-A.png` / `90-r46-golden-up-B.png` | R46 golden 仰望（pitch 16/yaw −90、pitch 22/yaw −100）| 落日暖云 + 金色日光 |
+| `91-r46-golden-beachside.png` | R46 golden 沙滩侧（pitch 16 / yaw 45）| 棕榈树/太阳伞/躺椅/橙色岩石 |
+| `92-r46-4looks-sun-hero-2x2.png` | R46 四套 look 的仰望 2×2（day 82 / golden 89 / night 86 / dusk 84）| — |
 
 ## 复现 / 脚本
 
@@ -248,3 +251,7 @@
 ## R45（阶段盘点 #3 · 演进长图 #3）
 
 - `88-r45-evolution-filmstrip-3.png`（R14→R44）；`_downloads/r45_compose.py`；`docs/16` §16.39。
+
+## R46（golden 仰望 + 沙滩侧）
+
+- golden `16,-90` → `89`；`22,-100` → `90`；`16,45` → `91`（沙滩道具）；`92` = 四 look 仰望 2×2。`docs/10` §47、`docs/11` §2.44。

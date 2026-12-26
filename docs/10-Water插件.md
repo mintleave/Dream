@@ -2440,6 +2440,34 @@ Shot-Play.ps1 -FollowCam "24,-125" -PlayerAt "250,480" -Name r42_b -Delay 12.59 
 
 - 只改 night 的材质；day/golden/dusk 不受影响。`R30_METEOR_ANIM=0` 可回 R43。
 - 切回 day + 重跑 r18 → `verify_r31` **OK**。
+
+---
+
+## 47. 第四十六轮（R46）：golden 的「仰望」机位 + 沙滩侧机位（补全四套 look 的 sun-hero 2×2）
+
+> R42 只有 day/dusk 的仰望、R43 有 night 的仰望——这轮给 **golden** 补了两张仰望（朝落日侧）与一张「沙滩侧」；再拼成四套 look 的仰望 2×2。
+> 图：`89`（golden 仰望 A：pitch 16 / yaw −90）、`90`（golden 仰望 B：pitch 22 / yaw −100）、`91`（golden 沙滩侧：pitch 16 / yaw 45）、`92`（四 look 仰望 2×2）。**不改参数**。
+
+### 47.1 机位
+
+```
+（Look-Switch -Look golden）
+Shot-Play.ps1 -FollowCam "16,-90"  -PlayerAt "250,480" -Name r46_golden_up2 -Delay 12.59  → 89
+Shot-Play.ps1 -FollowCam "22,-100" -PlayerAt "250,480" -Name r46_golden_up3 -Delay 12.59  → 90
+Shot-Play.ps1 -FollowCam "16,45"   -PlayerAt "250,480" -Name r46_golden_up  -Delay 12.59  → 91
+```
+
+### 47.2 观感
+
+- **89（golden 仰望 A）**：落日侧（yaw −90）→ 满天大朵暖白积云 + 右下方金色日光，棕榈色沙滩、青色近岸水线；最像 03/04 的「黄昏大云」。
+- **90（golden 仰望 B，pitch 22）**：云更多更大、天更高，左下有夕阳边缘的橙 → 「天气之子」式的云海感。
+- **91（golden 沙滩侧，yaw 45）**：背向海 → 看见沙滩上的**棕榈树 ×2、太阳伞、躺椅、橙色岩石**（之前从没在 golden 里拍到过这些道具）；天空是 HDRI 的蓝色一侧 + 暖沙。
+- **92**：day（82）/ golden（89）/ night（86）/ dusk（84）的仰望四格。
+
+### 47.3 备注
+
+- golden 的 HDRI（kloppenheim_06）西侧（yaw −90）是落日暖云、东侧（yaw 45）还是蓝天；**没有** glow/rays/wind（那是 day/dusk 的材质才有）——golden 的太阳/云是 HDRI 自带的。
+- 切回 day：第一次 `r18_mirror` 后 `verify_r31` 读回 gain=.52（**老怪癖又出现**，见 `docs/11` §2.39/§2.44）→ 再跑一次 r18 → 读回 `.65`，`RESULT: OK`。
 - 切回 day + 重跑 r18 → `verify_r31` **OK**。
 
 ---
