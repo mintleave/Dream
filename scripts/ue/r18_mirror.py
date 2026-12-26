@@ -118,6 +118,9 @@ try:
     if tex is None:
         raise RuntimeError("sky texture missing: " + sky_tex_path)
     log("mirror sky texture = {}".format(sky_tex_path))
+    log("env: GAIN={} ALPHA={} LIFT={} MSAT={} MGAM={} FADE0={}".format(
+        envf("GAIN", 0.65), envf("ALPHA", 0.90), envf("LIFT", 0.45),
+        envf("MSAT", 1.5), envf("MGAM", 1.18), envf("FADE0", 0.15)))
     ts = new_expr(mel, m, unreal.MaterialExpressionTextureSample, -800, 0)
     ts.set_editor_property("texture", tex)
     mel.connect_material_expressions(c1, "", ts, "UVs")

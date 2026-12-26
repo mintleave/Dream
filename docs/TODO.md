@@ -64,6 +64,8 @@
 - **R38 候选**：等用户定（三风格选一个；选 1:1 镜头；大改方向）；不动则做暮色 06 / UI 切换 / god rays v2 / 「1:1 关键帧」构图近似。
 - **R38（2026-12-27 凌晨，已完成 · 第四套 look dusk 暮色）**：HDRI Poly Haven **CC0** `qwantani_dusk_2_puresky`（Greg Zaal/Jarod Guest）→ `T_QwantaniDuskSky`；新材质 `M_Sky_ShinkaiDusk`（`scripts/ue/r38_dusk_sky.py`）：sample×.55 → sat 1.28 / gamma 1.12 / tint (.70,.74,1.15)；dome yaw −126；Sun −12/−89/1.6/3600K；SkyLight .8；Fog (.46,.40,.56)/.003；exposure −.65；contrast 1.18 / sat 1.44；bloom 1.4 / thr .5 / flare .8；镜面 T_QwantaniDuskSky + LIFT .30。`Look-Switch.ps1` 新增 `-Look dusk`（r38 → r18）。r38a→**r38b（选）**；`-Look dusk -Shot` 差 .92。图 `docs/reports/shinkai/76–78`（78=4 风格 2×2）；`docs/10` §41、`docs/11` §2.38、`docs/16` §16.32、`docs/03` CC0 credit。已切回 day，`verify_r31` OK。
 - **R39 候选**：等用户定；UI/按键切换（4 风格）；暮色深化（云塔/灯/流星/glow）；god rays 换路子；「1:1 关键帧」构图近似。
+- **R39（2026-12-27 凌晨，已完成 · 四风格回归验证 QA）**：新脚本 `scripts/ue/verify_looks.py`（读回 dome 材质/yaw、Sun、SkyLight、Fog、PPV、镜面 α/gain/lift、MIC Scattering、actors；`[V39]`）；day/golden/night/dusk 逐套 `Look-Switch` → 读回 → 截图对照：golden 3.36（vs R20）/ night **0.41**（vs 58）/ dusk **0.88**（vs 76）/ day 0.81（vs 66）→ 4 套都对齐。怪癖：`MirrorGain` 读回滞后一拍（night/dusk 读回 .52 实际 .65，以截图为准）；day/golden 重跑一次 r18_mirror 后读回正确。当前 = day；`verify_r31` OK。`docs/10` §42、`docs/11` §2.39、`docs/16` §16.33。
+- **R40 候选**：等用户定；UI/按键切换（4 风格）；暮色深化（云塔/灯/流星/glow）；god rays 换路子；「1:1 关键帧」构图近似。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 

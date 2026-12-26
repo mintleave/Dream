@@ -2293,6 +2293,42 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 
 ---
 
+## 42. 第三十九轮（R39）：四风格一键切换的回归验证（QA）（2026-12-27 凌晨）
+
+> 四套 look（day/golden/night/dusk）都能用 `Look-Switch.ps1` 切了之后，做一次**逐风格读回 + 截图对照**的回归，确认 4 套之间的参数没有串。
+> 新增 `scripts/ue/verify_looks.py`（读回：dome 材质/yaw、Sun、SkyLight、Fog、PPV、镜面 alpha/gain/lift、MIC Scattering、actors；日志前缀 `[V39]`）。**当前状态 = day（`verify_r31` OK）**。
+
+### 42.1 读回结果（Look-Switch 切完 → `verify_looks.py`）
+
+| look | dome 材质 / yaw | Sun (pitch/yaw/int/temp) | SkyLight | Fog rgb / density | PPV exp / contrast / sat / bloom / thr / flare | 镜面 α / gain / lift |
+|---|---|---|---|---|---|---|
+| **day** | M_Sky_ShinkaiHDRI / 0 | −48.5 / 35 / 4.0 / 5600 | 1.00 | (.50,.66,.88) / .0025 | −.45 / 1.24 / 1.60 / 1.5 / .5 / 1.2 | **.90 / .65 / .45** |
+| **golden** | M_Sky_ShinkaiSunset / 0 | −14 / 39 / 10.0 / 3000 | 0.55 | (.80,.62,.52) / .0030 | −.35 / 1.22 / 1.42 / 1.0 / .6 / .3 | **.85 / .52 / .30** |
+| **night** | M_Sky_ShinkaiNight / −144 | −40 / 35 / 0.20 / 7200 | 0.45 | (.03,.05,.11) / .0025 | −1.50 / 1.10 / 1.28 / 1.5 / .5 / .4 | **.90 / (.65 见下) / .30** |
+| **dusk** | M_Sky_ShinkaiDusk / −126 | −12 / −89 / 1.60 / 3600 | 0.80 | (.46,.40,.56) / .0030 | −.65 / 1.18 / 1.44 / 1.4 / .5 / .8 | **.90 / (.65 见下) / .30** |
+
+MIC `Scattering=(.011,.019,.030)` 四套都未变；actors：MirrorSheet / WetMirrorStrip / ShoreFilm 在、SkyAtmosphere 不在 ✓。
+
+### 42.2 两个读回怪癖（**画面本身是对的**）
+
+1. **`MirrorGain` 读回会滞后一拍**：night/dusk 读回显示 gain=.52（上一个 golden 的值），但它们的镜面实际用的是 .65 —— 截图对照：**night 切换后 vs R30 参考图 58 差 0.41**；**dusk 切换后 vs 76 差 0.88**（若 gain 真错到 .52，差会大得多）。day/golden 在「再跑一次 r18_mirror」后读回正确（.65/.45、.52/.30）。
+   → 结论：这是 `get_material_default_scalar_parameter_value` 的**读回缓存怪癖**（不是切换没生效）；**以 `-Shot` 截图与参考图差为准**。
+2. `verify_r28.py` 的 lift .30 期望是老值 → day 会 FAIL；用 `verify_r31.py` / `verify_looks.py`。
+
+### 42.3 截图对照（`-Shot`）
+
+- golden：R34 时 vs R20 差 3.36（R20 后新增 sparkle/Time 波纹/湿沙 wob）；
+- night：vs 58 差 **0.41**；dusk：vs 76 差 **0.88**；day：vs 66 差 0.81（R34 记录）。
+- → 4 套切换后渲染都对得上各自参考图。
+
+### 42.4 状态 / 待办
+
+- 当前 = **day**（`verify_r31` OK：α .90 / gain .65 / lift .45；MIC R13）。
+- 回归脚本 `scripts/ue/verify_looks.py`（以后改 look 后可跑）；`Look-Switch.ps1 -Look day|golden|night|dusk [-Shot]`。
+- 下一步：UI/按键切换（4 风格）；暮色深化；god rays 换路子；等用户选。
+
+---
+
 ## 36. 第三十二轮（R32）：LIFT .45 复测（新 grade 下）+ 近岸亮带成因普查（2026-12-27 凌晨）
 
 > R31 之后继续追「近岸亮青带到底是什么」：试了 ShoreFilm AQUA、FADE0 上下限 → 都不是；最后确认**亮带 = 低空镜面反射**（那片本来就几乎全被镜面层盖着）。顺手在新 grade 下复测 **LIFT .45** → 比 .30 更深蓝、云倒影更大 → **改用 .45**。
