@@ -102,9 +102,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -Follo
 - 用户：之后画风向 **新海诚《你的名字。》《天气之子》《铃芽之旅》** 偏，目标 **1:1 复刻**，慢慢来 → 详见 `docs/16`、`docs/TODO` ★。
 - **定位**：先做「**关键帧 1:1**」（5–10 张标志性镜头逐张逼近）；同风格/同光色的**原创**画面（不复用电影画面/音乐/Logo；电影截图只放 `art-reference/shinkai/` 本地参考，**不入库**）。
 - **现状审计（`_downloads/probe_scene_look.py`，2026-12-26 实测）**：`L_Beach` 74 actors；`Sun` pitch −14/yaw 95/intensity 4.1/暖白；`SkyLight` 1.5 冷；`Fog` .005 粉紫 (.70,.50,.64)；`GlobalPPL`：Bloom .8/thr .1、**contrast .96（降对比）**、sat (1.04,.98,1.10)、gain (1.03,.95,1.13)、WhiteTemp 5800、DOF 5.6@550、vignette .3；**无 VolumetricCloud / 无 grain / lens flare / 色差** → 天空是空渐变。→ 最大缺口：**天空/云 + 光 + 后期**。
-- **路线**：**R15 =「黄昏 + 大积云 + 海」基准帧 A/B**（云 + 低角度暖阳 + 逆光 + 后期）→ A 天空与光 → B 后期/调色 → C 海/水 → D 环境 → E 角色 → F 镜头演出（`docs/16` §16.4）。
-- **参考帧目录**：`art-reference/shinkai/`（已 gitignore；`README.md` 写清要放什么）。用户参考帧未到前可先做免费方案原型（UE 5.4 SkyAtmosphere + VolumetricCloud + PostProcess + Niagara）。
-- **验收**：固定机位 A（`FollowCam -16,-90 / PlayerAt 250,480`）+ 参考帧并排；A/B 记 `docs/10` §20 与 `docs/reports/shinkai/`；参数落盘（`verify_*`）。性能要量（16GB RAM / 8GB 显存）。
+- **参考帧已到（12-26 23:56）**：`art-reference/shinkai/01–06 + notes.md`（本地 gitignore）。用户：「**这种蓝色的清新感**，具体的事物以后再说」「**01和04的这种水我很喜欢**」→ 方向 = **清新蓝配色 + 镜面反射水**；门/电车/站台/天台等**先不做**。解读见 `docs/reports/shinkai/README.md`、`docs/16` §16.8。
+- **R15 已完成第一版原型（2026-12-27 凌晨）**：切晴日蓝 —— `scripts/ue/r15_shinkai_sky.py` 默认值：Sun **−25°/5.5/5600K**；Rayleigh **.045** / Mie **.0025**；Fog **.0025 淡蓝 (.50,.66,.88)**；PPV **contrast (1.10,1.09,1.08)** / sat **(1.22,1.15,1.18)** / Bloom 1.0/.6 / flare .30 / 色差 .30 / grain .06 / vignette .25 / Exposure bias .35 / WhiteTemp 6000；新增 **`ShinkaiCloud`**（VolumetricCloud，层 2.5–7.5km）+ **`MI_ShinkaiCloud`**（父 `m_SimpleVolumetricCloud`：Extinction **.30** / WeatherUVScale **.0005** / BaseNoise .05）。图 `docs/reports/shinkai/01–03`；`verify_r15.py` → OK；`docs/10` §20、`docs/11` §2.17。
+- **R15 的坑**：Volumetrics 插件示例云材质（Billowy/PaintClouds_Morning/CF_Midday）本工程直接/MIC 都**不渲染** → 已撤插件、删 `MI_ShinkaiCloud_billowy`；**`WeatherUVScale` 别乱改**（.00022 → 采样落空白 = 像没云）；Extinction .075–.15 只有细丝、.6 灰阴天、**.30** 正好；层 5–10km 只露细丝、**2.5–7.5km** 才铺开；**验收用 `r12_sweep.ps1`**（直接 `Shot-Play -FollowCam` 机位/曝光不同）。
+- **R16 下一步**：**镜面反射水**（用户点名 01/04：降 `Water Roughness` / SSR / PlanarReflection / 湿沙倒影）+ **亮白蓬松积云**（2D 云穹顶 / HDRI / 云参数）；之后 金色逆光/光束/光晕、暮色/夜/彗星；环境细节「以后再说」。
+- **验收**：固定机位 A（`r12_sweep.ps1 -Cam A -Times "13.2"` = FollowCam −16,−90 / PlayerAt 250,480）+ 参考帧并排；A/B 记 `docs/10` §20 与 `docs/reports/shinkai/`；参数落盘（`_downloads/verify_r15.py`）。性能要量（16GB RAM / 8GB 显存）。
 
 ### A. 调水/画面
 1. 改 `scripts/ue/water44_landscape.py`（永久）或临时 `DREAM_MIC2`/`DREAM_MASK_DEPTH`/`DREAM_WAVES` 跑 `water46_tune.py`（`docs/11` §9.3）；**岸线水膜/泡沫团 → `water53_shorefilm.py`（`DREAM_FILM_*` 可临时 A/B）；浪冠白沫 → `water52_crestfoam.py`；近岸浪壁 → `water54_breaker.py`（`DREAM_BRK_*` 可临时 A/B；改网格行分布跑 `gen_breaker_ribbon_obj.py`）**。

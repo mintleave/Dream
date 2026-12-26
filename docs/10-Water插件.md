@@ -1584,3 +1584,56 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 - 现在**所有白泡沫都没有了**（浪冠白沫 + 岸边泡沫）；水膜（淡蓝）、湿沙、细纹、12s 慢涨退、浅水通透都还在。
 - 如果之后觉得「水线太干净、少点水感」：可只开 `DREAM_SHORE_FOAM=1` 恢复**很轻的岸边泡沫**（并把 `FOAM_OPACITY/THR` 再调淡），别开浪冠白沫。
 - 「乳白团块」的根因是浪冠白沫从低角度/水里看覆盖整片；以后若想「只在远海出现」可给 `M_CrestFoam` 加距离/深度 gate，而不是整片开关——这次按「暂时先全都去掉」处理。
+
+---
+
+## 20. 第十五轮（R15）：画风转向新海诚三部曲 · 第一版「清新蓝 + 云」原型（2026-12-27 凌晨）
+
+> 2026-12-26 23:31 用户宣布画风转向：往新海诚《你的名字。》《天气之子》《铃芽之旅》偏，目标 1:1 复刻，慢慢来。
+> 23:56 用户给了 6 张参考帧 + notes（`art-reference/shinkai/`，本地）：**喜欢「蓝色的清新感」配色**、**喜欢 01/04 的水（=镜面反射）**、**「具体的事物以后再说」**。
+> 需求/配方/审计/路线：`docs/16`（§16.8–16.9 = 参考帧解读 + 本轮）；图：`docs/reports/shinkai/01–03`；脚本 `scripts/ue/r15_shinkai_sky.py`。
+> **本轮只动天/光/雾/PPV/云**；水、岸线、湿沙、角色、道具、材质（除新云 MIC）都没动。
+
+### 20.1 起点（R14 实测，`_downloads/probe_scene_look.py`）
+
+- 74 actors；Sun pitch −14/yaw 95/int 4.1 暖白；SkyLight 1.5 冷；Fog .005 粉紫 (.70,.50,.64)；GlobalPPL：Bloom .8/thr .1、contrast .96（降对比）、sat (1.04,.98,1.10)、gain (1.03,.95,1.13)、WhiteTemp 5800、DOF 5.6@550、vignette .3；**无 VolumetricCloud / 无 grain / 无 lens flare / 无 scene fringe** → 天空只有 SkyAtmosphere 纯渐变。
+
+### 20.2 实验记录（同一机位 A：`r12_sweep.ps1 -Cam A -Times "13.2"`；截图 `r12_r15*_A1320.png`）
+
+| 次 | 配置（要点） | 结果 |
+|---|---|---|
+| r15 | 黄昏：Sun −7°/6.0/4000K；clay MIC ext .075、weather .00022、层 2.2–7.2km；PPV flare 2.0、fringe .55、grain .16、bloom 1.7、contrast 1.14 | 过曝发粉；**lens flare 大光斑太夸张**；**无云** |
+| r15b | 诊断：ext .5、sun 3.0/−12/4200、flare 0、exposure .4 | 仍然**无云**（不是亮度问题） |
+| r15c | **引擎默认 MIC**（`m_SimpleVolumetricCloud_Inst`）+ 默认层 5–10km；sun 3.0/−12/4200 | **有云了**：左上细丝状薄云（太弱）；蓝已退 |
+| r15d | 自建 MIC：ext .15、weather 恢复 **.00035**、层 3–8km | 有细丝云（同 c 档）→ 之前「无云」是 weather .00022 把采样挪到空白区 |
+| r15e/f | **Volumetrics 插件** `M_VolumetricCloud_03_Profiles_Billowy`（建 MIC / 直接指定） | **不渲染**（无云）；e 那次意外截到俯视机位（瞬态） |
+| r15g/h | 晴日蓝：Sun −30/5.0/6000K + 插件 `CF_Midday` 材质直接指定 | 蓝天+青绿海水出来了（清新蓝方向 ✅），**云仍不渲染** |
+| r15i | 切回自建 simple 云：ext **.6**、层 2–8km、sun −30/6000K | 云铺满 → 发灰发暗像阴天（太厚） |
+| r15j | 插件 `M_VolumetricCloud_02_Profiles_PaintClouds_Morning`（示例地图同款）直接指定 | 仍**不渲染** → 放弃插件云材质，回退插件 |
+| **r15k / r15m** | **现选**：simple 云 ext **.30** / weather **.0005** / 层 **2.5–7.5km**；Sun **−25°/5.5/5600K**；Rayleigh **.045**、Mie **.0025**；Fog .0025 淡蓝；PPV 见下 | **蓝天 + 云 + 青绿海水 + 暖金沙**（现选） |
+| r15l | 在 k 基础上再调（rayleigh .048 等） | **截图失败**（`-game` 启动后未截到图 / 或有中断）→ 放弃；重跑 k 得到 r15m ✅ |
+
+### 20.3 现选值（= `r15_shinkai_sky.py` 默认；`verify_r15.py` → OK）
+
+- **Cloud**：actor `ShinkaiCloud`（`VolumetricCloud`）；`layer_bottom_altitude=2.5`、`layer_height=5.0`（层 2.5–7.5km）；材质 `/Game/Environment/Sky/MI_ShinkaiCloud` ← 父 `m_SimpleVolumetricCloud`：`ExtinctionScale .30`、`WeatherUVScale .0005`、`BaseNoiseScale .05`、`ErosionStength .20`、`ErosionNoiseScale .00001`、`NoiseHeightExp 3.0`、`NoiseHeightRange 2.5`、`BeerPowder 20`、`PhaseBlend .2`、`MultiScatteringContribution 1.0`、`Albedo (1,1,1)`。
+- **Sun**：pitch **−25.0** / yaw 95 / intensity **5.5** / `use_temperature=True` / **5600 K**。
+- **FillLight**：0.18 / 冷蓝 (140,170,220)；**SkyLight**：1.2 / (200,215,255)。
+- **Fog**：density **0.0025** / height falloff .06 / inscattering **(0.50,0.66,0.88)**。
+- **SkyAtmosphere**：`rayleigh_scattering_scale .045`、`mie_scattering_scale .0025`、`mie_anisotropy .8`（其余默认）。
+- **GlobalPPL**：Bloom 1.0 / threshold .6；contrast **(1.10,1.09,1.08)**；saturation **(1.22,1.15,1.18)**；gain **(1.00,.99,1.03)**；gain_shadows (.90,.94,1.14) / gain_highlights (1.10,1.04,.94)（沿用脚本默认）；WhiteTemp 6000；Exposure bias **.35**；film slope .92 / toe .50 / shoulder .30；grain **.06**；scene fringe（色差）**.30**；lens flare **.30** / bokeh 3.0；vignette .25；DOF f4.0 @550；AO .5。
+- **没动**：Ocean 涌浪+涟漪、`MI_Ocean_Beach_Landscape`（mask 650 / Scattering .011,.019,.030 / Near .60/380 / Spec .65 / Fresnel .55）、`M_ShoreFilm`（水膜/前缘/无沫）、湿沙、`M_Sand_Final`、角色、47 个道具、R14 已关的浪冠白沫（`CrestFoamOverlay` 仍不在）、R11 隐藏浪壁。
+
+### 20.4 结论 / 坑（详见 `docs/11` §2.17）
+
+- **Volumetrics 插件示例云材质在工程里不渲染**（Billowy / PaintClouds_Morning / CF_Midday 都试过；直接 Material 或 MIC 都不行；无报错）；已把插件从 `DreamBeach.uproject` 撤掉、删了 `MI_ShinkaiCloud_billowy`。→ **只有引擎自带 `m_SimpleVolumetricCloud` 系列是确定可用的**。
+- `WeatherUVScale` 是「整个云图采样位置」：改了它可能整片天空落进空白区 → 看着像没云；**固定 .00035–.0005**，要调覆盖先动 `ExtinctionScale` 和层高。
+- `ExtinctionScale`：.075–.15 只有细丝；**.30** 有云也有蓝天；.6 变阴天灰。
+- 云层高度：5–10km 时云在画面高处只露细丝；**2.5–7.5km**（bottom 2.5/height 5）才铺到画面上部。
+- `r12_sweep.ps1`（固定验收机位）与直接 `Shot-Play -FollowCam ...` 的机位/曝光结果不一样（直接调那次拿到更近/过曝的构图）→ **验收统一用 `r12_sweep.ps1`**。
+- 晚点再试：HDRI（`/Game/Environment/Sky/belfast_sunset_puresky_2k` 还在）、2D 云穹顶、`r.VolumetricRenderTarget.Mode` 等没试。
+
+### 20.5 下一步
+
+1. **云型**：现在的云还是「软/灰白大片」，不像参考 01/05 的**亮白蓬松积云**→ 试 2D 云穹顶/手绘积云贴图、或调 simple 云的 noise/erosion/phase、或 CC0 HDRI 晴空。
+2. **镜面反射水**（用户点名 01/04）：降 `Water Roughness` / SSR / PlanarReflection / 湿沙倒影——R16 主目标。
+3. 之后：金色逆光/光束/光晕（03/04）、暮色/夜/彗星（02/06）、环境细节（「以后再说」）。

@@ -15,6 +15,9 @@
 - **路线**：**R15 先做「黄昏 + 大积云 + 海」基准帧 A/B**（VolumetricCloud/云层 + 低角度暖阳 + 逆光 + 后期）→ A 天空与光 → B 后期/调色 → C 海/水 → D 环境 → E 角色 → F 镜头演出（`docs/16` §16.4）。
 - **等用户**：① 参考帧 5–10 张（放 `art-reference/shinkai/`，本地 gitignore）② 第一张要复刻的镜头（建议黄昏+大积云+海）③ 确认 1:1 边界＝同风格原创 ④ 优先级排序 ⑤ 角色/场景是否换 ⑥ 工具预算（先免费/自带）。
 - **可用资料**：`art-reference/shinkai/README.md`（放参考帧的说明）；`_downloads/probe_scene_look.py`（可复跑审计）。
+- **参考帧已到（12-26 23:56）**：`art-reference/shinkai/01–06 + notes.md`。用户原话：「**这种蓝色的清新感**，具体的事物以后再说」「**01和04的这种水我很喜欢**」→ 方向 = **清新蓝配色 + 镜面反射水**；门/电车/站台/天台等**先不做**。
+- **R15（2026-12-27 凌晨，第一版原型已完成）**：切晴日蓝 —— Sun −25°/5.5/5600K、Rayleigh .045/Mie .0025、Fog .0025 淡蓝、PPV contrast 1.10 / sat 1.22 / bloom 1.0 / flare .3 / 色差 .3 / grain .06；新增 `ShinkaiCloud`（VolumetricCloud，层 2.5–7.5km）+ `MI_ShinkaiCloud`（父 `m_SimpleVolumetricCloud`：Extinction .30 / WeatherUVScale .0005 / BaseNoise .05）。**坑**：Volumetrics 插件云材质不渲染（已撤插件）；WeatherUVScale 别乱动；验收用 `r12_sweep.ps1`（直接 Shot-Play -FollowCam 机位/曝光不同）。图 `docs/reports/shinkai/01–03`；`verify_r15.py` → OK；`docs/10` §20、`docs/11` §2.17、`docs/16` §16.8–16.9。
+- **R15 不足 / R16 下一步**：云还是软/灰大片，不够「亮白蓬松积云」（01/05）→ 试 2D 云穹顶 / HDRI / 云参数；**镜面反射水未做**（用户点名 01/04）→ 降 Water Roughness / SSR / PlanarReflection / 湿沙倒影 = **R16 主目标**；之后 金色逆光/光束/光晕（03/04）、暮色/夜/彗星（02/06）。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 

@@ -23,16 +23,14 @@
 
 ## 效果预览
 
-`2026-12-26` 水面（**第十四轮：暂时去掉全部乳白泡沫**——浪冠白沫覆盖层 `M_CrestFoam` 与岸边 `M_ShoreFilm` 的泡沫都关掉；只剩干净水色 + 细纹 + 淡蓝水膜 + 湿沙；12s 慢涨慢退/浅水通透/调色都不变；默认第三人称跟随相机 Play 截图）：
+`2026-12-27` 水面（**第十五轮：画风转向新海诚三部曲 · 第一版「清新蓝 + 云」原型**——从粉紫黄昏切到晴日蓝天 + 暖阳 + 云层 + 青绿海水；水/岸线/湿沙/角色/道具未动；**WIP**，下一步：亮白积云 + 镜面反射水）：
 
-![R14 平静海面·机位 A 高潮（无泡沫）：干净水色 + 细纹 + 淡蓝水膜边](docs/reports/water-plugin/89-r14-nofoam-A-peak.png)
-![R14 平静海面·机位 B 高潮（无泡沫）](docs/reports/water-plugin/91-r14-nofoam-B-peak.png)
+![R15 清新蓝原型（机位 A 高潮）](docs/reports/shinkai/02-r15-proto-A.png)
 
-> **R14 前后对比**：`87-r14-before-after-deep.png`（走到及膝深水里：一大片乳白团块 → 干净青绿水）；`88-r14-before-after-A.png`（岸边蕾丝泡沫 + 远海白线 → 只剩水膜 + 湿沙）。
-> **可恢复**：`DREAM_CREST_ENABLE=1` 跑 `water52_crestfoam.py`（浪冠白沫回来）；`DREAM_SHORE_FOAM=1` 跑 `water53_shorefilm.py`（岸边泡沫回来）。
-> R13 的「泡沫时有时无 / 浅水更清澈」图仍保留：`79`–`86`；**R12 的 12.0s 动图**（机位 B，25 帧）仍是水膜节奏参考 [`72-r12-motion-low.gif`](docs/reports/water-plugin/72-r12-motion-low.gif)（按 R12 满量泡沫）。
+> **R14→R15 前后对比**：[`01-r15-before-after-A.png`](docs/reports/shinkai/01-r15-before-after-A.png)（上 R14 粉紫黄昏·无云 → 下 R15 清新蓝 + 暖阳 + 云）；**天空/云迭代记录** [`03-r15-sky-iterations-A.png`](docs/reports/shinkai/03-r15-sky-iterations-A.png)；参考帧解读见 [docs/reports/shinkai/README.md](docs/reports/shinkai/README.md)（参考图本地 `art-reference/shinkai/`，不入库）。
+> **R14 阶段**（暂时去掉全部乳白泡沫）的图仍保留 `87`–`93`；**R12 的 12.0s 动图**（机位 B，25 帧）仍是水膜节奏参考 [`72-r12-motion-low.gif`](docs/reports/water-plugin/72-r12-motion-low.gif)（按 R12 满量泡沫）。
 > **R11 的「大浪/浪壁」思路保留**（脚本/网格/图 61–68 都在，`DREAM_BRK_ENABLE=1` 可切回）；第十轮 4.1s 的图仍是 `53–60`。
-> 更多对比图（冰凌伪影 → 干净 → 淡紫远水 → 弧形岸线/白沫带/高光 → 长涌浪/浪尖白沫 → 水线重做 → 近岸浪壁 → 做软/放慢/接岸 → 平静海面 → 泡沫时有时无/浅水更清澈 → 去掉乳白泡沫）见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md)。
+> 更多对比图见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md) + [docs/reports/shinkai/](docs/reports/shinkai/README.md)。
 
 ## 当前状态
 
@@ -102,9 +100,11 @@
       **泡沫 36s 慢门**（3 个高潮：半量 → 完全没有 → 满量；`FOAM_GATE_PERIOD=36`）→ 图 79；**浅水更平静/更清澈**：`target_wave_mask_depth 450→650` + `Scattering×.55` + 水侧水膜 alpha 1.0→0.55（`FILM_SEA_OP`）→ 图 80；细纹/远海/主涌浪/调色不动；图 79–86（[docs/10](docs/10-Water插件.md) 第 18 节；需求稿 [docs/14](docs/14-第十三轮需求-泡沫时有时无与浅水更清澈.md)）。
 - [x] 水面第十四轮（R14）：按用户「这种乳白色的效果暂时先全都去掉吧，还有岸边的那部分」→ **关掉全部泡沫**：`water52_crestfoam.py` 加 `DREAM_CREST_ENABLE`（默认 0 → 只删 `CrestFoamOverlay` actor、不建材质）；`water53_shorefilm.py` 加 `SHORE_FOAM_ENABLE`（默认 0 → `act*=0`，岸边泡沫全关；水膜/湿沙/前缘保留）。
       深水同机位前后 `87`（及膝深水里的乳白团块 → 干净青绿）、A 机位前后 `88`（岸边蕾丝泡沫+远海白线 → 只剩淡蓝水膜+湿沙）、全图 89–93；`_downloads/verify_r14.py` → OK；可恢复（`DREAM_CREST_ENABLE=1` / `DREAM_SHORE_FOAM=1`）。（[docs/10](docs/10-Water插件.md) 第 19 节；需求稿 [docs/15](docs/15-第十四轮需求-去掉乳白泡沫.md)）
+- [x] **画风转向（2026-12-26 起，长期主线）**：往新海诚三部曲偏 → 用户参考帧 6 张（`art-reference/shinkai/`，本地）+ notes「**这种蓝色的清新感**」「**01/04 的这种水**」「具体事物以后再说」→ 方向 = **清新蓝 + 镜面反射水**。
+      **R15 第一版原型**：从粉紫黄昏切晴日蓝（Sun −25°/5.5/5600K、Rayleigh .045、Mie .0025、Fog 淡蓝 .0025、PPV contrast 1.10/sat 1.22/bloom 1.0/flare .3/色差 .3/grain .06）+ 新增 `ShinkaiCloud`（VolumetricCloud 2.5–7.5km）+ `MI_ShinkaiCloud`（simple 云：Ext .30/.0005/.05）→ 图 `docs/reports/shinkai/01–03`；`verify_r15.py` → OK（[docs/16](docs/16-画风转向-新海诚三部曲.md) §16.8–16.9、[docs/10](docs/10-Water插件.md) §20、[docs/11](docs/11-踩坑与经验手册.md) §2.17）。**WIP**：云还不够亮白蓬松；镜面反射水（01/04）未做 → R16。
 - [x] 自动 Play 截图（`Shot-Play.ps1`，固定机位 + 第九轮默认跟随相机 `-FollowCam`）+ 编辑器 Python 运行器（`Run-EditorScript.ps1`）
 - [x] 文档体系：踩坑手册、文档导航、逐图索引、`AGENTS.md`
-- [ ] 下一轮候选：平静海面细调（真正的焦散/浅水微光？要不要只恢复很轻的岸边泡沫 / 浪冠白沫只留远海？中景缓波再平一点？）；R11 大浪思路仍在（飞沫并进 ribbon / Niagara、唇尖圆钝/内卷加厚）；水膜真实反射、湿沙强镜面；动作气质、描边、帽子；音效 / 打包 / 发布（[docs/TODO.md](docs/TODO.md) 0t / 0s / 0r / 0 / 2b）
+- [ ] 下一轮候选（画风主线）：**镜面反射水**（用户点名 01/04：降 Water Roughness / SSR / PlanarReflection / 湿沙倒影）→ **亮白积云**（2D 云穹顶 / HDRI / 云参数）→ 金色逆光/光束/光晕 → 暮色/夜/彗星 → 以后才做具体场景物件。其余：真正的焦散/浅水微光、R11 大浪思路（飞沫并进 ribbon / Niagara、唇尖圆钝/内卷加厚）、湿沙强镜面、动作气质、描边、帽子、音效、打包/发布（[docs/TODO.md](docs/TODO.md) ★ / 0t / 0s / 0 / 2b）
 - [ ] 开源前：VRM 许可证重导出、模板资产清理、Git LFS 决策
 
 路线图见 [docs/00-项目启动方案.md](docs/00-项目启动方案.md)；剩余待办见 [docs/TODO.md](docs/TODO.md)。
