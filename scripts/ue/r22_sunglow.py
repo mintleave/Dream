@@ -47,13 +47,19 @@ def build_material(mel, m, tex, gain_v, glow_on, yaw, elev, i1, p1, i2, p2):
     import math
     yr, er = math.radians(yaw), math.radians(elev)
     sx, sy, sz = math.cos(er) * math.cos(yr), math.cos(er) * math.sin(yr), math.sin(er)
+    rn, ri, rp = envf("RAYS_N", 9.0), envf("RAYS_I", 0.6), envf("RAYS_P", 6.0)
     code = (
         "float3 d = normalize(WP);\n"
         "float3 S = float3({:.5f}, {:.5f}, {:.5f});\n"
         "float c = saturate(dot(d, S));\n"
         "float g = pow(c, {:.1f})*{:.3f} + pow(c, {:.1f})*{:.3f};\n"
+        "float3 rt = normalize(cross(S, float3(0.0, 0.0, 1.0)));\n"
+        "float3 up2 = cross(rt, S);\n"
+        "float ang = atan2(dot(d, up2), dot(d, rt));\n"
+        "float rays = pow(c, 6.0) * pow(saturate(0.5 + 0.5*cos(ang*{:.1f} + 0.7)), {:.1f}) * {:.3f};\n"
+        "g += rays;\n"
         "return float3(g*1.00, g*0.96, g*0.86);\n"
-    ).format(sx, sy, sz, p1, i1, p2, i2)
+    ).format(sx, sy, sz, p1, i1, p2, i2, rn, rp, ri)
     cu = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -700, 500)
     cu.set_editor_property("code", code)
     cu.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
@@ -82,8 +88,8 @@ try:
     build_material(mel, m, tex, gain_v, glow_on, yaw, elev, i1, p1, i2, p2)
     mel.recompile_material(m)
     unreal.EditorAssetLibrary.save_loaded_asset(m, only_if_is_dirty=False)
-    log("sky material rebuilt: glow={} yaw={:.0f} elev={:.0f} I1={:.2f} P1={:.0f} I2={:.2f} P2={:.0f} gain={:.2f}".format(
-        glow_on, yaw, elev, i1, p1, i2, p2, gain_v))
+    log("sky material rebuilt: glow={} yaw={:.0f} elev={:.0f} I1={:.2f} P1={:.0f} I2={:.2f} P2={:.0f} gain={:.2f} rays(N={:.0f},I={:.2f},P={:.0f})".format(
+        glow_on, yaw, elev, i1, p1, i2, p2, gain_v, envf("RAYS_N", 9.0), envf("RAYS_I", 0.6), envf("RAYS_P", 6.0)))
 
     if envf("NO_PPV", 0.0) < 0.5:
         actors = list(unreal.EditorLevelLibrary.get_all_level_actors())

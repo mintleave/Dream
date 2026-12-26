@@ -36,6 +36,8 @@
 - **R24 候选**：真·光束/丁达尔；镜像相机 RT（含人/岸）；湿沙边缘修；测帧率；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星；波光 sparkle。
 - **R24（2026-12-27 凌晨，已完成 · 波光 sparkle）**：`M_ShallowMirror` 加 `SPARK_CODE`（WP,T）：世界格 .09×.13 hash 亮点（thr .96）+ `pow(tw,6)` 闪烁（T·2.2）+ 近景 y>−900；`g*3.2` 暖白 → Add Emissive；env `R18_SPKX/SPKY/SPKTHR/SPKI/SPKSPD`。r24a 偏多 → r24b（.09/.13/.96/3.2）选。图 `docs/reports/shinkai/33–37`；`verify_r24` → OK（23 表达式）；`docs/10` §29、`docs/11` §2.26、`docs/16` §16.16。
 - **R25 候选**：真·光束/丁达尔；镜像相机 RT（含人/岸）；湿沙边缘修；测帧率；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星；sparkle 按太阳/菲涅尔调制。
+- **R25（2026-12-27 凌晨，已完成 · 太阳光芒）**：`r22_sunglow.py` glow Custom 加 rays（绕太阳极角 `ang=atan2(...)`；`rays=pow(c,6)·pow(saturate(.5+.5cos(ang*9+.7)),6)·.6`；env `R22_RAYS_N/I/P`）→ 太阳周围 9 条放射光芒；A/B 都明显。图 `docs/reports/shinkai/38–41`；`verify_r25` → OK（`M_Sky_ShinkaiHDRI` 10 表达式）；`docs/10` §30、`docs/11` §2.27、`docs/16` §16.19。仍是假 2D 图案。
+- **R26 候选**：真·光束/丁达尔；湿沙条带边缘修；sparkle 按太阳/菲涅尔调制；测帧率；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星；镜像相机 RT（含人/岸）。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 

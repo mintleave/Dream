@@ -1938,6 +1938,37 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 
 ---
 
+## 30. 第二十五轮（R25）：「太阳光芒」—— 光晕里加放射状射线（2026-12-27 凌晨）
+
+> 参考 05/03 太阳周围的放射状光芒。R22 的 glow 只有团状光晕 → 这轮在同一个 Custom 里加 **rays**（绕太阳方向的极角 × cos(N·ang)）。
+> 图：`docs/reports/shinkai/38`（R24→R25 前后）、`39–41`（A/B/H）；`_downloads/verify_r25.py` → OK；默认仍蓝天。
+
+### 30.1 做法（`r22_sunglow.py` 的 glow Custom 加 rays）
+
+- 在 glow code 里加：
+  ```
+  rt = normalize(cross(S, (0,0,1))); up2 = cross(rt, S);
+  ang = atan2(dot(d, up2), dot(d, rt));          // 绕太阳方向的极角
+  rays = pow(c,6.0) * pow(saturate(0.5 + 0.5*cos(ang*N + 0.7)), P) * I;
+  g += rays;
+  ```
+  默认 **N=9**（9 条光芒）、**P=6**（锐度）、**I=0.6**（强度）；env `R22_RAYS_N / R22_RAYS_I / R22_RAYS_P`。
+- 其余不变：glow I1 5/P1 250、I2 .8/P2 16；bloom 1.5 / thr .5 / flare 1.2；天空其他 = R17。
+
+### 30.2 结果 / 验证
+
+- 太阳（左上）周围出现**放射状光芒**：A 机位向右下扇开（图 38 下）；B 机位更明显（图 40，像 05 的太阳）。
+- `_downloads/verify_r25.py` → OK：`M_Sky_ShinkaiHDRI` 10 表达式（glow Custom 里含 rays）、`M_ShallowMirror` 23 表达式；Alpha .85/Gain .52/Lift .30；PPV contrast 1.22 / sat 1.42 / exposure −.45 / bloom 1.50 / thr .50 / flare 1.20；Sun −48.5/35/4.0；actors 76 同前。
+- 与 R24 的差只在天空（rays 在天空材质里，不影响倒影 — 倒影采样 cube 纹理）。
+
+### 30.3 不足 / 下一步
+
+- 仍是**假光芒**：长在天空穹顶材质上的 2D 图案（不是体积光/丁达尔），不会随遮挡/云变化；条纹固定 9 条、不旋转。
+- 只在太阳周围；太阳本身也是假方向（HDRI 真太阳 48.5° 画外）。
+- 下一步：湿沙条带边缘修；sparkle 按太阳/菲涅尔调制；测帧率；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星。
+
+---
+
 ## 29. 第二十四轮（R24）：「波光」sparkle —— 水面/湿沙上的细碎亮点（2026-12-27 凌晨）
 
 > 参考 01 水面上的反光碎光。在 `M_ShallowMirror` 的自发光里加一层 **twinkle 亮点**（世界网格 hash + Time 闪烁）；alpha 遮罩自然只留在水/湿沙。

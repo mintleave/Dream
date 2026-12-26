@@ -55,6 +55,8 @@
 | `33-r24-before-after-A.png` | 上 R23（无碎光）vs 下 R24（波光 sparkle） | **R24 波光**：镜面材质里加 hash 亮点 + Time 闪烁 |
 | `34-r24-sparkle-zoom.png` | 波光特写（裁 y 300–470）before/after | 看细碎亮点 |
 | `35-r24-final-A.png` / `36-r24-final-B.png` / `37-r24-final-H.png` | R24 最终 A / B / H 全图 | 当前 `L_Beach` 状态 |
+| `38-r25-before-after-A.png` | 上 R24（团状光晕）vs 下 R25（光晕 + 放射光芒） | **R25 太阳光芒**：glow Custom 加 rays |
+| `39-r25-final-A.png` / `40-r25-final-B.png` / `41-r25-final-H.png` | R25 最终 A / B / H 全图 | 当前 `L_Beach` 状态 |
 
 ## 复现 / 脚本
 
@@ -119,3 +121,8 @@
 
 - `M_ShallowMirror` 加 `SPARK_CODE`：世界格 .09×.13 hash 亮点（thr .96）+ `pow(tw,6)` 闪烁（T·2.2）+ 近景；`g*3.2` 暖白 → Add Emissive；env `R18_SPK*`。
 - r24a 偏多 → **r24b 选**；图 `33` 前后、`34` 特写、`35–37` 全图；`_downloads/r24_compose.py`；`_downloads/verify_r24.py` → OK（23 表达式）。
+
+## R25（太阳光芒 rays）
+
+- `r22_sunglow.py` glow Custom 加 rays：`ang=atan2(dot(d,up2),dot(d,rt))` 绕太阳极角；`rays=pow(c,6)*pow(saturate(.5+.5cos(ang*9+.7)),6)*.6`；env `R22_RAYS_N/I/P`。
+- 图 `38`（前后）、`39–41`（A/B/H）；`_downloads/r25_compose.py`；`_downloads/verify_r25.py` → OK（`M_Sky_ShinkaiHDRI` 10 表达式）。
