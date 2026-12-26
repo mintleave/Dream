@@ -37,10 +37,10 @@ ALPHA_CODE = (
 REFLECT_CODE = (
     "float3 v = normalize(V);\n"
     "float3 r = float3(v.x, v.y, -v.z);\n"
-    "r = normalize(r + float3(0.025*sin(WP.y*0.06 + WP.x*0.02), 0.025*sin(WP.x*0.05), 0.0));\n"
+    "r = normalize(r + float3({amp:.3f}*sin(WP.y*0.06 + WP.x*0.02 + T*{s1:.2f}), {amp:.3f}*sin(WP.x*0.05 + T*{s2:.2f}), 0.0));\n"
     "r = normalize(r + float3(0.0, 0.0, LIFT));\n"
     "return r;\n"
-)
+).format(amp=envf("RIPPLE", 0.028), s1=envf("TSPD1", 1.1), s2=envf("TSPD2", 1.5))
 
 
 def new_expr(mel, m, cls, x, y):
@@ -87,11 +87,13 @@ try:
     c1.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
     c1.set_editor_property("description", "Reflect view dir about horizontal water plane")
     ins = []
-    for nm in ("V", "WP", "LIFT"):
+    for nm in ("V", "WP", "LIFT", "T"):
         ci = unreal.CustomInput(); ci.set_editor_property("input_name", nm); ins.append(ci)
     c1.set_editor_property("inputs", ins)
     mel.connect_material_expressions(sub, "", c1, "V")
     mel.connect_material_expressions(wp, "", c1, "WP")
+    tm = new_expr(mel, m, unreal.MaterialExpressionTime, -1400, 500)
+    mel.connect_material_expressions(tm, "", c1, "T")
     lift = new_expr(mel, m, unreal.MaterialExpressionScalarParameter, -1400, 300)
     lift.set_editor_property("parameter_name", "MirrorLift")
     lift.set_editor_property("default_value", envf("LIFT", 0.30))

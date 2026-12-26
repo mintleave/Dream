@@ -49,6 +49,9 @@
 | `23-r21-final-A.png` / `24-r21-final-B.png` / `25-r21-final-H.png` | R21 最终 A / B / H 全图 | 当前 `L_Beach` 状态（WIP 原型；默认仍 R19 蓝天 + R21 湿沙） |
 | `26-r22-before-after-A.png` | 上 R21（无太阳/眩光）vs 下 R22（太阳光晕 + bloom/flare） | **R22 光感 pass**：天空材质加 glow + 推高 Bloom/Flare |
 | `27-r22-final-A.png` / `28-r22-final-B.png` / `29-r22-final-H.png` | R22 最终 A / B / H 全图 | 当前 `L_Beach` 状态（WIP 原型） |
+| `30-r23-ripple.gif` | **R23 倒影波纹动画**（8 帧，T 12.6→14.0，裁 y 180–470，140ms/帧） | 云倒影随波纹缓慢流动 |
+| `31-r23-ripple-frames.png` | R23 4 帧静态对比（T 12.8 / 13.2 / 13.6 / 14.0） | 看倒影波纹随时间变化 |
+| `32-r23-final-A.png` | R23 A 全图（T 13.2） | 当前 `L_Beach` 状态 |
 
 ## 复现 / 脚本
 
@@ -103,3 +106,8 @@
 - `M_Sky_ShinkaiHDRI` 加 Custom glow：`S`=世界 yaw −123° / elev 10°；`pow(dot(d,S),250)*5 + pow(...,16)*.8` 暖白 → Add Emissive；PPV bloom 1.5 / thr .5 / flare 1.2。
 - 是假光晕（非丁达尔/不参与倒影）；r22a 偏出画 → r22b（yaw −123 / elev 10 / I1 5 P1 250 / I2 .8 P2 16）选。
 - 图 `26`（前后）、`27–29`（A/B/H）；`scripts/ue/r22_sunglow.py`；`_downloads/r22_compose.py`；`_downloads/verify_r22.py` → OK。
+
+## R23（倒影波纹 Time 动画）
+
+- `M_ShallowMirror` 反射 Custom 加 `T`（`MaterialExpressionTime`）：`r=normalize(r+float3(.028*sin(WP.y*.06+WP.x*.02+T*1.1), .028*sin(WP.x*.05+T*1.5),0))`；幅度 .025→.028；env `R18_RIPPLE/TSPD1/TSPD2`。
+- 同机位 T13.2→14.0 水区 diff 27.9（天空 .6/沙 .7）；GIF `30`（8 帧）、4 帧 `31`、全图 `32`；`_downloads/r23_compose.py`；`_downloads/verify_r23.py` → OK。

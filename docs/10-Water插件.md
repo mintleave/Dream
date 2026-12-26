@@ -1909,3 +1909,29 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 - 不足：**是假光晕**（画在天空上的 glow，不是真的太阳/体积光/丁达尔）；光晕不参与水面倒影（倒影采样 cube 纹理，没 glow）；HDRI 里真实太阳在 48.5°（画外）→ 严格说光源方向与光晕位置不完全一致（只求观感）；光晕强度/大小可调；B 机位有点“白爆”；性能未测。
 - 可回退：`R22_GLOW=0` 跑 `r22_sunglow.py`（去掉 glow；但 bloom/flare 仍是 1.5/1.2 → 需要一起调回）；或 git checkout（回 R21：`94dfe05`）。
 - 下一步：**光束/丁达尔**（真体积光？）、**镜像相机 RT（含人/岸）**、湿沙边缘修、**Time 波纹**、测帧率；等用户选默认（蓝天/金色/切换）。
+
+---
+
+## 28. 第二十三轮（R23）：倒影波纹加 Time 动画 —— 云倒影「流动」起来（2026-12-27 凌晨）
+
+> 之前 `M_ShallowMirror` 的反射波纹是**静态**的（只有 WP.x/WP.y），水面倒影是定格；这轮加 `Time` → 倒影随水波缓慢流动（配合 Ocean/水膜自身的动画）。
+> 图：`docs/reports/shinkai/30`（GIF 8 帧，y 180–470 裁切）、`31`（4 帧静态对比）、`32`（A 全图）；脚本 `scripts/ue/r18_mirror.py`（改）；`_downloads/verify_r23.py` → OK。
+
+### 28.1 改动（`r18_mirror.py`）
+
+- 反射 Custom 的 `REFLECT_CODE` 加 `T`：
+  `r = normalize(r + float3(0.028*sin(WP.y*0.06 + WP.x*0.02 + T*1.1), 0.028*sin(WP.x*0.05 + T*1.5), 0))`（幅度 .025→**.028**；两个时间相位 **1.1 / 1.5 rad/s** → 周期 ~5.7s / ~4.2s）。
+- 新增 **`MaterialExpressionTime` → Custom 输入 `T`**（env：`R18_RIPPLE` 幅度默认 .028、`R18_TSPD1` 1.1、`R18_TSPD2` 1.5）。
+- 其余不变（Alpha .85 / Gain .52 / Lift .30；wet 遮罩；Kloofendal 天空；调色 v2 / bloom 1.5 / flare 1.2 / 光晕）。
+
+### 28.2 验证（同机位 A）
+
+- 动画：`r12_sweep.ps1 -Cam A -Times "12.6,12.8,...,14.0" -Tag r23`（T=WorldTime；8 帧，步 .2s）→ GIF `30`（140ms/帧，裁 y 180–470）、静态 4 帧 `31`。
+- 差分（同机位）：**T13.2→14.0：全图 mean 8.0 / 水区 27.9 / 湿沙带 6.2 / 天空 0.6 / 沙 0.7** → 只有水（+湿沙带）在动；`r22_final`（静态）→ `r23@13.2`：全图 1.63 / 水区 4.24（静态波纹相位换成 T 后的差别）。
+- `_downloads/verify_r23.py` → OK：`M_ShallowMirror` 19 表达式、Alpha .85/Gain .52/Lift .30；`M_Sky_ShinkaiHDRI` 9 表达式 is_sky=True；PPV contrast 1.22 / sat 1.42 / exposure −.45 / bloom 1.50 / thr .50 / flare 1.20；Sun −48.5/35/4.0；actors 同 R22。
+
+### 28.3 不足 / 下一步
+
+- 只是让**倒影波纹**动起来（没有加波光 sparkle、没有真反射）；GIF 里同时有 R12 的潮位/水膜变化（T 变了）。
+- 波纹幅度/速度（R18_RIPPLE/TSPD1/TSPD2）还可调；静态截图看不出动态 → 以 GIF 为准。
+- 下一步：光束/丁达尔；湿沙条带边缘；测帧率；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星。
