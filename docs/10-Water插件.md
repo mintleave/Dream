@@ -2169,6 +2169,36 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 
 ---
 
+## 38. 第三十四轮（R34）：三风格一键切换 `Look-Switch.ps1`（2026-12-27 凌晨）
+
+> 三个 mood（蓝天默认 / 金色黄昏 R20 / 夜·彗星 R30）之前只能按文档手动跑脚本。现在 **一条命令切换并复原所有相关参数**：
+> `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Look-Switch.ps1 -Look day|golden|night [-Shot]`
+> 图：`docs/reports/shinkai/69`（三风格对比）、`70–72`（day / golden / night）。
+
+### 38.1 三个 look 由哪些组成
+
+| look | 天空/光（脚本）| PPV / 雾 / 穹顶（`r34_look_extras.py`）| 倒影（`r18_mirror.py`）|
+|---|---|---|---|
+| **day** | `r17_hdri_sky.py` → `r22_sunglow.py`（Kloofendal；grade/glow/rays/wind；Sun −48.5/35/4/5600；SkyLight 1.0；exposure −.45；contrast 1.24 / sat 1.60）| bloom 1.5 / thr .5 / flare 1.2；Fog (.50,.66,.88)/.0025；dome yaw 0 | 默认：T_KloofendalSky / gain .65 / alpha .90 / lift **.45** / mirror grade 1.5·1.18 |
+| **golden** | `r20_sunset_sky.py`（Kloppenheim；Sun −14/39/10/3000；SkyLight .55；exposure −.35；contrast 1.22 / sat 1.42；Fog 暖 (.80,.62,.52)/.003；dome → M_Sky_ShinkaiSunset）| bloom **1.0** / thr **.6** / flare **.3**；dome yaw 0 | env：T_KloppenheimSky / gain **.52** / alpha **.85** / lift **.30** / MSAT **1.0** / MGAM **1.0** |
+| **night** | `r30_night_sky.py`（Rogland+彗星+低空 mask；Sun −40/35/.2/7200；SkyLight .45；exposure −1.5；flare .4；contrast 1.10 / sat 1.28；Fog (.03,.05,.11)/.0025；dome yaw −144）| bloom 1.5 / thr .5（flare 由 r30 设 .4）| env：T_RoglandNightSky / lift **.30**（gain .65 / alpha .90 / mirror grade 1.5·1.18 默认）|
+
+### 38.2 实测（`-Shot` 自带截图）
+
+- **day**：r34_day vs R33 图差 **0.81**（风线/光晕/水色都在）→ ✅ 复原默认状态。
+- **golden**：r34_golden vs R20 图差 **3.36**（新基线多了 sparkle、波纹 Time、湿沙 wob 等细节；整体是 R20 的金色黄昏）→ ✅。
+- **night**：r34_night vs R30 图差 **0.42** → ✅（night 机位自带 pitch +10）。
+- 切换后回 day：`verify_r31` → OK（`M_ShallowMirror` alpha .90 / gain .65 / lift .45；MIC Scattering (.011,.019,.030,.5)）。**注意**：`verify_r28.py` 里写的 lift 期望是旧的 .30 → 对 day 会报 FAIL，别理它；以 `verify_r31` 为准。
+- 小坑：在同一个编辑器行里换材质之后立刻另起进程读回，可能读到上一版数值（`M_ShallowMirror` gain .52 旧值）→ 单独再跑一次 `r18_mirror.py` 后读回 .65/.45 正确（旧已知怪癖，画面本身是对的）。
+
+### 38.3 备注
+
+- `Look-Switch.ps1` 是 ASCII-only（PS 5.1 不依赖 BOM）；`r34_look_extras.py` 只负责 PPV bloom/thr/flare、day 的雾、day/golden 的 dome yaw。
+- golden / night 现在是「R20 / R30 的配置在新基线上重放」——会比当初的原图多一点点后期（sparkle、波纹、湿沙 wob），差 3.36 / 0.42。
+- 还缺：UI/按键切换（现在是命令行）；三套都要求默认是 day。
+
+---
+
 ## 36. 第三十二轮（R32）：LIFT .45 复测（新 grade 下）+ 近岸亮带成因普查（2026-12-27 凌晨）
 
 > R31 之后继续追「近岸亮青带到底是什么」：试了 ShoreFilm AQUA、FADE0 上下限 → 都不是；最后确认**亮带 = 低空镜面反射**（那片本来就几乎全被镜面层盖着）。顺手在新 grade 下复测 **LIFT .45** → 比 .30 更深蓝、云倒影更大 → **改用 .45**。

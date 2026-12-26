@@ -54,6 +54,8 @@
 - **R33 候选**：等用户选（蓝天/金色/夜/切换）；真·光束/丁达尔；湿沙边缘/sparkle 调制；暮色 06；测帧率。
 - **R33（2026-12-27 凌晨，已完成 · 细节修）**：`SPARK_CODE` 加低频 patch（成片闪）；`ALPHA_CODE` wet 外缘加 wob（±13cm，弧/不规则）。与 R32 差 mean 0.95（水 1.65 / 湿沙 1.43）；`verify_r31` OK。图 `docs/reports/shinkai/65–68`；`docs/10` §37、`docs/11` §2.34、`docs/16` §16.27。
 - **R34 候选**：等用户选（蓝天/金色/夜/切换）；真·光束/丁达尔；暮色 06；测帧率；mood 切换脚本。
+- **R34（2026-12-27 凌晨，已完成 · 三风格一键切换）**：`scripts/Look-Switch.ps1 -Look day|golden|night [-Shot]` + `scripts/ue/r34_look_extras.py`（PPV bloom/thr/flare、day 雾、dome yaw）。day = r17→r22→extras→r18（LIFT .45）；golden = r20→extras→r18（T_KloppenheimSky / gain .52 / alpha .85 / lift .30 / MSAT·MGAM 1.0 / bloom 1.0 / thr .6 / flare .3）；night = r30→extras→r18（T_RoglandNightSky / lift .30）。实测：day vs R33 差 .81、golden vs R20 差 3.36、night vs R30 差 .42；回 day 后 `verify_r31` OK。图 `docs/reports/shinkai/69`（三风格）、`70–72`；`docs/10` §38、`docs/11` §2.35、`docs/16` §16.28。
+- **R35 候选**：等用户选（或直接用 `Look-Switch.ps1` 试三风格）；真·光束/丁达尔；暮色 06；测帧率；UI/按键切换。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 

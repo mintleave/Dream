@@ -73,6 +73,8 @@
 | `62-r32-final-A.png` / `63-r32-final-B.png` / `64-r32-final-H.png` | R32 最终 A / B / H 全图 | 当前 `L_Beach` 状态（LIFT .45） |
 | `65-r33-before-after-A.png` | 上 R32 vs 下 R33（波光成片 + 湿沙外缘噪声） | **R33 细节修** |
 | `66-r33-final-A.png` / `67-r33-final-B.png` / `68-r33-final-H.png` | R33 最终 A / B / H 全图 | 当前 `L_Beach` 状态 |
+| `69-r34-look-switch-3looks.png` | **R34 三风格对比**：day（默认蓝天）/ golden（金色黄昏）/ night（夜·彗星） | `Look-Switch.ps1 -Look day|golden|night` |
+| `70-r34-look-day.png` / `71-r34-look-golden.png` / `72-r34-look-night.png` | R34 切回后的 day / golden / night 单图 | 一键切换的验证图 |
 
 ## 复现 / 脚本
 
@@ -182,3 +184,9 @@
 
 - `SPARK_CODE` 低频 patch（成片闪）；`ALPHA_CODE` wet 外缘 wob ±13cm；与 R32 差 mean 0.95。
 - 图 `65`（前后）、`66–68`（A/B/H）；`_downloads/r33_compose.py`。
+
+## R34（三风格一键切换）
+
+- `scripts/Look-Switch.ps1 -Look day|golden|night [-Shot]`：一条命令切换 3 个 mood（天空材质 + 倒影 + PPV + 雾 + dome yaw 全复原）。
+- 实测：day vs R33 差 0.81、golden vs R20 差 3.36、night vs R30 差 0.42；回 day 后 `verify_r31` OK。
+- 图 `69`（三风格对比）、`70–72`；`_downloads/r34_compose.py`；`docs/10` §38、`docs/11` §2.35。
