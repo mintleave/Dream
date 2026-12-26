@@ -23,9 +23,9 @@
 
 ## 效果预览
 
-`2026-12-27` 水面（**第十九轮：画风转向新海诚三部曲 · 镜面定型 + 调色 v2**——粉紫黄昏 → 清新蓝（R15）→ **HDRI 蓝天 + 亮白积云**（R17）→ **天空/云的倒影进水里**（R18）→ 镜面 LIFT 三档 + 调色 v2（R19：深天/鲜海/亮云）；水/岸线/湿沙/角色/道具未动；**WIP**，下一步：金色逆光/光束、含人岸的倒影等）：
+`2026-12-27` 水面（**第二十九轮：画风转向新海诚三部曲 · 阶段盘点**——R15 清新蓝 → R17 HDRI 蓝天积云 → R18 浅水镜面层（云倒影）→ R21 湿沙倒影 → R22–25 太阳光晕/光芒 + 波光 → R26–27 更蓝更深（天空/倒影 grade + PPV v3）→ R28 风线；当前默认蓝天，金色黄昏（R20）为备选；**WIP**）：
 
-![R19 镜面 + 调色 v2（机位 A 高潮）](docs/reports/shinkai/15-r19-final-A.png)
+![R29 当前 hero（机位 A）](docs/reports/shinkai/55-r29-hero-A.png)
 
 > **R18→R19 调色对比**：[`13-r19-grade-compare-A.png`](docs/reports/shinkai/13-r19-grade-compare-A.png)；**LIFT 三档** [`14-r19-lift-tests-A.png`](docs/reports/shinkai/14-r19-lift-tests-A.png)（0=雾白看不到云 / .30=中部云倒影现选 / .45=跑偏）；B/H 机位 [`16`](docs/reports/shinkai/16-r19-final-B.png)/[`17`](docs/reports/shinkai/17-r19-final-H.png)。
 > **R20 金色黄昏备选**（不改默认）：[`18-r20-day-vs-sunset-A.png`](docs/reports/shinkai/18-r20-day-vs-sunset-A.png)（上 R19 蓝天 默认 / 下 R20 金色黄昏）+ [`19`](docs/reports/shinkai/19-r20-sunset-A.png)/[`20`](docs/reports/shinkai/20-r20-sunset-B.png)；HDRI 换 Poly Haven CC0 `kloppenheim_06_puresky`（低太阳）+ 暖阳/暖雾；默认仍蓝天，待你选。
@@ -37,6 +37,7 @@
 > **R26 更蓝更深（调色 v3）**：[`42-r26-before-after-A.png`](docs/reports/shinkai/42-r26-before-after-A.png)（上 R25 灰蓝 → 下 R26 深蓝）+ 全图 [`43`](docs/reports/shinkai/43-r26-final-A.png)/[`44`](docs/reports/shinkai/44-r26-final-B.png)/[`45`](docs/reports/shinkai/45-r26-final-H.png)；天空材质 grade（sat 1.5/gamma 1.18）+ PPV sat 1.60 + 镜面 Gain .65/Alpha .90 + 光晕收敛。
 > **R27 倒影 sky grade（水更蓝）**：[`46-r27-before-after-A.png`](docs/reports/shinkai/46-r27-before-after-A.png)（上 R26 倒影淡 → 下 R27 深蓝镜面）+ 全图 [`47`](docs/reports/shinkai/47-r27-final-A.png)/[`48`](docs/reports/shinkai/48-r27-final-B.png)/[`49`](docs/reports/shinkai/49-r27-final-H.png)；倒影采样也加 SAT 1.5/gamma 1.18。
 > **R28 风线**：[`50-r28-before-after-A.png`](docs/reports/shinkai/50-r28-before-after-A.png)（上 R27 无风线 → 下 R28 两条细白弧线）+ 全图 [`51`](docs/reports/shinkai/51-r28-final-A.png)/[`52`](docs/reports/shinkai/52-r28-final-B.png)/[`53`](docs/reports/shinkai/53-r28-final-H.png)；天空材质加世界方向细弧线（参考 01/06）。
+> **R29 阶段盘点**：[`54-r29-evolution-filmstrip.png`](docs/reports/shinkai/54-r29-evolution-filmstrip.png)（R14→R29 演进长图 15 格）+ hero [`55`](docs/reports/shinkai/55-r29-hero-A.png)/[`56`](docs/reports/shinkai/56-r29-hero-B.png)；差距审计 & 需要你做的事 → [docs/16 §16.23](docs/16-画风转向-新海诚三部曲.md)。
 > **R17→R18 前后对比**：[`08-r18-before-after-A.png`](docs/reports/shinkai/08-r18-before-after-A.png)（上 R17 无倒影 → 下 R18 云倒影进水里）；**镜面迭代 6 格** [`09-r18-mirror-iterations-A.png`](docs/reports/shinkai/09-r18-mirror-iterations-A.png)；R18 全图 `10`/`11`/`12`。
 > **R15→R17 前后对比**：[`05-r17-before-after-A.png`](docs/reports/shinkai/05-r17-before-after-A.png)（R15 体积云 → R17 HDRI 天空）；HDRI 迭代 6 格 [`06-r17-hdri-iterations-A.png`](docs/reports/shinkai/06-r17-hdri-iterations-A.png)；R14→R15 [`01`](docs/reports/shinkai/01-r15-before-after-A.png)；R16 镜面水调研（负结果）[`04`](docs/reports/shinkai/04-r16-reflection-attempts-A.png)；参考帧解读见 [docs/reports/shinkai/README.md](docs/reports/shinkai/README.md)（参考图本地 `art-reference/shinkai/`，不入库）。
 > **R14 阶段**（暂时去掉全部乳白泡沫）的图仍保留 `87`–`93`；**R12 的 12.0s 动图**（机位 B，25 帧）仍是水膜节奏参考 [`72-r12-motion-low.gif`](docs/reports/water-plugin/72-r12-motion-low.gif)（按 R12 满量泡沫）。
@@ -126,9 +127,10 @@
 - [x] **R26 更蓝更深（调色 v3）**：对照参考 01 → 天空材质加 sky grade（SAT 1.5 / GAMMA 1.18）；光晕收敛（I1 4.0 / I2 .65 / rays .5）；PPV contrast 1.24 / sat 1.60/1.46/1.52；镜面 Gain .65 / Alpha .90。迭代 r26a→b→c→**d/final**；skyR 136/155/182→**112/149/187**；远水 53/156/198→**44/167/212**；与 R25 差 mean 12.2。图 `42–45`；`verify_r26.py` → OK（`M_Sky_ShinkaiHDRI` 11 表达式）；[docs/10](docs/10-Water插件.md) §31、[docs/11](docs/11-踩坑与经验手册.md) §2.28、[docs/16](docs/16-画风转向-新海诚三部曲.md) §16.20。**不足**：仍离 01 深天蓝有距离；沙更粉白。
 - [x] **R27 倒影 sky grade（水更蓝）**：R26 天空加了 grade 但倒影采未调色 cube → 倒影淡、水浅；`r18_mirror.py` 在 `[ts×Gain]` 后加 mirror grade Custom（`lerp(lum,c,MSAT)` → `pow(c,MGAM)`；默认 **MSAT 1.5 / MGAM 1.18**，env `R18_MSAT/MGAM`）。waterMid 106/174/203→**80/170/209**（参考 01 约 91/149/204）；远水 →31/164/215；与 R26 差 mean 3.41；r27b（1.65/1.22 → 75/168/210）略深未选。图 `46–49`；`verify_r27.py` → OK（26 表达式）；[docs/10](docs/10-Water插件.md) §32、[docs/11](docs/11-踩坑与经验手册.md) §2.29、[docs/16](docs/16-画风转向-新海诚三部曲.md) §16.21。**不足**：近岸浅水仍亮青绿（未动 Ocean 水色）。
 - [x] **R28 风线**：`r22_sunglow.py` glow Custom 加 wind：两条世界方向曲线 `f1=d.z−(0.125+0.055sin(4.5dx+.6)+0.025sin(7(dx+dy)))`、`f2=d.z−(0.070+0.035sin(3dx+2.1)+0.02sin(6dy+1))`；宽度 .0045/.0035；`wind=(w1+.7w2)·smoothstep(.02,.12,d.z)·0.45` → `g+=wind`；env `R22_WIND/WIND_I`。r28a 线在画顶被裁 → r28b 太粗 → **r28c/final 细线（选）**。图 `50–53`；`verify_r28.py` → OK（`M_Sky_ShinkaiHDRI` 12 表达式）；[docs/10](docs/10-Water插件.md) §33、[docs/11](docs/11-踩坑与经验手册.md) §2.30、[docs/16](docs/16-画风转向-新海诚三部曲.md) §16.22。**不足**：2D 图案（只在天上、不映水里、不随云遮挡、静止）。
+- [x] **R29 阶段盘点**（不改画面）：演进长图 `54`（R14→R29 15 格）+ hero 1280×720 `55/56`；`docs/16` §16.23 = R15–R28 做了什么 / 与参考 01 的差距审计 / **需要你做的 6 件事**（选默认风格、指一个 1:1 镜头、是否允许动水色、具体物件何时开始、实机试跑、想加的元素）/ 下一阶段路线 A–E。
 - [x] 自动 Play 截图（`Shot-Play.ps1`，固定机位 + 第九轮默认跟随相机 `-FollowCam`）+ 编辑器 Python 运行器（`Run-EditorScript.ps1`）
 - [x] 文档体系：踩坑手册、文档导航、逐图索引、`AGENTS.md`
-- [ ] 下一轮候选（画风主线）：**等用户选 蓝天/金色/切换** → 湿沙条带边缘修 → sparkle 按太阳/菲涅尔调制 → 测帧率 → 动 Ocean 水色让近岸浅水也更深蓝 → 真·光束/丁达尔 → 镜像相机 RT（含人/岸）→ 暮色/夜/彗星（02/06）→ 以后才做具体场景物件。其余：真正的焦散/浅水微光、R11 大浪思路（飞沫并进 ribbon / Niagara、唇尖圆钝/内卷加厚）、动作气质、描边、帽子、音效、打包/发布（[docs/TODO.md](docs/TODO.md) ★ / 0t / 0s / 0 / 2b）
+- [ ] 下一轮候选（画风主线）：**等用户选 蓝天/金色/切换 + 指一个想 1:1 靠近的镜头 + 是否允许动水色** → 夜/彗星（02）→ Ocean 水色 A/B（更深蓝）→ 真·光束/丁达尔（volumetric / 后处理 god-ray）→ 湿沙条带边缘修 / sparkle 调制 → 镜像相机 RT（含人/岸）→ 暮色（06）→ 以后才做具体场景物件。其余：测帧率（stat fps 截图抓不到）、真正的焦散/浅水微光、R11 大浪思路、动作气质、描边、帽子、音效、打包/发布（[docs/TODO.md](docs/TODO.md) ★ / 0t / 0s / 0 / 2b）
 - [ ] 开源前：VRM 许可证重导出、模板资产清理、Git LFS 决策
 
 路线图见 [docs/00-项目启动方案.md](docs/00-项目启动方案.md)；剩余待办见 [docs/TODO.md](docs/TODO.md)。
