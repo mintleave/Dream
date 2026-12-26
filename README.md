@@ -8,10 +8,12 @@
 > 这个项目的另一半目标是：**给第一次接触 UE5 的人一条能走通的路。**
 > 所有踩过的坑都写进 `docs/`，所有能自动化的都写进 `scripts/`。
 
+> **🧭 当前主线（2026-12-26 起）：画风转向 新海诚三部曲**（《你的名字。》《天气之子》《铃芽之旅》）——目标「关键帧 1:1 复刻」。配方拆解 / 现状审计 / 路线图 / 需要用户给什么 → [docs/16-画风转向-新海诚三部曲.md](docs/16-画风转向-新海诚三部曲.md)。
+
 ### 📚 经验文档入口
 
-- **想抄经验** → [docs/11-踩坑与经验手册.md](docs/11-踩坑与经验手册.md)：按主题提炼的 35 条速查 + Water 插件 / Landscape / 编辑器 Python 自动化 / 自动截图 / 开源合规，每条带「现象 → 原因 → 解法 → 怎么验证 → 源码 file:line」，还记录了**被推翻的误判**。
-- **想深挖水面** → [docs/10-Water插件.md](docs/10-Water插件.md)（完整调查日志）+ [docs/reports/water-plugin/README.md](docs/reports/water-plugin/README.md)（60 张 A/B 对比图逐张索引，含 R10 动图）。
+- **想抄经验** → [docs/11-踩坑与经验手册.md](docs/11-踩坑与经验手册.md)：按主题提炼的 45 条速查 + Water 插件 / Landscape / 编辑器 Python 自动化 / 自动截图 / 开源合规，每条带「现象 → 原因 → 解法 → 怎么验证 → 源码 file:line」，还记录了**被推翻的误判**。
+- **想深挖水面** → [docs/10-Water插件.md](docs/10-Water插件.md)（完整调查日志）+ [docs/reports/water-plugin/README.md](docs/reports/water-plugin/README.md)（93 张 A/B 对比图逐张索引，含 R10/R12 动图）。
 - **用 AI 协作** → [AGENTS.md](AGENTS.md)（给 AI agent 的硬规则、命令、任务手册）。
 - **全部文档导航** → [docs/README.md](docs/README.md)。
 

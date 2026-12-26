@@ -21,6 +21,7 @@
 | 3 | [`docs/README.md`](docs/README.md) | 文档索引与阅读路线 |
 | 4 | [`docs/reports/water-plugin/README.md`](docs/reports/water-plugin/README.md) | 对比图逐张索引（01–93） |
 | 5 | [`docs/TODO.md`](docs/TODO.md) / [`docs/03-资产合规清单.md`](docs/03-资产合规清单.md) | 待办 / 开源合规红线 |
+| 6 | [`docs/16-画风转向-新海诚三部曲.md`](docs/16-画风转向-新海诚三部曲.md) | **当前主线：画风转向新海诚三部曲**（配方/审计/差距/路线图/要用户给什么） |
 
 ## 环境事实（本机；换机先看 `docs/06`）
 
@@ -95,6 +96,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -Follo
 - 已知未做：飞沫/水雾（R11 试验失败；可改并进 ribbon 或 Niagara）、R11 大浪的唇尖圆钝/内卷加厚（R11 保留待用）、水膜真实反射、湿沙强镜面（当前偏弱）、浅水带加宽 / 沙底色调、真正的焦散/浅水微光；平静海「细纹」主要靠法线+3cm 细涟漪（位移细波没加）；主涌浪仍 60cm（保远海，中景还有缓波带）；`Time Offset` 的严格同相未逐一核对；动作气质；描边；帽子；音效；VRM 许可证；LFS 决策（`docs/TODO.md`）。
 
 ## 任务手册（怎么干 + 怎么算完成）
+
+### ★ 画风转向：新海诚三部曲（2026-12-26 起，长期主线）
+
+- 用户：之后画风向 **新海诚《你的名字。》《天气之子》《铃芽之旅》** 偏，目标 **1:1 复刻**，慢慢来 → 详见 `docs/16`、`docs/TODO` ★。
+- **定位**：先做「**关键帧 1:1**」（5–10 张标志性镜头逐张逼近）；同风格/同光色的**原创**画面（不复用电影画面/音乐/Logo；电影截图只放 `art-reference/shinkai/` 本地参考，**不入库**）。
+- **现状审计（`_downloads/probe_scene_look.py`，2026-12-26 实测）**：`L_Beach` 74 actors；`Sun` pitch −14/yaw 95/intensity 4.1/暖白；`SkyLight` 1.5 冷；`Fog` .005 粉紫 (.70,.50,.64)；`GlobalPPL`：Bloom .8/thr .1、**contrast .96（降对比）**、sat (1.04,.98,1.10)、gain (1.03,.95,1.13)、WhiteTemp 5800、DOF 5.6@550、vignette .3；**无 VolumetricCloud / 无 grain / lens flare / 色差** → 天空是空渐变。→ 最大缺口：**天空/云 + 光 + 后期**。
+- **路线**：**R15 =「黄昏 + 大积云 + 海」基准帧 A/B**（云 + 低角度暖阳 + 逆光 + 后期）→ A 天空与光 → B 后期/调色 → C 海/水 → D 环境 → E 角色 → F 镜头演出（`docs/16` §16.4）。
+- **参考帧目录**：`art-reference/shinkai/`（已 gitignore；`README.md` 写清要放什么）。用户参考帧未到前可先做免费方案原型（UE 5.4 SkyAtmosphere + VolumetricCloud + PostProcess + Niagara）。
+- **验收**：固定机位 A（`FollowCam -16,-90 / PlayerAt 250,480`）+ 参考帧并排；A/B 记 `docs/10` §20 与 `docs/reports/shinkai/`；参数落盘（`verify_*`）。性能要量（16GB RAM / 8GB 显存）。
 
 ### A. 调水/画面
 1. 改 `scripts/ue/water44_landscape.py`（永久）或临时 `DREAM_MIC2`/`DREAM_MASK_DEPTH`/`DREAM_WAVES` 跑 `water46_tune.py`（`docs/11` §9.3）；**岸线水膜/泡沫团 → `water53_shorefilm.py`（`DREAM_FILM_*` 可临时 A/B）；浪冠白沫 → `water52_crestfoam.py`；近岸浪壁 → `water54_breaker.py`（`DREAM_BRK_*` 可临时 A/B；改网格行分布跑 `gen_breaker_ribbon_obj.py`）**。
