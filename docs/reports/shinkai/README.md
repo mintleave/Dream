@@ -77,6 +77,7 @@
 | `70-r34-look-day.png` / `71-r34-look-golden.png` / `72-r34-look-night.png` | R34 切回后的 day / golden / night 单图 | 一键切换的验证图 |
 | `73-r35-fps-windows.png` | **R35 性能实测**：`-DreamFpsLog` 60 帧窗口 avg fps 曲线（day / night，1366×768） | day overall 129.7 fps / night 141.6 fps（含预热；截图处凹口）|
 | `74-r36-godrays-fail.png` | R36 后处理 god rays 尝试失败（上基准 / 下 M_PP_GodRays 编译失败→默认材质） | 负结果存档；已还原 |
+| `75-r37-evolution-filmstrip-2.png` | **R37 演进长图 #2**：R14→R36 共 16 格（含 R34 三风格） | 第二次阶段盘点 |
 
 ## 复现 / 脚本
 
@@ -204,3 +205,8 @@
 - PPV `weighted_blendables` 可加 post material，但 `SceneTexture(PPI0)` 采样全黑 / Custom 版编译失败 → 删材质清空。
 - 1920：-ResX 1920→1280×720；r.SetRes 无效；-RenderOffscreen→888×500；桌面 1463×914。
 - 图 `74`；`docs/10` §40、`docs/11` §2.37。
+
+## R37（阶段盘点 #2 · 不改画面）
+
+- 演进长图 `75`（R14→R36 16 格）+ 状态/差距/待用户定的 3 件事 → `docs/16` §16.31。
+- `_downloads/r37_compose.py`；当前默认 = `70-r34-look-day.png`（= R33 最终，R36 后未变）。
