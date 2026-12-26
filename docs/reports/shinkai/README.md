@@ -57,6 +57,8 @@
 | `35-r24-final-A.png` / `36-r24-final-B.png` / `37-r24-final-H.png` | R24 最终 A / B / H 全图 | 当前 `L_Beach` 状态 |
 | `38-r25-before-after-A.png` | 上 R24（团状光晕）vs 下 R25（光晕 + 放射光芒） | **R25 太阳光芒**：glow Custom 加 rays |
 | `39-r25-final-A.png` / `40-r25-final-B.png` / `41-r25-final-H.png` | R25 最终 A / B / H 全图 | 当前 `L_Beach` 状态 |
+| `42-r26-before-after-A.png` | 上 R25（天偏灰蓝）vs 下 R26（更蓝更深） | **R26 调色 v3**：天空 grade + PPV 饱和 + 镜面加深 + 光晕收敛 |
+| `43-r26-final-A.png` / `44-r26-final-B.png` / `45-r26-final-H.png` | R26 最终 A / B / H 全图 | 当前 `L_Beach` 状态 |
 
 ## 复现 / 脚本
 
@@ -126,3 +128,8 @@
 
 - `r22_sunglow.py` glow Custom 加 rays：`ang=atan2(dot(d,up2),dot(d,rt))` 绕太阳极角；`rays=pow(c,6)*pow(saturate(.5+.5cos(ang*9+.7)),6)*.6`；env `R22_RAYS_N/I/P`。
 - 图 `38`（前后）、`39–41`（A/B/H）；`_downloads/r25_compose.py`；`_downloads/verify_r25.py` → OK（`M_Sky_ShinkaiHDRI` 10 表达式）。
+
+## R26（更蓝更深 · 调色 v3）
+
+- 天空材质加 sky grade（SAT 1.5 / GAMMA 1.18）；glow I1 4.0 / I2 .65 / rays .5；PPV contrast 1.24 / sat 1.60/1.46/1.52；MirrorGain .65 / Alpha .90。
+- 图 `42`（前后）、`43–45`（A/B/H）；`_downloads/r26_compose.py`；`_downloads/verify_r26.py` → OK（`M_Sky_ShinkaiHDRI` 11 表达式）。

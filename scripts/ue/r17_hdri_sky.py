@@ -182,9 +182,9 @@ try:
             st.set_editor_property("white_temp", envf("WHITE_TEMP", 6500.0))
             # R18/R19 调色（比 R15 更有对比/更鲜一点）
             st.set_editor_property("override_color_contrast", True)
-            st.set_editor_property("color_contrast", unreal.Vector4(1.22, 1.20, 1.18, 1.0))
+            st.set_editor_property("color_contrast", unreal.Vector4(1.24, 1.22, 1.20, 1.0))
             st.set_editor_property("override_color_saturation", True)
-            st.set_editor_property("color_saturation", unreal.Vector4(1.42, 1.32, 1.36, 1.0))
+            st.set_editor_property("color_saturation", unreal.Vector4(1.60, 1.46, 1.52, 1.0))
             st.set_editor_property("override_color_gain", True)
             st.set_editor_property("color_gain", unreal.Vector4(1.03, 1.00, 1.03, 1.0))
             pp.set_editor_property("settings", st)

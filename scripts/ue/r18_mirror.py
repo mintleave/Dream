@@ -122,7 +122,7 @@ try:
 
     gain = new_expr(mel, m, unreal.MaterialExpressionScalarParameter, -800, 300)
     gain.set_editor_property("parameter_name", "MirrorGain")
-    gain.set_editor_property("default_value", envf("GAIN", 0.52))
+    gain.set_editor_property("default_value", envf("GAIN", 0.65))
     mul = new_expr(mel, m, unreal.MaterialExpressionMultiply, -450, 0)
     mel.connect_material_expressions(ts, "RGB", mul, "A")
     mel.connect_material_expressions(gain, "", mul, "B")
@@ -154,7 +154,7 @@ try:
     mel.connect_material_expressions(wp, "", c2, "WP")
     ap = new_expr(mel, m, unreal.MaterialExpressionScalarParameter, -800, 800)
     ap.set_editor_property("parameter_name", "MirrorAlpha")
-    ap.set_editor_property("default_value", envf("ALPHA", 0.85))
+    ap.set_editor_property("default_value", envf("ALPHA", 0.90))
     mel.connect_material_expressions(ap, "", c2, "A")
     mel.connect_material_property(c2, "", unreal.MaterialProperty.MP_OPACITY)
 

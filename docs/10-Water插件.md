@@ -1969,6 +1969,36 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 
 ---
 
+## 31. 第二十六轮（R26）：「更蓝更深」调色 v3 —— 天空材质 grade + PPV 饱和 + 镜面加深（2026-12-27 凌晨）
+
+> 拿 R25 的图跟参考 01 并排看：我们的天偏灰蓝（sky 右半 mean RGB 136/155/182）、水偏绿浅；参考 01 是**深天蓝**（mean 83/169/231）+ **深蓝镜面水**。这轮往「更蓝更深」推。
+> 图：`docs/reports/shinkai/42`（R25→R26 前后）、`43–45`（A/B/H）；`_downloads/verify_r26.py` → OK。
+
+### 31.1 改动（4 个旋钮一起；都已写回脚本默认）
+
+1. **天空材质加 sky grade**（`r22_sunglow.py` 的 `build_material`）：采样×gain 之后插一个 Custom：`lum=dot(c,.299,.587,.114)`；`c=lerp(lum,c,SAT)`；`c=pow(c,GAMMA)`。默认 **SKY_SAT 1.5 / SKY_GAMMA 1.18**（env `R22_SKY_SAT / R22_SKY_GAMMA`）→ 天更蓝更深、云更亮。
+2. **光晕收敛**（同一脚本）：glow I1 5→**4.0**、I2 .8→**.65**、rays I .6→**.5**（太阳别把天洗白）。
+3. **PPV 调色 v3**（`r17_hdri_sky.py`）：contrast 1.22→**1.24/1.22/1.20**；sat 1.42→**1.60/1.46/1.52**；gain 1.03/1.00/1.03 不变。
+4. **镜面加深**（`r18_mirror.py`）：`MirrorGain` .52→**.65**、`MirrorAlpha` .85→**.90**（倒影更实 → 水更深蓝）。
+
+### 31.2 迭代
+
+| 次 | 改动 | 结果 |
+|---|---|---|
+| r26a | 只动镜面 Gain .65 / Alpha .90 | 水只亮一点（水区 diff 5.77）→ 单靠镜面不够 |
+| r26b | + PPV 调色 v3（contrast 1.24 / sat 1.60） | 天/水略深（sky 136→132） |
+| r26c | + 天空材质 grade 1.35 / 1.08 | 天明显更蓝（sky 122/153/187） |
+| **r26d/final** | **grade 1.5 / 1.18 + glow 4.0/.65 + rays .5** | 天更深（**skyR 112/149/187**）、云更亮、远水更鲜（**44/167/212**）；沙略偏粉白 → 选它 |
+
+### 31.3 验证 / 不足
+
+- `_downloads/verify_r26.py` → OK：`M_ShallowMirror` alpha .90 / gain .65 / lift .30、`M_Sky_ShinkaiHDRI` 11 表达式（多了 sky grade Custom）；PPV contrast 1.24 / sat 1.60 / exposure −.45 / bloom 1.50 / thr .50 / flare 1.20；Sun −48.5/35/4.0；actors 76。
+- 与 R25 差：全图 mean **12.2**（sky 10.7 / water 11.2 / wet 11.7 / sand 14.1）。
+- 不足：离参考 01 的深天蓝（83/169/231）还有距离（我们的天空有一半被太阳光晕+云+雾洗亮）；水还是亮青绿底（镜面只覆 90%）；沙被 sat 1.60 带得更粉白；参考 01 的深蓝「镜面映天」需要水本身更深色（Ocean 色）——未动水材质参数。
+- 下一步：湿沙条带边缘；sparkle 调制；测帧率；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星。
+
+---
+
 ## 29. 第二十四轮（R24）：「波光」sparkle —— 水面/湿沙上的细碎亮点（2026-12-27 凌晨）
 
 > 参考 01 水面上的反光碎光。在 `M_ShallowMirror` 的自发光里加一层 **twinkle 亮点**（世界网格 hash + Time 闪烁）；alpha 遮罩自然只留在水/湿沙。

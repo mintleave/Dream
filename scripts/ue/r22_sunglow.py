@@ -40,14 +40,33 @@ def build_material(mel, m, tex, gain_v, glow_on, yaw, elev, i1, p1, i2, p2):
     gain.set_editor_property("r", gain_v)
     mel.connect_material_expressions(ts, "RGB", mul, "A")
     mel.connect_material_expressions(gain, "", mul, "B")
+    # R26: sky grade（可选）——饱和度/伽马，让天更蓝更深（默认 1.0=不变）
+    sky_sat, sky_gam = envf("SKY_SAT", 1.5), envf("SKY_GAMMA", 1.18)
+    gcode = (
+        "float3 c = C;\n"
+        "float lum = dot(c, float3(0.299, 0.587, 0.114));\n"
+        "c = lerp(float3(lum, lum, lum), c, {:.3f});\n"
+        "c = max(c, float3(0.0, 0.0, 0.0));\n"
+        "c = pow(max(c, float3(1e-4, 1e-4, 1e-4)), {:.3f});\n"
+        "return c;\n"
+    ).format(sky_sat, sky_gam)
+    sg = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -520, 120)
+    sg.set_editor_property("code", gcode)
+    sg.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    sg.set_editor_property("description", "Sky grade (saturation/gamma)")
+    ins = []
+    ci = unreal.CustomInput(); ci.set_editor_property("input_name", "C"); ins.append(ci)
+    sg.set_editor_property("inputs", ins)
+    mel.connect_material_expressions(mul, "", sg, "C")
+    sky_out = sg
     if not glow_on:
-        mel.connect_material_property(mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+        mel.connect_material_property(sky_out, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
         return
     # glow = pow(saturate(dot(dir,S)), P1)*I1 + pow(...,P2)*I2
     import math
     yr, er = math.radians(yaw), math.radians(elev)
     sx, sy, sz = math.cos(er) * math.cos(yr), math.cos(er) * math.sin(yr), math.sin(er)
-    rn, ri, rp = envf("RAYS_N", 9.0), envf("RAYS_I", 0.6), envf("RAYS_P", 6.0)
+    rn, ri, rp = envf("RAYS_N", 9.0), envf("RAYS_I", 0.5), envf("RAYS_P", 6.0)
     code = (
         "float3 d = normalize(WP);\n"
         "float3 S = float3({:.5f}, {:.5f}, {:.5f});\n"
@@ -69,9 +88,10 @@ def build_material(mel, m, tex, gain_v, glow_on, yaw, elev, i1, p1, i2, p2):
     cu.set_editor_property("inputs", ins)
     mel.connect_material_expressions(wp, "", cu, "WP")
     add = mel.create_material_expression(m, unreal.MaterialExpressionAdd, -250, 0)
-    mel.connect_material_expressions(mul, "", add, "A")
+    mel.connect_material_expressions(sky_out, "", add, "A")
     mel.connect_material_expressions(cu, "", add, "B")
     mel.connect_material_property(add, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    log("sky grade sat={:.2f} gamma={:.2f}".format(sky_sat, sky_gam))
 
 
 try:
@@ -83,7 +103,7 @@ try:
         raise RuntimeError("material/texture missing")
     glow_on = envf("GLOW", 1.0) >= 0.5
     yaw, elev = envf("YAW", -123.0), envf("ELEV", 10.0)
-    i1, p1, i2, p2 = envf("I1", 5.0), envf("P1", 250.0), envf("I2", 0.8), envf("P2", 16.0)
+    i1, p1, i2, p2 = envf("I1", 4.0), envf("P1", 250.0), envf("I2", 0.65), envf("P2", 16.0)
     gain_v = envf("GAIN", 0.45)
     build_material(mel, m, tex, gain_v, glow_on, yaw, elev, i1, p1, i2, p2)
     mel.recompile_material(m)
