@@ -34,6 +34,8 @@
 - **R23 候选**：真·光束/丁达尔；镜像相机 RT（含人/岸）；湿沙边缘修；Time 波纹动画；测帧率；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星。
 - **R23（2026-12-27 凌晨，已完成 · 倒影 Time 动画）**：`r18_mirror.py` 反射 Custom 加 `T`（`MaterialExpressionTime`）：`r=normalize(r+float3(.028*sin(WP.y*.06+WP.x*.02+T*1.1), .028*sin(WP.x*.05+T*1.5),0))`；幅度 .025→.028；env `R18_RIPPLE/TSPD1/TSPD2`。同机位 T13.2→14.0 水区 diff 27.9（天空 .6/沙 .7）；8 帧 GIF `docs/reports/shinkai/30`（140ms/帧，裁 y180–470）+ 4 帧图 `31` + 全图 `32`；`verify_r23` → OK；`docs/10` §28、`docs/11` §2.25、`docs/16` §16.17。
 - **R24 候选**：真·光束/丁达尔；镜像相机 RT（含人/岸）；湿沙边缘修；测帧率；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星；波光 sparkle。
+- **R24（2026-12-27 凌晨，已完成 · 波光 sparkle）**：`M_ShallowMirror` 加 `SPARK_CODE`（WP,T）：世界格 .09×.13 hash 亮点（thr .96）+ `pow(tw,6)` 闪烁（T·2.2）+ 近景 y>−900；`g*3.2` 暖白 → Add Emissive；env `R18_SPKX/SPKY/SPKTHR/SPKI/SPKSPD`。r24a 偏多 → r24b（.09/.13/.96/3.2）选。图 `docs/reports/shinkai/33–37`；`verify_r24` → OK（23 表达式）；`docs/10` §29、`docs/11` §2.26、`docs/16` §16.16。
+- **R25 候选**：真·光束/丁达尔；镜像相机 RT（含人/岸）；湿沙边缘修；测帧率；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星；sparkle 按太阳/菲涅尔调制。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 

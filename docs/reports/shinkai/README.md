@@ -52,6 +52,9 @@
 | `30-r23-ripple.gif` | **R23 倒影波纹动画**（8 帧，T 12.6→14.0，裁 y 180–470，140ms/帧） | 云倒影随波纹缓慢流动 |
 | `31-r23-ripple-frames.png` | R23 4 帧静态对比（T 12.8 / 13.2 / 13.6 / 14.0） | 看倒影波纹随时间变化 |
 | `32-r23-final-A.png` | R23 A 全图（T 13.2） | 当前 `L_Beach` 状态 |
+| `33-r24-before-after-A.png` | 上 R23（无碎光）vs 下 R24（波光 sparkle） | **R24 波光**：镜面材质里加 hash 亮点 + Time 闪烁 |
+| `34-r24-sparkle-zoom.png` | 波光特写（裁 y 300–470）before/after | 看细碎亮点 |
+| `35-r24-final-A.png` / `36-r24-final-B.png` / `37-r24-final-H.png` | R24 最终 A / B / H 全图 | 当前 `L_Beach` 状态 |
 
 ## 复现 / 脚本
 
@@ -111,3 +114,8 @@
 
 - `M_ShallowMirror` 反射 Custom 加 `T`（`MaterialExpressionTime`）：`r=normalize(r+float3(.028*sin(WP.y*.06+WP.x*.02+T*1.1), .028*sin(WP.x*.05+T*1.5),0))`；幅度 .025→.028；env `R18_RIPPLE/TSPD1/TSPD2`。
 - 同机位 T13.2→14.0 水区 diff 27.9（天空 .6/沙 .7）；GIF `30`（8 帧）、4 帧 `31`、全图 `32`；`_downloads/r23_compose.py`；`_downloads/verify_r23.py` → OK。
+
+## R24（波光 sparkle）
+
+- `M_ShallowMirror` 加 `SPARK_CODE`：世界格 .09×.13 hash 亮点（thr .96）+ `pow(tw,6)` 闪烁（T·2.2）+ 近景；`g*3.2` 暖白 → Add Emissive；env `R18_SPK*`。
+- r24a 偏多 → **r24b 选**；图 `33` 前后、`34` 特写、`35–37` 全图；`_downloads/r24_compose.py`；`_downloads/verify_r24.py` → OK（23 表达式）。

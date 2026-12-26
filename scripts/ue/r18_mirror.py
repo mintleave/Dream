@@ -41,6 +41,18 @@ REFLECT_CODE = (
     "r = normalize(r + float3(0.0, 0.0, LIFT));\n"
     "return r;\n"
 ).format(amp=envf("RIPPLE", 0.028), s1=envf("TSPD1", 1.1), s2=envf("TSPD2", 1.5))
+# R24 波光 sparkle：世界网格里的稀疏亮点，闪烁（T）+ 近景区（y > −900cm）才有
+SPARK_CODE = (
+    "float2 p = WP.xy * float2({cx:.4f}, {cy:.4f});\n"
+    "float2 c = floor(p); float2 f = frac(p);\n"
+    "float h = frac(sin(dot(c, float2(127.1, 311.7)))*43758.5453);\n"
+    "float tw = 0.5 + 0.5*sin(T*{spd:.2f}*(1.0 + 1.7*h) + h*6.2831);\n"
+    "float near = saturate((WP.y + 900.0) / 700.0);\n"
+    "float s = step({thr:.3f}, h) * pow(tw, 6.0) * smoothstep(0.45, 0.0, length(f - 0.5)) * near;\n"
+    "float g = s * {inten:.2f};\n"
+    "return float3(g*1.0, g*0.98, g*0.90);\n"
+).format(cx=envf("SPKX", 0.09), cy=envf("SPKY", 0.13), spd=envf("SPKSPD", 2.2),
+         thr=envf("SPKTHR", 0.96), inten=envf("SPKI", 3.2))
 
 
 def new_expr(mel, m, cls, x, y):
@@ -114,7 +126,21 @@ try:
     mul = new_expr(mel, m, unreal.MaterialExpressionMultiply, -450, 0)
     mel.connect_material_expressions(ts, "RGB", mul, "A")
     mel.connect_material_expressions(gain, "", mul, "B")
-    mel.connect_material_property(mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    # R24 波光 sparkle（稀疏亮点闪烁）→ Add 进 Emissive
+    spk = new_expr(mel, m, unreal.MaterialExpressionCustom, -450, 380)
+    spk.set_editor_property("code", SPARK_CODE)
+    spk.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    spk.set_editor_property("description", "Wave sparkles (world-grid twinkle)")
+    ins = []
+    for nm in ("WP", "T"):
+        ci = unreal.CustomInput(); ci.set_editor_property("input_name", nm); ins.append(ci)
+    spk.set_editor_property("inputs", ins)
+    mel.connect_material_expressions(wp, "", spk, "WP")
+    mel.connect_material_expressions(tm, "", spk, "T")
+    add_em = new_expr(mel, m, unreal.MaterialExpressionAdd, -200, 0)
+    mel.connect_material_expressions(mul, "", add_em, "A")
+    mel.connect_material_expressions(spk, "", add_em, "B")
+    mel.connect_material_property(add_em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 
     # alpha：岸线 bend(x) 遮罩 × MirrorAlpha
     c2 = new_expr(mel, m, unreal.MaterialExpressionCustom, -800, 500)

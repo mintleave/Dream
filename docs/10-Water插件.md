@@ -1935,3 +1935,36 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 - 只是让**倒影波纹**动起来（没有加波光 sparkle、没有真反射）；GIF 里同时有 R12 的潮位/水膜变化（T 变了）。
 - 波纹幅度/速度（R18_RIPPLE/TSPD1/TSPD2）还可调；静态截图看不出动态 → 以 GIF 为准。
 - 下一步：光束/丁达尔；湿沙条带边缘；测帧率；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星。
+
+---
+
+## 29. 第二十四轮（R24）：「波光」sparkle —— 水面/湿沙上的细碎亮点（2026-12-27 凌晨）
+
+> 参考 01 水面上的反光碎光。在 `M_ShallowMirror` 的自发光里加一层 **twinkle 亮点**（世界网格 hash + Time 闪烁）；alpha 遮罩自然只留在水/湿沙。
+> 图：`docs/reports/shinkai/33`（R23→R24 前后）、`34`（特写）、`35–37`（A/B/H）；`_downloads/verify_r24.py` → OK；默认仍蓝天。
+
+### 29.1 做法（`r18_mirror.py`）
+
+- 新 Custom float3 `SPARK_CODE`（输入 WP, T）：
+  `p=WP.xy*(0.09,0.13)`（格 ~11×8cm）；`h=hash(floor(p))`；`tw=0.5+0.5·sin(T*2.2*(1+1.7h)+h*2π)`；
+  `s = step(0.96, h) · pow(tw,6) · smoothstep(0.45,0,|frac(p)−0.5|) · near`（`near=saturate((WP.y+900)/700)` → 只近景 y>−900cm）；
+  `g=s*3.2` → 暖白 `(g, .98g, .90g)`；`Add` 到 Emissive（在 `mul` 之后）。
+- env：`R18_SPKX/SPKY` 格大小、`R18_SPKTHR` 密度阈值、`R18_SPKI` 强度、`R18_SPKSPD` 闪烁速度（默认 .09/.13/.96/3.2/2.2）。
+- 其余 = R23（Time 波纹、wet 遮罩、Alpha .85/Gain .52/Lift .30、天空光晕/bloom/flare）。
+
+### 29.2 迭代 / 结果
+
+| 次 | 参数 | 结果 |
+|---|---|---|
+| r24a | 格 .07/.11，thr .93，I 2.5 | 亮点偏多（有点“沙粒/尘”感）|
+| **r24b** | **格 .09/.13，thr .96，I 3.2** | 稀疏一些、更亮 → 选它（图 33–37）|
+
+- `_downloads/verify_r24.py` → OK：`M_ShallowMirror` 23 表达式（+spark 两节点）、Alpha .85 / Gain .52 / Lift .30；`M_Sky_ShinkaiHDRI` 9 表达式；PPV contrast 1.22 / sat 1.42 / exposure −.45 / bloom 1.50 / thr .50 / flare 1.20；Sun −48.5/35/4.0；actors 同 R22（76）。
+- 观感：水/湿沙带出现细碎亮点，随 Time 闪烁（GIF 才能看出闪）；B 机位也明显（图 36）。
+
+### 29.3 不足 / 下一步
+
+- **不物理**：纯程序亮点（不是按太阳/法线算的高光），密度较均匀 → 有点像“撒亮的沙”；可再按菲涅尔/太阳方向调制。
+- 在亮青色浅水区对比度低（主要在湿沙/深色水面可见）；dry sand 不闪（near 限制在 y>−900）；只影响 `M_ShallowMirror` 的两个 actor（MirrorSheet / WetMirrorStrip）。
+- 参数可调（`R18_SPK*`）；不参与 Ocean 本体高光（Ocean 自有 specular 仍在）。
+- 下一步：光束/丁达尔；湿沙条带边缘；测帧率；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星。
