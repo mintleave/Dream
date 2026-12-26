@@ -76,6 +76,7 @@
 | `69-r34-look-switch-3looks.png` | **R34 三风格对比**：day（默认蓝天）/ golden（金色黄昏）/ night（夜·彗星） | `Look-Switch.ps1 -Look day|golden|night` |
 | `70-r34-look-day.png` / `71-r34-look-golden.png` / `72-r34-look-night.png` | R34 切回后的 day / golden / night 单图 | 一键切换的验证图 |
 | `73-r35-fps-windows.png` | **R35 性能实测**：`-DreamFpsLog` 60 帧窗口 avg fps 曲线（day / night，1366×768） | day overall 129.7 fps / night 141.6 fps（含预热；截图处凹口）|
+| `74-r36-godrays-fail.png` | R36 后处理 god rays 尝试失败（上基准 / 下 M_PP_GodRays 编译失败→默认材质） | 负结果存档；已还原 |
 
 ## 复现 / 脚本
 
@@ -197,3 +198,9 @@
 - C++ `DreamBeachGameMode::Tick()` + `-DreamFpsLog`（3s 预热，60 帧窗口 avg / slowest / overall）；`Shot-Play.ps1 -FpsLog`。
 - 1366×768：day 129.7 fps / golden 126.1 / night 141.6；`-ResX 1920` 仍 1280×720（≈131 fps）。
 - 图 `73`（`_downloads/r35_chart.py`）；日志 `_downloads/r35_fps_*.log`（不入库）；`docs/10` §39、`docs/11` §2.36。
+
+## R36（负结果：后处理 god rays + 1920 尝试）
+
+- PPV `weighted_blendables` 可加 post material，但 `SceneTexture(PPI0)` 采样全黑 / Custom 版编译失败 → 删材质清空。
+- 1920：-ResX 1920→1280×720；r.SetRes 无效；-RenderOffscreen→888×500；桌面 1463×914。
+- 图 `74`；`docs/10` §40、`docs/11` §2.37。

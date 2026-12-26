@@ -2231,6 +2231,39 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 
 ---
 
+## 40. 第三十六轮（R36）：真·光束（后处理 god rays）尝试 · 负结果；1920 分辨率尝试 · 失败（2026-12-27 凌晨）
+
+> 想给太阳光晕加「屏幕空间 god rays」（后处理材质），以及想拍 1920×1080 hero。**两件都没成**，已清理还原；记下探到的 API 与失败点。
+> 图：`docs/reports/shinkai/74`（失败图 vs 基准）；测试脚本在 `_downloads/`（不入库：`r36_godrays.py`、`r36_pp_direct.py`、`r36_cleanup.py`）。
+
+### 40.1 后处理 god rays（负结果）
+
+探到的 API（UE 5.4 Python）：
+- `pp.settings.weighted_blendables` → `WeightedBlendables`，`array` 里是 `WeightedBlendable{weight, object}`（原本为 **0 个**）；改完 `set_editor_property("weighted_blendables", wb)` 再 `pp.set_editor_property("settings", st)` → 落盘 OK（读回列表里有 M_PP_GodRays）。
+- `unreal.MaterialDomain.MD_POST_PROCESS`、`unreal.BlendableLocation.BL_SCENE_COLOR_AFTER_TONEMAPPING`、`unreal.SceneTextureId.PPI_POST_PROCESS_INPUT0` 都可用；`MaterialExpressionSceneTexture` 存在。
+
+做法：新建 `M_PP_GodRays`（MD_POST_PROCESS / AfterTonemapping）：`TextureCoordinate → SceneTexture(PPI0)`，Custom(UV, SC) 里 24 次 `SceneTextureLookup(clamp(p),14,true)` 沿「当前像素→太阳 UV (0.095,0.045)」径向采样、按亮度 `smoothstep(.55,1.1,lum)` 与 `(1−i/24)` 加权、近太阳 fade，输出 Add Emissive。
+
+- 结果：**`Failed to compile Material for platform PCD3D_SM6, Default Material will be used in game`** → 游戏里用了默认后处理材质 → 画面边界发灰/糊（图 74 下；mean rgb 142/158/172 vs 基准 158/179/202，差 23.6）。
+- 连最简「`return SC;`」的 Custom 版也编译失败（原因没查到；日志只有那一行 Warning，没有具体 error）。
+- 对照：`M_PP_Test`（**不用 Custom**：TextureCoordinate → SceneTexture(PPI0) → 直接 Emissive）能编译（无失败日志）→ 但渲染**全黑**（mean 0）→ 说明 PostProcess 里 `SceneTexture` 接 `TextureCoordinate` 的采样不对（可能是 ViewportUV vs BufferUV 的问题，没继续查）。
+- `THR0/THR1/I/LEN` 调参都无效果（因为实际用的是失败的默认材质）。
+- **已清理**：清空 `weighted_blendables`、删除 `M_PP_GodRays`/`M_PP_Test`、保存；`r36_clean` vs `r34_day` 差 **0.82** → 画面回到 R34/R35 状态；`verify_r31` → OK。
+
+要再试的方向：post material 用 `ViewportUV`/`SceneTextureUV` 正确取法（或 `ScreenPosition`）；或绕开 PPV——比如在后处理 Volume 的 Bloom/Lens Flare 上做、或用屏幕空间条带网格（translucent）近似。
+
+### 40.2 1920×1080（失败）
+
+- `Shot-Play -ResX 1920 -ResY 1080` → 截图仍 1280×720；加 `-ExecCmds "r.SetRes 1920x1080w"` → 仍 1280×720；直接 `-RenderOffscreen -ResX 1920 -ResY 1080` → 截图 **888×500**（反而更小）。
+- 本机桌面分辨率 **1463×914**（`System.Windows.Forms.Screen`）→ 窗口开不了 1920；`-ResX 1920` 被压。→ **本机 -game 出图最大 1366×768**；要 1080p 得另想（改桌面分辨率 / DPI / 别的渲染路径），暂缓。
+
+### 40.3 状态
+
+- 回到 R34/R35 day 状态（`verify_r31` OK）；`L_Beach.umap` 只有 blendables 增删的痕迹（已清空）。
+- 下一步：暮色 06；UI/按键切换；或 god rays 换路子；等用户选风格。
+
+---
+
 ## 36. 第三十二轮（R32）：LIFT .45 复测（新 grade 下）+ 近岸亮带成因普查（2026-12-27 凌晨）
 
 > R31 之后继续追「近岸亮青带到底是什么」：试了 ShoreFilm AQUA、FADE0 上下限 → 都不是；最后确认**亮带 = 低空镜面反射**（那片本来就几乎全被镜面层盖着）。顺手在新 grade 下复测 **LIFT .45** → 比 .30 更深蓝、云倒影更大 → **改用 .45**。

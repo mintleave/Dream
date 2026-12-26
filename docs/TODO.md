@@ -58,6 +58,8 @@
 - **R35 候选**：等用户选（或直接用 `Look-Switch.ps1` 试三风格）；真·光束/丁达尔；暮色 06；测帧率；UI/按键切换。
 - **R35（2026-12-27 凌晨，已完成 · 性能实测）**：`DreamBeachGameMode` 加 `Tick()` + `-DreamFpsLog`（默认关；跳过 3s 预热；每 60 帧打 `[DreamFps]` 窗口 avg / slowest / overall）；`Shot-Play.ps1 -FpsLog`；**坑**：GameMode 默认不 Tick → `PrimaryActorTick.bCanEverTick = true`。实测（1366×768）：**day 129.7 fps**（中位窗口 132、稳态 ~141、除截图最慢帧 66.3 fps）、**golden 126.1**、**night 141.6**（稳态 151）；`-ResX 1920 -ResY 1080` 仍出 1280×720（≈131）→ 1920 不生效。图 `docs/reports/shinkai/73`；`docs/10` §39、`docs/11` §2.36、`docs/16` §16.29。
 - **R36 候选**：等用户选（用 `Look-Switch.ps1` 试三风格）；真·光束/丁达尔；暮色 06；UI/按键切换；1920 分辨率另想办法（-game 窗口被限）。
+- **R36（2026-12-27 凌晨，已完成 · 负结果）**：① 后处理 god rays：探到 PPV `weighted_blendables` + `MD_POST_PROCESS` + `PPI_POST_PROCESS_INPUT0` 可用；建 `M_PP_GodRays`（24× `SceneTextureLookup`）→ **编译失败**（PCD3D_SM6 → Default Material → 画面糊）；最简 `return SC;` 也失败；`M_PP_Test`（无 Custom）能编译但**全黑**（UV 不对）。② 1920：`-ResX 1920`→1280×720、`r.SetRes` 无效、`-RenderOffscreen`→888×500、桌面 1463×914 → 本机最大 1366×768。**已清理**（删 2 材质、清空 blendables；`r36_clean` vs `r34_day` 差 .82；`verify_r31` OK）。图 `docs/reports/shinkai/74`；`docs/10` §40、`docs/11` §2.37、`docs/16` §16.30。
+- **R37 候选**：等用户选（用 `Look-Switch.ps1` 试三风格）；暮色 06；UI/按键切换；god rays 换路子（ViewportUV 正确接法 / 屏幕空间条带网格）；等。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 
