@@ -180,13 +180,13 @@ try:
             st.set_editor_property("auto_exposure_bias", envf("EXPOSURE", -0.45))
             st.set_editor_property("override_white_temp", True)
             st.set_editor_property("white_temp", envf("WHITE_TEMP", 6500.0))
-            # R18 调色（比 R15 更有对比/更鲜一点）
+            # R18/R19 调色（比 R15 更有对比/更鲜一点）
             st.set_editor_property("override_color_contrast", True)
-            st.set_editor_property("color_contrast", unreal.Vector4(1.16, 1.14, 1.12, 1.0))
+            st.set_editor_property("color_contrast", unreal.Vector4(1.22, 1.20, 1.18, 1.0))
             st.set_editor_property("override_color_saturation", True)
-            st.set_editor_property("color_saturation", unreal.Vector4(1.32, 1.22, 1.26, 1.0))
+            st.set_editor_property("color_saturation", unreal.Vector4(1.42, 1.32, 1.36, 1.0))
             st.set_editor_property("override_color_gain", True)
-            st.set_editor_property("color_gain", unreal.Vector4(1.02, 0.99, 1.02, 1.0))
+            st.set_editor_property("color_gain", unreal.Vector4(1.03, 1.00, 1.03, 1.0))
             pp.set_editor_property("settings", st)
             log("PPV exposure={:.2f} white_temp={:.0f}".format(envf("EXPOSURE", -0.45), envf("WHITE_TEMP", 6500.0)))
         except Exception as ex:

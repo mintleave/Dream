@@ -24,6 +24,8 @@
 - **R17 不足 / R18 下一步**：**水倒影仍无**（HDRI 天上加 SphereReflectionCapture / 拉满 Fresnel 都没云倒影）→ **R18 走 B：自建浅水镜面层**（屏幕空间 SceneColor 镜像 / SceneCapture2D 镜像相机 RT；浅水带/湿沙）；画面还偏白淡 → 调色（对比/饱和/蓝调+曝光分层）；HDRI 云静态；金色逆光/光晕、暮色/夜/彗星未做。
 - **R18（2026-12-27 凌晨，已完成 · 路线 B）**：自建「浅水镜面层」→ **天空/云的倒影进水里**。`M_ShallowMirror`（Unlit/Translucent/TwoSided）：`V=WP−CameraPos` → `R=(V.x,V.y,−V.z)` → `+LIFT .30` → 采样 `T_KloofendalSky` × MirrorGain .52 → Emissive；alpha = `bend(x)` 水侧遮罩 × MirrorAlpha .85 × 近岸渐隐（0.15→1）+ 小波纹扰动；`MirrorSheet`=Plane loc (250,−29900,−9.7)、scale (600,602,1)、NoCollision、sort priority 10。调色：contrast 1.16 / sat 1.32 / gain (1.02,.99,1.02)。图 `docs/reports/shinkai/08–12`；`verify_r18.py` → OK；`docs/10` §23、`docs/11` §2.20、`docs/16` §16.12。
 - **R18 不足 / R19 下一步**：是**假反射**（只反 HDRI 天空/云，不反人/岸/道具）；倒影偏白雾云絮、近岸略白、不到 01 的清晰镜面 → 调 alpha/lift/波纹，或试 SceneCapture2D 镜像相机 RT（倒影含人/岸）；未测性能；调色刚起步；金色逆光/光晕、暮色/夜/彗星未做。
+- **R19（2026-12-27 凌晨，已完成 · 镜面定型 + 调色 v2）**：LIFT 三档：0=只有地平线雾白（看不到云）、**.30=中部有云倒影（现选）**、.45=跑远/跑偏。调色 v2：contrast 1.22/1.20/1.18、sat 1.42/1.32/1.36、gain 1.03/1.00/1.03 → 更深天/更鲜海/更亮云（写进 r17 脚本）。图 `docs/reports/shinkai/13–17`；`verify_r19.py` → OK；`docs/10` §24、`docs/11` §2.21、`docs/16` §16.13。
+- **R20 候选**：金色逆光/光束/光晕（03/04）；镜像相机 RT 让倒影含人/岸（从水下看世界的背面剔除/clip plane 要处理）；湿沙倒影（alpha 遮罩放宽到 d 0..80）；Time 波纹动画；performance 测帧率；暮色/夜/彗星。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 

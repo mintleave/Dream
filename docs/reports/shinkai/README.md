@@ -39,6 +39,9 @@
 | `10-r18-final-A.png` | R18 最终 · 机位 A | 当前 `L_Beach` 状态（WIP 原型） |
 | `11-r18-final-B.png` | R18 最终 · 机位 B | 低机位看倒影 |
 | `12-r18-final-H.png` | R18 最终 · 高机位 H | 高机位看倒影 |
+| `13-r19-grade-compare-A.png` | 上 R18（调色 v1）vs 下 R19（调色 v2） | **R19**：对比 1.22 / 饱和 1.42 / gain 1.03 → 更深天、更鲜海、更亮云 |
+| `14-r19-lift-tests-A.png` | 3 格：lift .30（现选）/ 0（真镜像→雾白）/ .45（云倒影跑偏） | R19：反射抬升三档对比 |
+| `15-r19-final-A.png` / `16-r19-final-B.png` / `17-r19-final-H.png` | R19 最终 A / B / H 全图 | 当前 `L_Beach` 状态（WIP 原型） |
 
 ## 复现 / 脚本
 
@@ -68,3 +71,9 @@
 - 调色：contrast 1.16/1.14/1.12、sat 1.32/1.22/1.26、gain (1.02,.99,1.02)（写进 `r17_hdri_sky.py`）。
 - **是假反射**：只反 HDRI 天空/云，不反人/岸/道具；云倒影位置靠 LIFT 抬高（与天空云不对应）。→ R19：调质感 / 试 SceneCapture2D 镜像相机 RT（含人/岸）。
 - 复现：`scripts/ue/r18_mirror.py`（env `R18_ALPHA/GAIN/LIFT`；`R18_MIRROR=0` 删 actor）；`_downloads/r18_compose.py`；`_downloads/verify_r18.py` → OK；调色小试 `_downloads/r18_grade.py`（已并入 r17 脚本）。
+
+## R19（镜面定型 + 调色 v2）
+
+- LIFT 三档：0=只有地平线雾白；**.30=中部云倒影（现选）**；.45=跑远/跑偏。→ 保持 Alpha .85 / Gain .52 / Lift .30。
+- 调色 v2：contrast 1.22/1.20/1.18、sat 1.42/1.32/1.36、gain 1.03/1.00/1.03（写进 r17 脚本）。
+- 图 `13`（调色对比）、`14`（lift 三档）、`15–17`（最终 A/B/H）；`_downloads/r19_compose.py`；`_downloads/verify_r19.py` → OK。
