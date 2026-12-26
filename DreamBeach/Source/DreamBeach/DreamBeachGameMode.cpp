@@ -8,6 +8,16 @@
 #include "Camera/CameraComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "Engine/PostProcessVolume.h"
+#include "Engine/SkyLight.h"
+#include "Engine/StaticMeshActor.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
@@ -314,6 +324,173 @@ namespace
 	}
 }
 
+// ---------------------------------------------------------------------------
+// R47：游戏内切换四套 look（不改资产，只改当前世界的材质引用 + 灯光/雾/PPV 数值）。
+//   1 = day（默认，HDRI 蓝天 + 天空 grade/glow/rays/wind）  2 = golden（金色黄昏）
+//   3 = night（星空 + 大彗星 + 流星群）                     4 = dusk（暮色 + 暖光晕/风线）
+// 镜面层用 r18_mirror.py 的 R18_MATNAME 预生成的 4 份材质（M_ShallowMirror[_Golden/_Night/_Dusk]），
+// 每个变体里烤了各自的天空 cube / GAIN / ALPHA / LIFT / MSAT / MGAM —— 运行时只换材质引用。
+// 数值与 Look-Switch.ps1 的离线状态一致（R39 回归读回）；启动时可用 -DreamLook=<name> 测试。
+// ---------------------------------------------------------------------------
+namespace
+{
+	struct FLookDef
+	{
+		const TCHAR* Name;
+		const TCHAR* SkyMat;
+		const TCHAR* MirrorMat;
+		float DomeYaw;
+		float SunPitch;
+		float SunYaw;
+		float SunInt;
+		float SunTemp;
+		float SkyInt;
+		float FogR;
+		float FogG;
+		float FogB;
+		float FogDensity;
+		float Exposure;
+		float Ctr;
+		float Ctg;
+		float Ctb;
+		float SatR;
+		float SatG;
+		float SatB;
+		float GainR;
+		float GainG;
+		float GainB;
+		float Bloom;
+		float BloomThr;
+		float Flare;
+	};
+
+	static const FLookDef GLookDefs[4] = {
+		// name, sky mat, mirror mat, domeYaw, sunPitch, sunYaw, sunInt, sunTemp, skyInt, fogRGB, fogDensity, exposure,
+		// contrast rgb, saturation rgb, gain rgb, bloom, bloomThr, flare
+		{ TEXT("day"), TEXT("/Game/Materials/M_Sky_ShinkaiHDRI"), TEXT("/Game/Materials/M_ShallowMirror"),
+			0.0f, -48.5f, 35.0f, 4.0f, 5600.0f, 1.0f, 0.50f, 0.66f, 0.88f, 0.0025f, -0.45f,
+			1.24f, 1.22f, 1.20f, 1.60f, 1.46f, 1.52f, 1.03f, 1.00f, 1.03f, 1.5f, 0.5f, 1.2f },
+		{ TEXT("golden"), TEXT("/Game/Materials/M_Sky_ShinkaiSunset"), TEXT("/Game/Materials/M_ShallowMirror_Golden"),
+			0.0f, -14.0f, 39.0f, 10.0f, 3000.0f, 0.55f, 0.80f, 0.62f, 0.52f, 0.0030f, -0.35f,
+			1.22f, 1.20f, 1.18f, 1.42f, 1.32f, 1.36f, 1.03f, 1.00f, 1.03f, 1.0f, 0.6f, 0.3f },
+		{ TEXT("night"), TEXT("/Game/Materials/M_Sky_ShinkaiNight"), TEXT("/Game/Materials/M_ShallowMirror_Night"),
+			-144.0f, -40.0f, 35.0f, 0.2f, 7200.0f, 0.45f, 0.03f, 0.05f, 0.11f, 0.0025f, -1.50f,
+			1.10f, 1.10f, 1.10f, 1.28f, 1.28f, 1.28f, 1.00f, 1.00f, 1.00f, 1.5f, 0.5f, 0.4f },
+		{ TEXT("dusk"), TEXT("/Game/Materials/M_Sky_ShinkaiDusk"), TEXT("/Game/Materials/M_ShallowMirror_Dusk"),
+			-126.0f, -12.0f, -89.0f, 1.6f, 3600.0f, 0.80f, 0.46f, 0.40f, 0.56f, 0.0030f, -0.65f,
+			1.18f, 1.18f, 1.18f, 1.44f, 1.44f, 1.44f, 1.00f, 1.00f, 1.00f, 1.4f, 0.5f, 0.8f },
+	};
+
+	int32 LookIndexFromName(const FString& In)
+	{
+		const FString Lower = In.ToLower();
+		for (int32 i = 0; i < 4; ++i)
+		{
+			if (Lower == GLookDefs[i].Name)
+			{
+				return i;
+			}
+		}
+		return -1;
+	}
+}
+
+void ADreamBeachGameMode::ApplyLook(int32 LookIndex)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	LookIndex = FMath::Clamp(LookIndex, 0, 3);
+	const FLookDef& Lk = GLookDefs[LookIndex];
+	int32 Touched = 0;
+
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		AActor* A = *It;
+		const FString Label = A->GetActorLabel();
+		if (Label == TEXT("SkyDomeHDRI"))
+		{
+			if (UStaticMeshComponent* SMC = A->FindComponentByClass<UStaticMeshComponent>())
+			{
+				if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, Lk.SkyMat))
+				{
+					SMC->SetMaterial(0, M);
+					++Touched;
+				}
+			}
+			A->SetActorRotation(FRotator(0.0f, Lk.DomeYaw, 0.0f));
+		}
+		else if (Label == TEXT("MirrorSheet") || Label == TEXT("WetMirrorStrip"))
+		{
+			if (UStaticMeshComponent* SMC = A->FindComponentByClass<UStaticMeshComponent>())
+			{
+				if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, Lk.MirrorMat))
+				{
+					SMC->SetMaterial(0, M);
+					++Touched;
+				}
+			}
+		}
+		else if (Label == TEXT("Sun"))
+		{
+			A->SetActorRotation(FRotator(Lk.SunPitch, Lk.SunYaw, 0.0f));
+			if (UDirectionalLightComponent* C = A->FindComponentByClass<UDirectionalLightComponent>())
+			{
+				C->SetIntensity(Lk.SunInt);
+				C->SetUseTemperature(true);
+				C->SetTemperature(Lk.SunTemp);
+				++Touched;
+			}
+		}
+		else if (Label == TEXT("SkyLight"))
+		{
+			if (USkyLightComponent* C = A->FindComponentByClass<USkyLightComponent>())
+			{
+				C->SetIntensity(Lk.SkyInt);
+				C->RecaptureSky();
+				++Touched;
+			}
+		}
+		else if (Label == TEXT("HeightFog"))
+		{
+			if (UExponentialHeightFogComponent* C = A->FindComponentByClass<UExponentialHeightFogComponent>())
+			{
+				C->SetFogDensity(Lk.FogDensity);
+				C->SetFogInscatteringColor(FLinearColor(Lk.FogR, Lk.FogG, Lk.FogB, 1.0f));
+				++Touched;
+			}
+		}
+		else if (Label == TEXT("GlobalPPL"))
+		{
+			if (APostProcessVolume* P = Cast<APostProcessVolume>(A))
+			{
+				FPostProcessSettings& S = P->Settings;
+				S.bOverride_AutoExposureBias = true;
+				S.AutoExposureBias = Lk.Exposure;
+				S.bOverride_ColorContrast = true;
+				S.ColorContrast = FVector4(Lk.Ctr, Lk.Ctg, Lk.Ctb, 1.0);
+				S.bOverride_ColorSaturation = true;
+				S.ColorSaturation = FVector4(Lk.SatR, Lk.SatG, Lk.SatB, 1.0);
+				S.bOverride_ColorGain = true;
+				S.ColorGain = FVector4(Lk.GainR, Lk.GainG, Lk.GainB, 1.0);
+				S.bOverride_BloomIntensity = true;
+				S.BloomIntensity = Lk.Bloom;
+				S.bOverride_BloomThreshold = true;
+				S.BloomThreshold = Lk.BloomThr;
+				S.bOverride_LensFlareIntensity = true;
+				S.LensFlareIntensity = Lk.Flare;
+				++Touched;
+			}
+		}
+	}
+
+	CurrentLookIndex = LookIndex;
+	LookHintTime = World->GetTimeSeconds();
+	UE_LOG(LogTemp, Log, TEXT("[DreamLook] applied %s (touched=%d)"), Lk.Name, Touched);
+}
+
 ADreamBeachGameMode::ADreamBeachGameMode()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -339,6 +516,20 @@ void ADreamBeachGameMode::BeginPlay()
 	GetWorldTimerManager().SetTimer(DebugViewTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
 	{
 		ApplyDreamDebugView(this);
+		// R47：启动时可直接切 look（-DreamLook=golden / night / dusk / day）；默认 day 不动
+		FString LookSpec;
+		if (FParse::Value(FCommandLine::Get(), TEXT("DreamLook="), LookSpec))
+		{
+			const int32 Idx = LookIndexFromName(LookSpec);
+			if (Idx >= 0)
+			{
+				ApplyLook(Idx);
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("[DreamLook] unknown look '%s'"), *LookSpec);
+			}
+		}
 	}), 0.6f, false);
 }
 
@@ -354,6 +545,17 @@ void ADreamBeachGameMode::Tick(float DeltaSeconds)
 		if (bFpsLog)
 		{
 			UE_LOG(LogTemp, Log, TEXT("[DreamFps] enabled (warmup 3s, window 60 frames)"));
+		}
+	}
+	// R47：游戏内按 1/2/3/4 切 look（day / golden / night / dusk）。不带按键时什么都不变。
+	if (UWorld* W = GetWorld())
+	{
+		if (APlayerController* PC = W->GetFirstPlayerController())
+		{
+			if (PC->WasInputKeyJustPressed(EKeys::One)) { ApplyLook(0); }
+			else if (PC->WasInputKeyJustPressed(EKeys::Two)) { ApplyLook(1); }
+			else if (PC->WasInputKeyJustPressed(EKeys::Three)) { ApplyLook(2); }
+			else if (PC->WasInputKeyJustPressed(EKeys::Four)) { ApplyLook(3); }
 		}
 	}
 	if (!bFpsLog || !GetWorld())

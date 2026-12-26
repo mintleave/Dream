@@ -2468,6 +2468,64 @@ Shot-Play.ps1 -FollowCam "16,45"   -PlayerAt "250,480" -Name r46_golden_up  -Del
 
 - golden 的 HDRI（kloppenheim_06）西侧（yaw −90）是落日暖云、东侧（yaw 45）还是蓝天；**没有** glow/rays/wind（那是 day/dusk 的材质才有）——golden 的太阳/云是 HDRI 自带的。
 - 切回 day：第一次 `r18_mirror` 后 `verify_r31` 读回 gain=.52（**老怪癖又出现**，见 `docs/11` §2.39/§2.44）→ 再跑一次 r18 → 读回 `.65`，`RESULT: OK`。
+
+---
+
+## 48. 第四十七轮（R47）：运行时切 look —— `-DreamLook=` 启动参数 + 游戏内 1–4 键（2026-12-27 凌晨）
+
+> 之前四套 look 只能回编辑器跑 `Look-Switch.ps1`（离线改地图）。这轮让 **同一份 L_Beach 运行时切**：C++ 改材质引用 + 灯光/雾/PPV 数值，不跑任何编辑器脚本。
+> 图：`93-r47-runtime-look-switch-4looks.png`（四套 `-DreamLook=` 截图 2×2，全部与参考对齐）。**当前保存状态 = day（`verify_r31` / `verify_looks` OK）**。
+
+### 48.1 做法
+
+1. **镜面材质变体**：`r18_mirror.py` 支持 `R18_MATNAME`（默认 `M_ShallowMirror`）→ 用 `Look-Switch` 同款 env 预生成 3 份：
+   - `M_ShallowMirror_Golden`（T_KloppenheimSky / GAIN .52 / ALPHA .85 / LIFT .30 / MSAT 1 / MGAM 1）
+   - `M_ShallowMirror_Night`（T_RoglandNightSky / LIFT .30）
+   - `M_ShallowMirror_Dusk`（T_QwantaniDuskSky / LIFT .30）
+   每份把**各自的天空 cube + 参数**烤在材质里（~19KB）；`M_ShallowMirror` 仍是 day。地图里 actor 默认仍引用 `M_ShallowMirror`。
+2. **C++**（`DreamBeachGameMode.cpp`）：`GLookDefs[4]` 数值表（来自 R39 读回）→ `ApplyLook(0..3)`：
+   - `SkyDomeHDRI`：`SetMaterial(0, 天空材质)` + 设 yaw；
+   - `MirrorSheet` + `WetMirrorStrip`：`SetMaterial(0, 镜面变体)`；
+   - `Sun`：rotation + `SetIntensity` + `SetUseTemperature(true)` + `SetTemperature`；
+   - `SkyLight`：`SetIntensity` + `RecaptureSky()`；
+   - `HeightFog`：`SetFogDensity` + `SetFogInscatteringColor`；
+   - `GlobalPPL`：`Settings` 的 exposure / contrast / saturation / gain / bloom / bloomThreshold / lensFlareIntensity（+ bOverride）。
+   - 用 `GetActorLabel()` 找 actor（editor binary `-game` 下可用）。
+3. **触发**：`-DreamLook=day|golden|night|dusk`（启动 0.6s 后，测试/快捷方式用）；`Tick` 里 `WasInputKeyJustPressed(EKeys::One..Four)` → 1=day / 2=golden / 3=night / 4=dusk；HUD 左上显示「风格 [1-4]: xxx」3.5 秒（`DreamBeachHUD.cpp` 读 GameMode 的 `CurrentLookIndex` / `LookHintTime`）。
+4. `Shot-Play.ps1` 加 `-Look` 参数（透传 `-DreamLook=`）。
+
+### 48.2 验证（`-DreamLook=` 路径，✅）
+
+| 启动 | 图 | vs 参考 | 结果 |
+|---|---|---|---|
+| 无 `-DreamLook` | `r47_day` | 70 差 **0.77** | day ✓ |
+| `-DreamLook=golden` | `r47_golden` | 71 差 **0.84** | golden ✓ |
+| `-DreamLook=night`（pitch 10 机位）| `r47_night` | 72 差 **0.45** | night ✓ |
+| `-DreamLook=dusk` | `r47_dusk` | 79（R41 版）差 **0.96** | dusk ✓ |
+
+- 日志：`[DreamLook] applied golden (touched=7)` / night / dusk（touched=7：dome + 2 镜面 + sun + skylight + fog + PPV）。
+- 图 `93` = 四格 2×2；均未跑编辑器脚本（同一份 `L_Beach` 只改了运行时状态）。
+- 运行时切换**不写回地图**：重启后回到保存的 day；要改默认还是用 `Look-Switch.ps1`。
+
+### 48.3 按键路径：**未验证成功**（需实机确认）
+
+- 用 `WScript.Shell.AppActivate` + `SendKeys('2')` 试按（`-DreamShot=22` 整段跑完）：**没有 `[DreamLook]` 日志、截图仍是 day**（vs 同机位 `r47_day` 天空 0.63 / 沙 0.53 一致，只有水区 39.9 —— 那是 T=22.6 vs 13.2 的波浪相位差）→ 按键没触发。
+- 不确定是 SendKeys 没送进游戏窗口，还是 `WasInputKeyJustPressed` 在 `-game` 下不响应数字键 → **1–4 键要你实机按一下确认**；不管按键如何，`-DreamLook=` 启动参数是已验证可用的。
+
+### 48.4 数值表（`GLookDefs`，与 Look-Switch 离线状态一致）
+
+| look | sky mat / mirror mat | dome yaw | Sun (p/y/int/temp) | SkyLight | Fog rgb / dens | PPV exp / contrast / sat / gain / bloom / thr / flare |
+|---|---|---|---|---|---|---|
+| day | M_Sky_ShinkaiHDRI / M_ShallowMirror | 0 | −48.5/35/4.0/5600 | 1.00 | (.50,.66,.88)/.0025 | −.45 / 1.24·1.22·1.20 / 1.60·1.46·1.52 / 1.03·1.00·1.03 / 1.5 / .5 / 1.2 |
+| golden | M_Sky_ShinkaiSunset / ..._Golden | 0 | −14/39/10/3000 | 0.55 | (.80,.62,.52)/.003 | −.35 / 1.22·1.20·1.18 / 1.42·1.32·1.36 / 1.03·1.00·1.03 / 1.0 / .6 / .3 |
+| night | M_Sky_ShinkaiNight / ..._Night | −144 | −40/35/.2/7200 | 0.45 | (.03,.05,.11)/.0025 | −1.50 / 1.10 / 1.28 / 1.0 / 1.5 / .5 / .4 |
+| dusk | M_Sky_ShinkaiDusk / ..._Dusk | −126 | −12/−89/1.6/3600 | 0.80 | (.46,.40,.56)/.003 | −.65 / 1.18 / 1.44 / 1.0 / 1.4 / .5 / .8 |
+
+### 48.5 备注
+
+- 所有 `GetActorLabel()` 依赖 editor binary（`UnrealEditor.exe -game`）；打包发布版里 label 不保证有 → 要发布得换成按类/组件找（未做）。
+- 运行时切 look 后 `verify_r31`/`verify_looks` 读的是**保存的**地图状态 → 仍是 day（它们跑编辑器进程，不跑游戏）。要验运行时效果看 `-DreamLook=` 截图。
+- 资产变化：+3 个镜面变体（`M_ShallowMirror_Golden/Night/Dusk`）；`M_ShallowMirror.uasset` 与 `L_Beach.umap` 重新保存（day 状态不变，verify OK）。
 - 切回 day + 重跑 r18 → `verify_r31` **OK**。
 
 ---

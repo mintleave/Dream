@@ -80,6 +80,8 @@
 - **R46 候选**：等用户定；UI/按键切换（4 风格）；暮色深化 #2（云塔/灯/流星）；god rays 换路子；「1:1 关键帧」构图近似；流星动效加强。
 - **R46（2026-12-27 凌晨，已完成 · golden 仰望 + 沙滩侧机位）**：golden `-FollowCam "16,-90"` → `89`（落日暖云+金色日光+大积云）；`"22,-100"` → `90`（云更高）；`"16,45"` → `91`（沙滩侧：棕榈/太阳伞/躺椅/橙色岩石）；`92` = 四 look 仰望 2×2。不改参数；回 day 时 r18 跑两次才读回 gain .65（老怪癖复现），`verify_r31` OK。图 `docs/reports/shinkai/89–92`；`docs/10` §47、`docs/11` §2.44、`docs/16` §16.40、`docs/17` 更新。
 - **R47 候选**：等用户定；UI/按键切换（4 风格）；暮色深化 #2（云塔/灯/流星）；god rays 换路子；「1:1 关键帧」构图近似；流星动效加强。
+- **R47（2026-12-27 凌晨，已完成 · 运行时切 look）**：`r18_mirror.py` 加 `R18_MATNAME` → 预生成 `M_ShallowMirror_Golden/Night/Dusk`（各自天空 cube + 参数烤进材质）；C++ `ADreamBeachGameMode::ApplyLook(0..3)` + `GLookDefs[4]`（day/golden/night/dusk 的 sky/mirror 材质、dome yaw、Sun、SkyLight、Fog、PPV），按 actor label 找 7 个 actor 运行时改；`-DreamLook=day|golden|night|dusk`（启动 0.6s 后）+ Tick 里 `EKeys::One..Four` + HUD 3.5s 提示 + `Shot-Play.ps1 -Look`。验证 `-DreamLook=`：day .77 / golden .84 / night .45 / dusk .96（vs 70/71/72/79）；`[DreamLook] applied X (touched=7)`；图 `93`。**按键未验证成功**（SendKeys '2' 无日志、仍 day）→ 待实机确认。保存状态 = day（verify OK）。`docs/10` §48、`docs/11` §2.45、`docs/16` §16.41、`docs/17` 更新。
+- **R48 候选**：等用户定；按键实机确认/修（若 1–4 不灵）；暮色深化 #2（云塔/灯/流星）；god rays 换路子；「1:1 关键帧」构图近似；流星动效加强；打包版 actor 查找（不靠 GetActorLabel）。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 

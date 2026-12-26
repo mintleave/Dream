@@ -23,6 +23,7 @@ param(
     [int]$ResY = 768,
     [string]$ExecCmds = '',
     [string]$PlayerAt = '',
+    [string]$Look = '',
     [switch]$WaterDump,
     [switch]$FpsLog,
     [switch]$KeepGame
@@ -50,6 +51,7 @@ $argList = @(
 if ($FollowCam) { $argList += "-DreamFollow=$FollowCam" } else { $argList += "-DreamView=$View" }
 if ($ExecCmds) { $argList += "-ExecCmds=$ExecCmds" }
 if ($PlayerAt) { $argList += "-DreamPlayerAt=$PlayerAt" }
+if ($Look) { $argList += "-DreamLook=$Look" }
 if ($WaterDump) { $argList += '-DreamWaterDump' }
 if ($FpsLog) { $argList += '-DreamFpsLog' }
 Start-Process $ue -ArgumentList $argList | Out-Null

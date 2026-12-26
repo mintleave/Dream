@@ -12,7 +12,8 @@ log = lambda m: unreal.log("[R18] {}".format(m))
 MAP = "/Game/Maps/L_Beach"
 DONE = r"D:\Project\Dream\_downloads\r18_done.txt"
 MAT_DIR = "/Game/Materials"
-MAT_NAME = "M_ShallowMirror"
+# R47: R18_MATNAME 可写到别的材质名（做 golden/night/dusk 的镜面材质变体，供游戏内切换用）
+MAT_NAME = os.environ.get("R18_MATNAME", "M_ShallowMirror")
 MAT_PATH = MAT_DIR + "/" + MAT_NAME
 ACTOR = "MirrorSheet"
 

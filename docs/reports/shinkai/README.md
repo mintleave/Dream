@@ -91,6 +91,7 @@
 | `89-r46-golden-up-A.png` / `90-r46-golden-up-B.png` | R46 golden 仰望（pitch 16/yaw −90、pitch 22/yaw −100）| 落日暖云 + 金色日光 |
 | `91-r46-golden-beachside.png` | R46 golden 沙滩侧（pitch 16 / yaw 45）| 棕榈树/太阳伞/躺椅/橙色岩石 |
 | `92-r46-4looks-sun-hero-2x2.png` | R46 四套 look 的仰望 2×2（day 82 / golden 89 / night 86 / dusk 84）| — |
+| `93-r47-runtime-look-switch-4looks.png` | R47 运行时切 look（`-DreamLook=` 四套 2×2，vs 70/71/72/79 差 .77/.84/.45/.96）| 同一份 L_Beach |
 
 ## 复现 / 脚本
 
@@ -255,3 +256,8 @@
 ## R46（golden 仰望 + 沙滩侧）
 
 - golden `16,-90` → `89`；`22,-100` → `90`；`16,45` → `91`（沙滩道具）；`92` = 四 look 仰望 2×2。`docs/10` §47、`docs/11` §2.44。
+
+## R47（运行时切 look：`-DreamLook=` + 1–4 键）
+
+- 镜面变体 `M_ShallowMirror_Golden/Night/Dusk` + C++ `ApplyLook`；`-DreamLook=` 四套对齐（图 `93`）；按键待实机确认。
+- `docs/10` §48、`docs/11` §2.45、`docs/16` §16.41。
