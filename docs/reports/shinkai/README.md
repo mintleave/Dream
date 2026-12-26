@@ -61,6 +61,8 @@
 | `43-r26-final-A.png` / `44-r26-final-B.png` / `45-r26-final-H.png` | R26 最终 A / B / H 全图 | 当前 `L_Beach` 状态 |
 | `46-r27-before-after-A.png` | 上 R26（倒影淡、水偏浅）vs 下 R27（倒影同 sky grade → 深蓝镜面） | **R27 倒影 grade**：水更蓝 |
 | `47-r27-final-A.png` / `48-r27-final-B.png` / `49-r27-final-H.png` | R27 最终 A / B / H 全图 | 当前 `L_Beach` 状态 |
+| `50-r28-before-after-A.png` | 上 R27（无风线）vs 下 R28（两条细白弧线） | **R28 风线**：天空材质 glow Custom 里加 wind |
+| `51-r28-final-A.png` / `52-r28-final-B.png` / `53-r28-final-H.png` | R28 最终 A / B / H 全图 | 当前 `L_Beach` 状态 |
 
 ## 复现 / 脚本
 
@@ -140,3 +142,8 @@
 
 - `r18_mirror.py` 在 `[ts×Gain]` 后加 mirror grade Custom：`lerp(lum,c,MSAT)` → `pow(c,MGAM)`，默认 MSAT 1.5 / MGAM 1.18（env `R18_MSAT/MGAM`）。
 - 图 `46`（前后）、`47–49`（A/B/H）；`_downloads/r27_compose.py`；`_downloads/verify_r27.py` → OK（`M_ShallowMirror` 26 表达式）。
+
+## R28（风线）
+
+- `r22_sunglow.py` glow Custom 加 wind：两条世界方向曲线（f1/f2），`w=exp(−(f/width)²)`，`wind=(w1+.7w2)·smoothstep(.02,.12,d.z)·0.45` → `g+=wind`；env `R22_WIND/WIND_I`。
+- 图 `50`（前后）、`51–53`（A/B/H）；`_downloads/r28_compose.py`；`_downloads/verify_r28.py` → OK（`M_Sky_ShinkaiHDRI` 12 表达式）。

@@ -67,6 +67,7 @@ def build_material(mel, m, tex, gain_v, glow_on, yaw, elev, i1, p1, i2, p2):
     yr, er = math.radians(yaw), math.radians(elev)
     sx, sy, sz = math.cos(er) * math.cos(yr), math.cos(er) * math.sin(yr), math.sin(er)
     rn, ri, rp = envf("RAYS_N", 9.0), envf("RAYS_I", 0.5), envf("RAYS_P", 6.0)
+    wind_i = envf("WIND_I", 0.45) if envf("WIND", 1.0) >= 0.5 else 0.0
     code = (
         "float3 d = normalize(WP);\n"
         "float3 S = float3({:.5f}, {:.5f}, {:.5f});\n"
@@ -77,8 +78,14 @@ def build_material(mel, m, tex, gain_v, glow_on, yaw, elev, i1, p1, i2, p2):
         "float ang = atan2(dot(d, up2), dot(d, rt));\n"
         "float rays = pow(c, 6.0) * pow(saturate(0.5 + 0.5*cos(ang*{:.1f} + 0.7)), {:.1f}) * {:.3f};\n"
         "g += rays;\n"
+        "float f1 = d.z - (0.125 + 0.055*sin(d.x*4.5 + 0.6) + 0.025*sin((d.x + d.y)*7.0));\n"
+        "float f2 = d.z - (0.070 + 0.035*sin(d.x*3.0 + 2.1) + 0.02*sin(d.y*6.0 + 1.0));\n"
+        "float w1 = exp(-pow(f1/0.0045, 2.0));\n"
+        "float w2 = exp(-pow(f2/0.0035, 2.0));\n"
+        "float wind = (w1 + 0.7*w2) * smoothstep(0.02, 0.12, d.z) * {:.3f};\n"
+        "g += wind;\n"
         "return float3(g*1.00, g*0.96, g*0.86);\n"
-    ).format(sx, sy, sz, p1, i1, p2, i2, rn, rp, ri)
+    ).format(sx, sy, sz, p1, i1, p2, i2, rn, rp, ri, wind_i)
     cu = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -700, 500)
     cu.set_editor_property("code", code)
     cu.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)

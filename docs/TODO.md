@@ -42,6 +42,8 @@
 - **R27 候选**：湿沙条带边缘修；sparkle 按太阳/菲涅尔调制；测帧率；真·光束/丁达尔；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星；镜像相机 RT（含人/岸）。
 - **R27（2026-12-27 凌晨，已完成 · 倒影 sky grade）**：R26 天空加了 grade 但倒影采未调色 cube → 倒影淡、水浅；`r18_mirror.py` 在 `[ts×Gain]` 后加 mirror grade Custom（`lerp(lum,c,MSAT)` → `pow(c,MGAM)`；默认 **MSAT 1.5 / MGAM 1.18**，env `R18_MSAT/MGAM`）。→ waterMid 106/174/203 → **80/170/209**（参考 01 约 91/149/204）；远水 31/164/215；与 R26 差 mean 3.41。r27b（1.65/1.22）略深未选。图 `docs/reports/shinkai/46–49`；`verify_r27` → OK（26 表达式）；`docs/10` §32、`docs/11` §2.29、`docs/16` §16.21。
 - **R28 候选**：湿沙条带边缘修；sparkle 按太阳/菲涅尔调制；测帧率；动 Ocean 水色（Scattering/Absorption）让近岸浅水也更深蓝；真·光束/丁达尔；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星。
+- **R28（2026-12-27 凌晨，已完成 · 风线）**：`r22_sunglow.py` glow Custom 加 wind：两条世界方向曲线 `f1=d.z−(0.125+0.055sin(4.5dx+.6)+0.025sin(7(dx+dy)))`、`f2=d.z−(0.070+0.035sin(3dx+2.1)+0.02sin(6dy+1))`；宽度 .0045/.0035；`wind=(w1+.7w2)·smoothstep(.02,.12,d.z)·0.45` → `g+=wind`；env `R22_WIND/WIND_I`。迭代 r28a（画顶裁掉）→ r28b（太粗）→ **r28c/final（细线选）**。图 `docs/reports/shinkai/50–53`；`verify_r28` → OK（`M_Sky_ShinkaiHDRI` 12 表达式）；`docs/10` §33、`docs/11` §2.30、`docs/16` §16.22。2D 图案：只在天上、不映水里、不随云遮挡、静止。
+- **R29 候选**：湿沙条带边缘修；sparkle 按太阳/菲涅尔调制；测帧率；动 Ocean 水色（Scattering/Absorption）；真·光束/丁达尔；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 
