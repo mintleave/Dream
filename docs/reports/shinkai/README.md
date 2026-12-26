@@ -65,6 +65,9 @@
 | `51-r28-final-A.png` / `52-r28-final-B.png` / `53-r28-final-H.png` | R28 最终 A / B / H 全图 | 当前 `L_Beach` 状态 |
 | `54-r29-evolution-filmstrip.png` | **R29 演进长图**：R14→R29 共 15 格（机位 A） | 一眼看到画风转向后的全部变化 |
 | `55-r29-hero-A.png` / `56-r29-hero-B.png` | R29 hero 1280×720（A / B） | 当前最佳画面（= r29_hero_A/B） |
+| `57-r30-day-vs-night.png` | 上 R28 白天（默认）vs 下 R30 夜/彗星（备选） | **R30 夜/彗星**：夜 HDRI + 程序化彗星；默认仍白天 |
+| `58-r30-night-pitch10.png` | R30 夜 · 机位 pitch +10（主图） | 星空+银河+彗星完整 |
+| `59-r30-night-pitch6.png` | R30 夜 · 机位 pitch +6 | 另一机位 |
 
 ## 复现 / 脚本
 
@@ -154,3 +157,8 @@
 
 - 没有改画面：`_downloads/r29_compose.py` 拼了演进长图 `54`（R14→R29 15 格）与 hero `55/56`（1280×720 A/B；Shot-Play `-ResX 1920` 实际出 1280×720）。
 - 盘点/差距审计/需要用户做的事/下一阶段路线 → `docs/16` §16.23。
+
+## R30（夜 / 彗星 · 备选）
+
+- HDRI `rogland_clear_night`（CC0）→ `T_RoglandNightSky`；`M_Sky_ShinkaiNight`（`scripts/ue/r30_night_sky.py`）：z≥.02、grade+tint、低空 mask→深蓝、程序化彗星；Sun −40/35/.2/7200K、SkyLight .45、exposure −1.5、flare .4、dome yaw −144；镜面采夜 HDRI。
+- 图 `57`（昼 vs 夜）、`58`（pitch10）、`59`（pitch6）；`_downloads/r30_compose.py`。**默认不改**（回退后 `verify_r28` OK）。

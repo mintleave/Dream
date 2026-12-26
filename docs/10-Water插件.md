@@ -2024,6 +2024,41 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 
 ---
 
+## 34. 第三十轮（R30）：夜 / 彗星备选（参考 02《你的名字》）（2026-12-27 凌晨）
+
+> 参考 02 的**星空 + 彗星**。做了第三个 mood 备选：夜 HDRI（Poly Haven CC0 `rogland_clear_night`）+ 程序化彗星；**默认仍是白天蓝天**（已回退，`verify_r28` OK）。
+> 图：`docs/reports/shinkai/57`（白天 vs 夜对比）、`58`（夜 pitch 10，主图）、`59`（夜 pitch 6）；脚本 `scripts/ue/r30_night_sky.py`；新资产 `T_RoglandNightSky` / `M_Sky_ShinkaiNight`。
+
+### 34.1 做法
+
+- **夜 HDRI**：`rogland_clear_night` 4K（CC0，Greg Zaal；银河拱 + 满天星）→ `T_RoglandNightSky`（TextureCube）。
+- **新材质 `M_Sky_ShinkaiNight`**（Unlit/TwoSided/IsSky）：
+  - 采样方向：`normalize(WP)`，z 钳到 ≥0.02（避免看到 HDRI 下半的地面）；`× gain .55` → grade（`lerp(lum,c,1.25)` → `pow 1.0` → `× tint (0.62,0.78,1.18)` 偏蓝）。
+  - **低空遮罩**：`smoothstep(0.10, 0.42, d.z)` 把 elev <5.7°→24° 的天空渐隐到深蓝 `(0.010,0.017,0.040)` → 盖掉 HDRI 的岩石/地形剪影。
+  - **程序化彗星**（Custom）：头 `H=(yaw −118°, elev 16°)`，尾朝 `T=(yaw −55°, elev 34°)`；在 H→T 的大圆上：`u=atan2(dot(d,Tdir),dot(d,H))`（沿尾）、`side=dot(d,N)`（离大圆）；尾 `exp(−(side/(0.005+0.035u))²)·exp(−u/0.22)`，颜色 **紫→蓝**渐变；头 `exp(−(u²+side²)/3e-5)×4` 亮白；Add 进 Emissive。
+  - （没有 glow / rays / wind / sky grade —— 那些是白天材质的，夜材质另建。）
+- **环境**：Sun pitch −40°/yaw35/**0.2**/7200K（冷月光）；SkyLight **.45**；exposure **−1.5**；lens flare **.4**；PPV contrast 1.10 / sat 1.28 / gain (1,1,1)；Fog (0.03,0.05,0.11)/.0025；`SkyDomeHDRI` 材质→ `M_Sky_ShinkaiNight`，yaw **−144°**（把银河转到正前方）；倒影：`R18_SKY_TEX=/Game/Environment/Sky/T_RoglandNightSky` 跑 `r18_mirror.py`（mirror 其它默认）。
+- **机位**：夜用 `-FollowCam "10,-90" -PlayerAt "250,480"`（pitch +10 看更多天）→ `58`；另 `pitch 6` → `59`。
+
+### 34.2 迭代（踩的坑）
+
+| 次 | 结果 |
+|---|---|
+| r30a（默认 exposure −.15 / SkyLight 1.6 / zmin .035） | 像「蓝调白天」；**HDRI 的远山/树剪影**横在海上（rogland 的岩石升到 ~20°）|
+| r30b（exp −1.2 / sky .7 / sun .3 / **zmin .10**）| 变暗了，但**剪影还在**（岩石高于 5.7°）|
+| r30c（**zmin .35**）| 剪影没了，但**星星被拉成一条条竖纹**：把 z 钳到常数后，所有低空方向都采到同一圈 elev 20° 的天空 → 竖直拉伸 |
+| r30d（**低空 mask .22–.40** + 机位 pitch 6 + 彗星抬到 elev 16）| 遮罩+机位切掉剪影；星空/银河/彗星出来了；但 flare 光斑明显（flare 1.2）|
+| r30e（mask .10–.42、exp −1.5、sky .45、sun .2、**flare .4**）| 过渡更柔、更暗一点 → 可（pitch 6 图 59）|
+| **r30f（pitch 10）** | 天更多、彗星完整（紫→蓝长尾）→ **主图 58 / 对比 57** |
+
+### 34.3 决定 / 复现 / 不足
+
+- **默认不改**：`git checkout -- DreamBeach/Content/Maps/L_Beach.umap DreamBeach/Content/Materials/M_ShallowMirror.uasset` 回退；`verify_r28` → **OK**（白天蓝天状态原样）。夜素材/脚本入库当备选。
+- 复现：跑 `r30_night_sky.py`（默认 = 选定的夜参数，含 mask/彗星/曝光）→ `R18_SKY_TEX=/Game/Environment/Sky/T_RoglandNightSky` 跑 `r18_mirror.py` → `Shot-Play.ps1 -FollowCam "10,-90" -PlayerAt "250,480" -Delay 12.59`。回白天：`git checkout` 或跑 `r17`+`r22`+`r18_mirror` 默认。
+- 不足：低空那条**深蓝暗带**看得出（遮罩的副作用，没有真云/雾过渡）；HDRI 的地形只能靠遮罩盖；无夜云；彗星是程序化直线尾（不是 02 那种分叉大彗星）；夜海几乎看不到倒影（夜 HDRI 暗）；星空/彗星静止；残留一点 flare 光斑。
+
+---
+
 ## 33. 第二十八轮（R28）：「风线」—— 天空上的细白弧线（2026-12-27 凌晨）
 
 > 参考 01/06 里天上飘着的**细白弧线（风线）**——新海诚空镜的情绪符号。在天空材质的 glow Custom 里按世界方向加两条细线。

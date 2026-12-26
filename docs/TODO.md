@@ -46,6 +46,8 @@
 - **R29 候选**：湿沙条带边缘修；sparkle 按太阳/菲涅尔调制；测帧率；动 Ocean 水色（Scattering/Absorption）；真·光束/丁达尔；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星。
 - **R29（2026-12-27 凌晨，已完成 · 阶段盘点）**：不调画面，做盘点：演进长图 `docs/reports/shinkai/54-r29-evolution-filmstrip.png`（R14→R29 共 15 格）+ hero 1280×720 A/B（`55/56`，Shot-Play `-ResX 1920 -ResY 1080` 实际输出 1280×720）；`docs/16` §16.23 = 14 轮做了什么 / 差距审计（天空 112/149/187 vs 参考 83/169/231；水 80/170/209 vs 91/149/204；缺真反射/物件/手绘感）/ **需要用户做的 6 件事** / 下一阶段路线 A–E。
 - **R30 候选**：等用户选（蓝天/金色/切换 + 指一个 1:1 镜头 + 是否允许动水色）；不动则做夜/彗星（02）或 Ocean 水色 A/B 或湿沙边缘/sparkle 调制。
+- **R30（2026-12-27 凌晨，已完成 · 夜/彗星备选）**：HDRI Poly Haven **CC0** `rogland_clear_night`（Greg Zaal）→ `T_RoglandNightSky`；新材质 `M_Sky_ShinkaiNight`：z≥.02 采样、grade+tint 偏蓝、**低空 mask(.10→.42)→深蓝**（盖 HDRI 岩石剪影）、**程序化彗星**（头 yaw−118/elev16→尾 yaw−55/elev34，紫→蓝长尾）；Sun −40/35/.2/7200K、SkyLight .45、exposure −1.5、flare .4、dome yaw −144；镜面采夜 HDRI；夜机位 pitch +10。迭代 r30a→f（坑：z 钳 0.35→星星竖纹；不钳→岩石剪影）。**默认不改**（已回退，`verify_r28` OK）；素材/脚本入库当备选。图 `docs/reports/shinkai/57`（昼 vs 夜）、`58`（pitch 10）、`59`（pitch 6）；`docs/10` §34、`docs/11` §2.31、`docs/16` §16.24、`docs/03` CC0 credit。
+- **R31 候选**：等用户选（蓝天/金色/夜/切换）；Ocean 水色 A/B（近岸浅水更深蓝）；真·光束/丁达尔；湿沙边缘/sparkle 调制；暮色 06；测帧率。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 
