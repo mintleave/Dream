@@ -89,6 +89,12 @@ try:
     tint = envc("TINT", (0.70, 0.74, 1.15))
     sat = envf("SAT", 1.28)
     gam = envf("GAMMA", 1.12)
+    # R41: dusk 深化 —— 低太阳光晕（暖色）+ 两条世界方向风线（跟 day 的风线同一套公式）
+    yr, er = math.radians(envf("SUN_YAW", -89.0)), math.radians(-envf("SUN_PITCH", -12.0))
+    sx, sy2, sz = math.cos(er) * math.cos(yr), math.cos(er) * math.sin(yr), math.sin(er)
+    gl_i1, gl_p1 = envf("GLOW_I1", 2.0), envf("GLOW_P1", 250.0)
+    gl_i2, gl_p2 = envf("GLOW_I2", 0.5), envf("GLOW_P2", 16.0)
+    wind_i = envf("WIND_I", 0.35) if envf("WIND", 1.0) >= 0.5 else 0.0
     gcode = (
         "float3 c = C;\n"
         "float lum = dot(c, float3(0.299, 0.587, 0.114));\n"
@@ -96,16 +102,30 @@ try:
         "c = max(c, float3(0.0, 0.0, 0.0));\n"
         "c = pow(max(c, float3(1e-4, 1e-4, 1e-4)), {:.3f});\n"
         "c = c * float3({:.3f}, {:.3f}, {:.3f});\n"
+        "float3 d = normalize(WP);\n"
+        "float3 S = float3({:.5f}, {:.5f}, {:.5f});\n"
+        "float cd = saturate(dot(d, S));\n"
+        "float g = pow(cd, {:.1f})*{:.3f} + pow(cd, {:.1f})*{:.3f};\n"
+        "c += float3(g*1.00, g*0.84, g*0.62);\n"
+        "float f1 = d.z - (0.115 + 0.05*sin(d.x*4.5 + 0.6) + 0.02*sin((d.x + d.y)*7.0));\n"
+        "float f2 = d.z - (0.060 + 0.03*sin(d.x*3.0 + 2.1) + 0.02*sin(d.y*6.0 + 1.0));\n"
+        "float w1 = exp(-pow(f1/0.0045, 2.0));\n"
+        "float w2 = exp(-pow(f2/0.0035, 2.0));\n"
+        "float wind = (w1 + 0.7*w2) * smoothstep(0.02, 0.12, d.z) * {:.3f};\n"
+        "c += float3(wind*1.00, wind*0.95, wind*0.90);\n"
         "return c;\n"
-    ).format(sat, gam, tint[0], tint[1], tint[2])
+    ).format(sat, gam, tint[0], tint[1], tint[2],
+             sx, sy2, sz, gl_p1, gl_i1, gl_p2, gl_i2, wind_i)
     sg = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -300, 0)
     sg.set_editor_property("code", gcode)
     sg.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
-    sg.set_editor_property("description", "Dusk sky grade + tint")
+    sg.set_editor_property("description", "Dusk sky grade + tint + glow + wind")
     ins = []
-    ci = unreal.CustomInput(); ci.set_editor_property("input_name", "C"); ins.append(ci)
+    for nm in ("C", "WP"):
+        ci = unreal.CustomInput(); ci.set_editor_property("input_name", nm); ins.append(ci)
     sg.set_editor_property("inputs", ins)
     mel.connect_material_expressions(mul, "", sg, "C")
+    mel.connect_material_expressions(wp, "", sg, "WP")
     mel.connect_material_property(sg, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     mel.recompile_material(m)
     unreal.EditorAssetLibrary.save_loaded_asset(m, only_if_is_dirty=False)

@@ -80,6 +80,8 @@
 | `75-r37-evolution-filmstrip-2.png` | **R37 演进长图 #2**：R14→R36 共 16 格（含 R34 三风格） | 第二次阶段盘点 |
 | `76-r38-dusk-A.png` / `77-r38-dusk-B.png` | R38 第四套 look「dusk 暮色」A / B 机位 | `Look-Switch.ps1 -Look dusk` |
 | `78-r38-look-switch-4looks.png` | **R38 四风格 2×2**：day / golden / night / dusk | 现有 4 套 mood |
+| `79-r41-dusk-v2-A.png` / `80-r41-dusk-v2-B.png` | R41 dusk 深化（暖光晕 + 风线）A / B 机位 | dusk 最新状态 |
+| `81-r41-dusk-v1-vs-v2.png` | R41 前后：上 R38 原版 / 下 R41（暖光晕 + 风线） | 差 3.53 |
 
 ## 复现 / 脚本
 
@@ -217,3 +219,8 @@
 
 - HDRI `qwantani_dusk_2_puresky`（CC0）+ 新材质 `M_Sky_ShinkaiDusk`；`Look-Switch.ps1` 支持 `-Look dusk`。
 - r38a→r38b（选，偏蓝紫）；图 `76`（A）、`77`（B）、`78`（4 风格 2×2）；`_downloads/r38_compose.py`；`docs/10` §41、`docs/11` §2.38。
+
+## R41（暮色深化：dusk 加暖光晕 + 风线）
+
+- `r38_dusk_sky.py` grade Custom 加 WP 输入：glow `pow(cd,250)*2.0+pow(cd,16)*0.5`（S=yaw−89/elev12，暖白 g,.84g,.62g）；wind 同 day 公式 × .35。
+- R41 vs R38 差 3.53；图 `79`（A）、`80`（B）、`81`（前后）；`docs/10` §43、`docs/11` §2.40。

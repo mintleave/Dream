@@ -2329,6 +2329,30 @@ MIC `Scattering=(.011,.019,.030)` 四套都未变；actors：MirrorSheet / WetMi
 
 ---
 
+## 43. 第四十一轮（R41）：暮色深化 —— dusk 加「低太阳暖光晕 + 两条风线」（2026-12-27 凌晨）
+
+> R38 的 dusk 只有 HDRI + grade。这轮在 `r38_dusk_sky.py` 的 grade Custom 里追加 **低太阳暖光晕** 与 **两条风线**（跟 day 的风线同一套公式）——有夕阳辉光 + 新海诚式细弧线，更像 06 的「夕阳余晖」。
+> 图：`81`（R38 原版 vs R41 前后）、`79`（dusk v2 A）、`80`（dusk v2 B）。**当前状态 = day（`verify_r31` OK）**。
+
+### 43.1 改了什么（`r38_dusk_sky.py` 的 grade Custom，新增输入 WP）
+
+- **glow**：`d=normalize(WP)`；`S` = 太阳方向（yaw −89° / elev = −SUN_PITCH = 12°）→ `cd=saturate(dot(d,S))`；`g = pow(cd,250)*2.0 + pow(cd,16)*0.5`；`c += float3(g, g*0.84, g*0.62)`（暖白）→ 太阳附近一团柔光（bloom 会再放大）。
+- **wind**：同 day 的公式（`f1/f2` 略有不同常量：`0.115/0.05/0.02`、`0.060/0.03/0.02`；宽 .0045/.0035）；`wind=(w1+.7w2)*smoothstep(.02,.12,d.z)*.35`；`c += float3(wind, wind*.95, wind*.90)`。
+- 可调 env：`R38_GLOW_I1`（2.0）/ `GLOW_P1` 250 / `GLOW_I2`（0.5）/ `GLOW_P2` 16 / `R38_WIND_I`（.35）/ `R38_WIND`（1）。其它 = R38（tint (.70,.74,1.15) / sat 1.28 / gamma 1.12 / dome −126 / Sun −12/−89/1.6/3600K / exposure −.65 / bloom 1.4 / flare .8 / 镜面 t_qwantani + LIFT .30）。
+
+### 43.2 结果
+
+- R41 vs R38 差 **3.53**（只动了 dusk 的天空材质）；图 `81`：上 R38 原版（无光晕、无风线）→ 下 R41（太阳处暖光晕 + 两条细弧线横过天空）。
+- `Look-Switch -Look dusk -Shot` 走通（r38 → env → r18 → shot）；B 机位 `80`；切回 day + 重跑 r18 → `verify_r31` → **OK**（α .90 / gain .65 / lift .45；MIC R13）。
+- day/golden/night 三套不受影响（都各自用另一份材质；`r38_dusk_sky.py` 只重建 `M_Sky_ShinkaiDusk`）。
+
+### 43.3 不足
+
+- glow 是假的（2D 方向光斑）、不进倒影（镜面采的是 HDRI 立方体贴图，不采材质）；风线也是 2D 图案。
+- 仍没有 06 的云塔/城市灯/流星；dusk 的「深蓝→紫→橙」层次是 HDRI 自带的。
+
+---
+
 ## 36. 第三十二轮（R32）：LIFT .45 复测（新 grade 下）+ 近岸亮带成因普查（2026-12-27 凌晨）
 
 > R31 之后继续追「近岸亮青带到底是什么」：试了 ShoreFilm AQUA、FADE0 上下限 → 都不是；最后确认**亮带 = 低空镜面反射**（那片本来就几乎全被镜面层盖着）。顺手在新 grade 下复测 **LIFT .45** → 比 .30 更深蓝、云倒影更大 → **改用 .45**。
