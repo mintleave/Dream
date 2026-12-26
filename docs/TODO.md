@@ -74,6 +74,8 @@
 - **R43 候选**：等用户定；UI/按键切换（4 风格）；暮色深化 #2（云塔/灯/流星）；god rays 换路子；「1:1 关键帧」构图近似。
 - **R43（2026-12-27 凌晨，已完成 · 夜/彗星深化：流星群）**：`r30_night_sky.py` 彗星 Custom 里加 6 条短尾小流星（dot+exp 公式：`mta=exp(-mn²/mw²)*exp(-(1-mh)/.00060)*smoothstep(0,.003,mt)` + 亮白头 `mhe=exp(-((1-mh)/.000004+mn²/.000010))`；6 组方向；env `R30_METEORS`/`R30_METEOR_I` .8）。**坑**：第一版 atan2+pow → 右侧灰色竖带 → 改 dot+exp 后干净。图 `docs/reports/shinkai/85`（pitch10，vs 58 差 9.8）、`86`（pitch24/yaw−100 仰望）；切回 day `verify_r31` OK。`docs/10` §45、`docs/11` §2.42、`docs/16` §16.37、`docs/17` 更新。
 - **R44 候选**：等用户定；UI/按键切换（4 风格）；暮色深化 #2（云塔/灯/流星）；god rays 换路子；「1:1 关键帧」构图近似；流星动起来（T）。
+- **R44（2026-12-27 凌晨，已完成 · 流星动起来）**：`r30_night_sky.py` 加 `MaterialExpressionTime` → comet Custom 输入 `T`；`mu=sqrt(2(1-mh))`、`uh=frac(T*(.45+.11i)+.37i)*.035`、`mseg=exp(-(mu-uh)^2/.0004)`、`mta*=(0.22+1.15*mseg)`；env `R30_METEOR_ANIM`/`R30_METEOR_SPD`。第一版滑程 .055 → T13.2 帧偏暗 → 改 .035+提亮。效果**很轻**（T13.2 vs 13.9 流星区 diff .71–.90 vs 空白 .47；放大 3× 才看得出）。图 `docs/reports/shinkai/87`（zoom）；切回 day `verify_r31` OK。`docs/10` §46、`docs/11` §2.43、`docs/16` §16.38、`docs/17` 更新。
+- **R45 候选**：等用户定；UI/按键切换（4 风格）；暮色深化 #2（云塔/灯/流星）；god rays 换路子；「1:1 关键帧」构图近似；流星动效加强（更亮/更长滑程）。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 

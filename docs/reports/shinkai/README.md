@@ -86,6 +86,7 @@
 | `84-r42-dusk-up.png` | R42 dusk 仰望（pitch 16 / yaw −102）| 粉紫天 + 柔光 + 风线 |
 | `85-r43-night-meteors-A.png` | R43 夜 + 6 条小流星（pitch 10，原机位）| vs `58` 差 9.8 |
 | `86-r43-night-meteors-up.png` | R43 夜仰望（pitch 24 / yaw −100）：银河 + 大彗星 + 流星 | 最像 02 的夜空 |
+| `87-r44-meteor-anim-zoom.png` | R44 流星动起来：同位置放大 3×（上 T13.2 / 下 T13.9）| 亮段沿尾滑动（很轻）|
 
 ## 复现 / 脚本
 
@@ -237,3 +238,8 @@
 
 - `r30_night_sky.py` 加 6 条短尾小流星（dot+exp）；env `R30_METEORS`/`R30_METEOR_I`；坑：第一版 atan2+pow → 灰色竖带。
 - 图 `85`（pitch 10）、`86`（pitch 24 / yaw −100）；`docs/10` §45、`docs/11` §2.42。
+
+## R44（流星动起来 · Time）
+
+- comet Custom 加 `T`：`uh=frac(T*(.45+.11i)+.37i)*.035`、`mseg=exp(-(mu-uh)^2/.0004)`、`mta*=(0.22+1.15*mseg)`；env `R30_METEOR_ANIM`/`R30_METEOR_SPD`。
+- 效果很轻；图 `87`（zoom）；`docs/10` §46、`docs/11` §2.43。

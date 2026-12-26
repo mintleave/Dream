@@ -178,6 +178,7 @@ try:
         # R43: 流星群（6 条短尾小流星，参考 02 的满天流星）；env R30_METEORS / R30_METEOR_I
         if envf("METEORS", 1.0) >= 0.5:
             mi = envf("METEOR_I", 0.8)
+            anim = envf("METEOR_ANIM", 1.0)
             mlist = [
                 (-128.0, 26.0, -112.0, 36.0, (0.80, 0.90, 1.20)),
                 (-104.0, 31.0, -90.0, 38.5, (1.00, 0.85, 0.95)),
@@ -199,9 +200,22 @@ try:
                     "float mw{i}=0.0012+0.0025*max(mt{i},0.0);\n"
                     "float mta{i}=exp(-(mn{i}*mn{i})/(mw{i}*mw{i}))*exp(-(1.0-mh{i})/0.00060)*smoothstep(0.0,0.003,mt{i});\n"
                     "float mhe{i}=exp(-((1.0-mh{i})/0.000004+(mn{i}*mn{i})/0.000010));\n"
-                    "met += (float3({c0:.2f},{c1:.2f},{c2:.2f})*mta{i} + float3(1.0,0.97,0.95)*mhe{i}*1.4) * {mi:.2f};\n"
                 ).format(i=i, h0=Mh[0], h1=Mh[1], h2=Mh[2], t0=MTd[0], t1=MTd[1], t2=MTd[2],
-                         n0=MN[0], n1=MN[1], n2=MN[2], c0=col[0], c1=col[1], c2=col[2], mi=mi)
+                         n0=MN[0], n1=MN[1], n2=MN[2])
+                if anim >= 0.5:
+                    # R44: 流星动起来 —— 一个亮段沿流星 u 轴滑动（frac 周期）
+                    spd = envf("METEOR_SPD", 1.0) * (0.45 + 0.11 * i)
+                    ph = (0.37 * i) % 1.0
+                    mcode += (
+                        "float mu{i}=sqrt(max(2.0*(1.0-mh{i}),0.0));\n"
+                        "float muh{i}=frac(T*{spd:.3f}+{ph:.3f})*0.035;\n"
+                        "float mdd{i}=mu{i}-muh{i};\n"
+                        "float mseg{i}=exp(-(mdd{i}*mdd{i})/0.000400);\n"
+                        "mta{i} *= (0.22+1.15*mseg{i});\n"
+                    ).format(i=i, spd=spd, ph=ph)
+                mcode += (
+                    "met += (float3({c0:.2f},{c1:.2f},{c2:.2f})*mta{i} + float3(1.0,0.97,0.95)*mhe{i}*1.4) * {mi:.2f};\n"
+                ).format(i=i, c0=col[0], c1=col[1], c2=col[2], mi=mi)
             ccode = ccode + mcode + "return comet + met;\n"
             log("meteors: {} x {:.2f}".format(len(mlist), mi))
         else:
@@ -209,11 +223,14 @@ try:
         cu = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -300, 300)
         cu.set_editor_property("code", ccode)
         cu.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
-        cu.set_editor_property("description", "Comet (head + tail)")
+        cu.set_editor_property("description", "Comet (head + tail) + meteors")
+        tm = mel.create_material_expression(m, unreal.MaterialExpressionTime, -520, 420)
         ins = []
-        ci = unreal.CustomInput(); ci.set_editor_property("input_name", "d"); ins.append(ci)
+        for nm in ("d", "T"):
+            ci = unreal.CustomInput(); ci.set_editor_property("input_name", nm); ins.append(ci)
         cu.set_editor_property("inputs", ins)
         mel.connect_material_expressions(dc, "", cu, "d")
+        mel.connect_material_expressions(tm, "", cu, "T")
         add = mel.create_material_expression(m, unreal.MaterialExpressionAdd, -80, 0)
         mel.connect_material_expressions(sg, "", add, "A")
         mel.connect_material_expressions(cu, "", add, "B")
