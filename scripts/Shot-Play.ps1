@@ -24,6 +24,7 @@ param(
     [string]$ExecCmds = '',
     [string]$PlayerAt = '',
     [switch]$WaterDump,
+    [switch]$FpsLog,
     [switch]$KeepGame
 )
 
@@ -50,6 +51,7 @@ if ($FollowCam) { $argList += "-DreamFollow=$FollowCam" } else { $argList += "-D
 if ($ExecCmds) { $argList += "-ExecCmds=$ExecCmds" }
 if ($PlayerAt) { $argList += "-DreamPlayerAt=$PlayerAt" }
 if ($WaterDump) { $argList += '-DreamWaterDump' }
+if ($FpsLog) { $argList += '-DreamFpsLog' }
 Start-Process $ue -ArgumentList $argList | Out-Null
 
 $sw = [Diagnostics.Stopwatch]::StartNew()

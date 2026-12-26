@@ -2199,6 +2199,38 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 
 ---
 
+## 39. 第三十五轮（R35）：性能实测 —— `-DreamFpsLog`（2026-12-27 凌晨）
+
+> 之前 `-ExecCmds "stat fps"` 的 overlay 不进截图 → FPS 一直没量成。这轮在 GameMode 里加了**日志式 FPS 采样**（`-DreamFpsLog`，默认完全不变）。
+> 图：`docs/reports/shinkai/73-r35-fps-windows.png`；日志（不入库）`_downloads/r35_fps_*.log`；`_downloads/r35_stats.py`。
+
+### 39.1 做了什么
+
+- `DreamBeach/Source/DreamBeach/DreamBeachGameMode.cpp/.h`：重写 `Tick()`；`-DreamFpsLog` 才开；**跳过前 3 秒**（加载/编译着色器）；之后每 **60 帧**打一行：
+  `[DreamFps] t=.. win=60 | avg=.. fps | slowest=.. fps (.. ms) | overall avg=.. fps`（窗口 avg、该窗口最慢一帧、从 3s 起的累计 avg）。
+  **坑：`AGameModeBase` 默认不 Tick** → 构造函数里 `PrimaryActorTick.bCanEverTick = true; bStartWithTickEnabled = true;`（否则一行都不打）。
+- `scripts/Shot-Play.ps1` 加 `-FpsLog` 开关（→ 追加 `-DreamFpsLog`）。
+
+### 39.2 实测（1366×768 窗口 / RTX 5070 Laptop 8GB / 16GB RAM；A 机位，T=13.2；每次跑到 `-DreamShot` 后退出）
+
+| 场景 | overall avg（3s 起）| 普通窗口 avg（min / 中位 / max）| 稳态（最后 5 窗口）| 最慢一帧（除截图）|
+|---|---|---|---|---|
+| **day**（默认蓝天）| **129.7 fps** | 110.2 / 132.0 / 157.9 | 140.8 | 66.3 fps（15.1 ms）|
+| golden（金色黄昏）| **126.1 fps** | （日志被轮转覆盖，只留 overall）| — | — |
+| **night**（pitch +10）| **141.6 fps** | 123.6 / 145.3 / 170.2 | 151.4 | 62.8 fps（15.9 ms）|
+| day + `-ResX 1920 -ResY 1080` | 131.1 fps | 112.9 / 135.7 / 160.8 | 144.3 | 61.7 fps（16.2 ms）|
+
+- 图 `73`：day 与 night 的窗口 avg 曲线 —— 前 2–3 秒从 ~110 爬到 ~150（**着色器预热**），t≈13.5 的凹口 = **截图卡顿**（那个窗口 slowest 5.0 fps / 203ms，avg 107）→ 不算也正常。
+- **`-ResX 1920 -ResY 1080` 不生效**：截图仍 1280×720、FPS 与 1366×768 的 129.7 基本一样（131.1）→ 本机 -game 窗口上限约 1366×768（之前 R29 也见 1920 → 1280×720）。想量 1080p 得另想办法。
+- 结论：当前默认画面 **~130 fps 整体 / 稳态 ~140–150 fps**（1366×768，含预热）→ 流畅；夜景反而更快（141.6；光晕/光芒少）。**没测**：真实游玩（移动/转视角）、更高分辨率、更弱显卡。
+
+### 39.3 注意
+
+- 这是**含预热**的「跑 15 秒」平均；更稳的稳态值看「最后 5 窗口」。
+- `_downloads/r35_fps_*.log` 只是本地留档（不入库）；复现：`Shot-Play.ps1 -FollowCam "-16,-90" -PlayerAt "250,480" -Name fps -Delay 12.59 -FpsLog`，然后 `Select-String DreamBeach\Saved\Logs\DreamBeach.log -Pattern '\[DreamFps\]'`。
+
+---
+
 ## 36. 第三十二轮（R32）：LIFT .45 复测（新 grade 下）+ 近岸亮带成因普查（2026-12-27 凌晨）
 
 > R31 之后继续追「近岸亮青带到底是什么」：试了 ShoreFilm AQUA、FADE0 上下限 → 都不是；最后确认**亮带 = 低空镜面反射**（那片本来就几乎全被镜面层盖着）。顺手在新 grade 下复测 **LIFT .45** → 比 .30 更深蓝、云倒影更大 → **改用 .45**。

@@ -316,6 +316,9 @@ namespace
 
 ADreamBeachGameMode::ADreamBeachGameMode()
 {
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = true;
+
 	// set default pawn class to our Blueprinted character
 	static ConstructorHelpers::FClassFinder<APawn> PlayerPawnBPClass(TEXT("/Game/ThirdPerson/Blueprints/BP_ThirdPersonCharacter"));
 	if (PlayerPawnBPClass.Class != NULL)
@@ -337,4 +340,46 @@ void ADreamBeachGameMode::BeginPlay()
 	{
 		ApplyDreamDebugView(this);
 	}), 0.6f, false);
+}
+
+// R35：性能日志。加 -DreamFpsLog 才开（默认完全不变）；跳过开头 3 秒（加载/编译着色器），
+// 之后每 60 帧打一行：[DreamFps] t=.. win=60 | avg=.. fps | slowest=.. fps (.. ms) | overall avg=.. fps
+void ADreamBeachGameMode::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!bFpsLogInit)
+	{
+		bFpsLogInit = true;
+		bFpsLog = FParse::Param(FCommandLine::Get(), TEXT("DreamFpsLog"));
+		if (bFpsLog)
+		{
+			UE_LOG(LogTemp, Log, TEXT("[DreamFps] enabled (warmup 3s, window 60 frames)"));
+		}
+	}
+	if (!bFpsLog || !GetWorld())
+	{
+		return;
+	}
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (Now < 3.0)
+	{
+		return;
+	}
+	++FpsFrames;
+	FpsAcc += DeltaSeconds;
+	FpsMaxDt = FMath::Max(FpsMaxDt, static_cast<double>(DeltaSeconds));
+	++FpsTotalFrames;
+	FpsTotalTime += DeltaSeconds;
+	if (FpsFrames >= 60)
+	{
+		UE_LOG(LogTemp, Log, TEXT("[DreamFps] t=%.1f win=60 | avg=%.1f fps | slowest=%.1f fps (%.1f ms) | overall avg=%.1f fps"),
+			Now,
+			static_cast<double>(FpsFrames) / FpsAcc,
+			1.0 / FpsMaxDt,
+			FpsMaxDt * 1000.0,
+			static_cast<double>(FpsTotalFrames) / FpsTotalTime);
+		FpsFrames = 0;
+		FpsAcc = 0.0;
+		FpsMaxDt = 0.0;
+	}
 }

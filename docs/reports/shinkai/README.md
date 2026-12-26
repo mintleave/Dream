@@ -75,6 +75,7 @@
 | `66-r33-final-A.png` / `67-r33-final-B.png` / `68-r33-final-H.png` | R33 最终 A / B / H 全图 | 当前 `L_Beach` 状态 |
 | `69-r34-look-switch-3looks.png` | **R34 三风格对比**：day（默认蓝天）/ golden（金色黄昏）/ night（夜·彗星） | `Look-Switch.ps1 -Look day|golden|night` |
 | `70-r34-look-day.png` / `71-r34-look-golden.png` / `72-r34-look-night.png` | R34 切回后的 day / golden / night 单图 | 一键切换的验证图 |
+| `73-r35-fps-windows.png` | **R35 性能实测**：`-DreamFpsLog` 60 帧窗口 avg fps 曲线（day / night，1366×768） | day overall 129.7 fps / night 141.6 fps（含预热；截图处凹口）|
 
 ## 复现 / 脚本
 
@@ -190,3 +191,9 @@
 - `scripts/Look-Switch.ps1 -Look day|golden|night [-Shot]`：一条命令切换 3 个 mood（天空材质 + 倒影 + PPV + 雾 + dome yaw 全复原）。
 - 实测：day vs R33 差 0.81、golden vs R20 差 3.36、night vs R30 差 0.42；回 day 后 `verify_r31` OK。
 - 图 `69`（三风格对比）、`70–72`；`_downloads/r34_compose.py`；`docs/10` §38、`docs/11` §2.35。
+
+## R35（性能实测：`-DreamFpsLog`）
+
+- C++ `DreamBeachGameMode::Tick()` + `-DreamFpsLog`（3s 预热，60 帧窗口 avg / slowest / overall）；`Shot-Play.ps1 -FpsLog`。
+- 1366×768：day 129.7 fps / golden 126.1 / night 141.6；`-ResX 1920` 仍 1280×720（≈131 fps）。
+- 图 `73`（`_downloads/r35_chart.py`）；日志 `_downloads/r35_fps_*.log`（不入库）；`docs/10` §39、`docs/11` §2.36。
