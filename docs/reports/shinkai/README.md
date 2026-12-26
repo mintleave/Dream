@@ -42,6 +42,8 @@
 | `13-r19-grade-compare-A.png` | 上 R18（调色 v1）vs 下 R19（调色 v2） | **R19**：对比 1.22 / 饱和 1.42 / gain 1.03 → 更深天、更鲜海、更亮云 |
 | `14-r19-lift-tests-A.png` | 3 格：lift .30（现选）/ 0（真镜像→雾白）/ .45（云倒影跑偏） | R19：反射抬升三档对比 |
 | `15-r19-final-A.png` / `16-r19-final-B.png` / `17-r19-final-H.png` | R19 最终 A / B / H 全图 | 当前 `L_Beach` 状态（WIP 原型） |
+| `18-r20-day-vs-sunset-A.png` | 上 R19 蓝天（默认）vs 下 R20 金色黄昏（备选） | **R20 备选**：HDRI `kloppenheim_06_puresky`（CC0，低太阳）+ 暖阳/暖雾；不改默认 |
+| `19-r20-sunset-A.png` / `20-r20-sunset-B.png` | R20 金色黄昏 A / B 全图 | 备选方案静帧（默认仍是 R19 蓝天） |
 
 ## 复现 / 脚本
 
@@ -77,3 +79,10 @@
 - LIFT 三档：0=只有地平线雾白；**.30=中部云倒影（现选）**；.45=跑远/跑偏。→ 保持 Alpha .85 / Gain .52 / Lift .30。
 - 调色 v2：contrast 1.22/1.20/1.18、sat 1.42/1.32/1.36、gain 1.03/1.00/1.03（写进 r17 脚本）。
 - 图 `13`（调色对比）、`14`（lift 三档）、`15–17`（最终 A/B/H）；`_downloads/r19_compose.py`；`_downloads/verify_r19.py` → OK。
+
+## R20（金色黄昏备选 · 不改默认）
+
+- HDRI 换 Poly Haven CC0 `kloppenheim_06_puresky`（Greg Zaal / Jarod Guest；low sun 7.7°）→ `T_KloppenheimSky`、`M_Sky_ShinkaiSunset`（gain 1.1）→ SkyDomeHDRI；倒影：`R18_SKY_TEX=/Game/Environment/Sky/T_KloppenheimSky` 跑 `r18_mirror.py`。
+- Sun −14°/yaw39/10/3000K；SkyLight .55；exposure −0.35；Fog 暖 (0.80,0.62,0.52)/.003；调色 v2 保留。
+- 图 `18`（日/暮对比）、`19/20`（金色 A/B）；`scripts/ue/r20_sunset_sky.py`；`_downloads/r20_compose.py`。
+- **默认已回退 R19 蓝天**（`verify_r19` OK）；金色为备选（素材+脚本入库）；待用户选默认要哪个。

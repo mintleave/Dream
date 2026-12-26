@@ -1815,3 +1815,38 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 - R19 = 镜面层参数定型（LIFT .30 三档验证过）+ 调色 v2；`verify_r19.py` → OK（MirrorSheet / M_ShallowMirror / Alpha .85 / Gain .52 / Lift .30 / PPV 1.22/1.42/1.03 / Sun −48.5/35/4.0）。
 - 仍不足：假反射（只反天空/云）；倒影偏白絮；不到 01 的清晰镜面；近岸略白；性能未测。
 - 下一轮候选：镜像相机 RT（含人/岸）或湿沙倒影；金色逆光/光束/光晕；暮色/夜/彗星。
+
+---
+
+## 25. 第二十轮（R20）：金色黄昏 / 暮色备选 —— HDRI 换 `kloppenheim_06_puresky` + 暖阳 + 暖雾（2026-12-27 凌晨）
+
+> 参考 03/04/06 有**金色逆光/暮色**；R19 的蓝天是用户说喜欢的「蓝色清新感」→ 这轮做**金色黄昏备选**（不改默认！默认仍 = R19 蓝天版）。
+> 图：`docs/reports/shinkai/18`（R19 蓝天 vs R20 金色 对比）、`19/20`（R20 金色 A/B 全图）；脚本 `scripts/ue/r20_sunset_sky.py`；`verify_r19.py`（回退蓝天后）→ OK。
+
+### 25.1 HDRI
+
+- Poly Haven **CC0** `kloppenheim_06_puresky` 4K（Greg Zaal（Original）、Jarod Guest（Sky edits））→ `T_KloppenheimSky`（**TextureCube**）。
+- 自写解码（`_downloads/shinkai_hdri/analyze_hdr.py`）：**太阳 elev≈7.7°**、u≈0.607（az≈218.7°）；max lum 46（太阳在云后，不算晃眼）；上半天 mean rgb≈(0.33,0.47,0.74)、地平线≈(0.98,0.87,0.81)（暖白）。
+- 观感：低太阳 + 金色云边 + 亮雾（"金色黄昏"）。
+
+### 25.2 改了啥（R20 脚本）
+
+- `M_Sky_ShinkaiSunset`（与 R17 的 HDRI 材质同一 graph；`WorldPosition→TextureSample(T_KloppenheimSky)×1.1→Emissive`；Unlit/TwoSided/IsSky）→ `SkyDomeHDRI` 材质换成它。
+- **倒影也换采新天空**：`R18_SKY_TEX=/Game/Environment/Sky/T_KloppenheimSky` 跑 `r18_mirror.py` → `M_ShallowMirror` 采样 T_KloppenheimSky（默认参数不变：Alpha .85 / Gain .52 / Lift .30）。
+- **Sun**：pitch **−14°**（HDRI 太阳 7.7°，但纯 7.7° 掠射下沙几乎没直射光→发紫；抬到 14° 折中）、yaw **39**、int **10.0**、**3000 K**。
+- SkyLight **0.55**（压低环境光，让暖阳当主光）；**exposure bias −0.35**；**Fog 暖 (0.80,0.62,0.52) / density .003**；调色 v2（contrast 1.22 / sat 1.42）保留。
+
+### 25.3 迭代
+
+| 次 | 参数 | 结果 |
+|---|---|---|
+| r20a | Sun −7.7°/5.0/3800K；SkyLight 1.0；exposure −.15；gain 1.1 | 金色云出来；**沙面发淡紫**（低太阳掠射直射少，冷天光主导） |
+| r20b | Sun −14°/7.0/3400K；SkyLight .7；exposure −.3 | 沙暖成粉色；水镜反金色云 |
+| **r20c** | Sun −14°/10/3000K；SkyLight .55；exposure −.35 | **天金、沙暖金、水反金色云/光**（选它，= 19/20 图） |
+
+### 25.4 决定：默认保留 R19 蓝天
+
+- 用户明确说喜欢「**这种蓝色的清新感**」→ **默认地图/材质状态仍 = R19 蓝天**：用 `git checkout -- DreamBeach/Content/Maps/L_Beach.umap DreamBeach/Content/Materials/M_ShallowMirror.uasset` 回退，并跑 `verify_r19.py` → **OK**（Sun −48.5/35/4.0、exposure −0.45、contrast 1.22、MirrorSheet 等）。
+- **金色版保留为备选**：素材 `T_KloppenheimSky` / `M_Sky_ShinkaiSunset` + 脚本 `r20_sunset_sky.py` 已入库；复现：跑 `r20_sunset_sky.py`（默认 = r20c 调好的值）→ `$env:R18_SKY_TEX="/Game/Environment/Sky/T_KloppenheimSky"` 跑 `r18_mirror.py`。回蓝天：再跑 `r17_hdri_sky.py` + `r18_mirror.py`（默认）即可（或 git checkout）。
+- 说明：R20 金色只是「色调/天空/光」的备选；没做专门的**光束/丁达尔/光晕**（太阳在云后，lens flare 仍 .3 没看出明显）；倒影仍假反射；未测性能。
+- **待用户选**：默认要蓝天（现选）还是金色黄昏？或两个都要（可做白天/黄昏切换）。

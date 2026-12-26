@@ -96,9 +96,11 @@ try:
     lift.set_editor_property("default_value", envf("LIFT", 0.30))
     mel.connect_material_expressions(lift, "", c1, "LIFT")
 
-    tex = unreal.load_asset("/Game/Environment/Sky/T_KloofendalSky")
+    sky_tex_path = os.environ.get("R18_SKY_TEX", "/Game/Environment/Sky/T_KloofendalSky")
+    tex = unreal.load_asset(sky_tex_path)
     if tex is None:
-        raise RuntimeError("T_KloofendalSky missing")
+        raise RuntimeError("sky texture missing: " + sky_tex_path)
+    log("mirror sky texture = {}".format(sky_tex_path))
     ts = new_expr(mel, m, unreal.MaterialExpressionTextureSample, -800, 0)
     ts.set_editor_property("texture", tex)
     mel.connect_material_expressions(c1, "", ts, "UVs")
