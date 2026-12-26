@@ -108,7 +108,7 @@ try:
     mel.connect_material_expressions(tm, "", c1, "T")
     lift = new_expr(mel, m, unreal.MaterialExpressionScalarParameter, -1400, 300)
     lift.set_editor_property("parameter_name", "MirrorLift")
-    lift.set_editor_property("default_value", envf("LIFT", 0.30))
+    lift.set_editor_property("default_value", envf("LIFT", 0.45))
     mel.connect_material_expressions(lift, "", c1, "LIFT")
 
     sky_tex_path = os.environ.get("R18_SKY_TEX", "/Game/Environment/Sky/T_KloofendalSky")

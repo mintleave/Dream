@@ -69,6 +69,8 @@
 | `58-r30-night-pitch10.png` | R30 夜 · 机位 pitch +10（主图） | 星空+银河+彗星完整 |
 | `59-r30-night-pitch6.png` | R30 夜 · 机位 pitch +6 | 另一机位 |
 | `60-r31-watercolor-tests.png` | R31 水色调研（负结果）：水区裁切 3 行 = R28 基线 / Scattering ×.64 / FADE0 .40 | 证明「动 Ocean 水色 / 近岸 alpha」几乎无效 |
+| `61-r32-before-after-A.png` | 上 R28（LIFT .30）vs 下 R32（LIFT .45） | **R32**：新 grade 下 LIFT .45 → 中景更深蓝、云倒影带更大 |
+| `62-r32-final-A.png` / `63-r32-final-B.png` / `64-r32-final-H.png` | R32 最终 A / B / H 全图 | 当前 `L_Beach` 状态（LIFT .45） |
 
 ## 复现 / 脚本
 
@@ -168,3 +170,8 @@
 
 - Scattering ×.64 → 水区 diff 1.42；FADE0 .15→.40 → 近岸 diff 2.38：都几乎没变（镜面层 alpha .90 盖住 Ocean；近岸亮青来自 ShoreFilm）。
 - 已还原；`verify_r31` OK。图 `60`（`_downloads/r31_compose.py`）；结论 → `docs/10` §35 / `docs/11` §2.32。
+
+## R32（LIFT .45 复测 + 近岸亮带成因）
+
+- 近岸亮带：AQUA/FADE0 都无效 → 是低空镜面反射；新 grade 下 **LIFT .45**：mid 57/157/206 → 44/151/206，云倒影带更大 → `MirrorLift` 默认 .30→.45。
+- 图 `61`（前后）、`62–64`（A/B/H）；`_downloads/r32_compose.py`；`verify_r31` 读回 lift .45 OK。
