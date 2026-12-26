@@ -1938,6 +1938,36 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 
 ---
 
+## 29. 第二十四轮（R24）：「波光」sparkle —— 水面/湿沙上的细碎亮点（2026-12-27 凌晨）
+
+> 参考 01 水面上的反光碎光。在 `M_ShallowMirror` 的自发光里加一层 **twinkle 亮点**（世界网格 hash + Time 闪烁）；alpha 遮罩自然只留在水/湿沙。
+> 图：`docs/reports/shinkai/33`（R23→R24 前后）、`34`（特写）、`35–37`（A/B/H）；`_downloads/verify_r24.py` → OK；默认仍蓝天。
+
+### 29.1 做法（`r18_mirror.py`）
+
+- 新 Custom float3 `SPARK_CODE`（输入 WP, T）：
+  `p=WP.xy*(0.09,0.13)`（格 ~11×8cm）；`h=hash(floor(p))`；`tw=0.5+0.5·sin(T*2.2*(1+1.7h)+h*2π)`；
+  `s = step(0.96, h) · pow(tw,6) · smoothstep(0.45,0,|frac(p)−0.5|) · near`（`near=saturate((WP.y+900)/700)` → 只近景 y>−900cm）；
+  `g=s*3.2` → 暖白 `(g, .98g, .90g)`；`Add` 到 Emissive（在 `mul` 之后）。
+- env：`R18_SPKX/SPKY` 格大小、`R18_SPKTHR` 密度阈值、`R18_SPKI` 强度、`R18_SPKSPD` 闪烁速度（默认 .09/.13/.96/3.2/2.2）。
+- 其余 = R23（Time 波纹、wet 遮罩、Alpha .85/Gain .52/Lift .30、天空光晕/bloom/flare）。
+
+### 29.2 迭代 / 结果
+
+| 次 | 参数 | 结果 |
+|---|---|---|
+| r24a | 格 .07/.11，thr .93，I 2.5 | 亮点偏多（有点“沙粒/尘”感）|
+| **r24b** | **格 .09/.13，thr .96，I 3.2** | 稀疏一些、更亮 → 选它（图 33–37）|
+
+- `_downloads/verify_r24.py` → OK：`M_ShallowMirror` 23 表达式（+spark 两节点）、Alpha .85 / Gain .52 / Lift .30；`M_Sky_ShinkaiHDRI` 9 表达式；PPV contrast 1.22 / sat 1.42 / exposure −.45 / bloom 1.50 / thr .50 / flare 1.20；Sun −48.5/35/4.0；actors 同 R22（76）。
+- 观感：水/湿沙带出现细碎亮点，随 Time 闪烁（GIF 才能看出闪）；B 机位也明显（图 36）。
+
+### 29.3 不足 / 下一步
+
+- **不物理**：纯程序亮点（不是按太阳/法线算的高光），密度较均匀 → 有点像“撒亮的沙”；可再按菲涅尔/太阳方向调制。
+- 在亮青色浅水区对比度低（主要在湿沙/深色水面可见）；dry sand 不闪（near 限制在 y>−900）；只影响 `M_ShallowMirror` 的两个 actor（MirrorSheet / WetMirrorStrip）。
+- 参数可调（`R18_SPK*`）；不参与 Ocean 本体高光（Ocean 自有 specular 仍在）。
+- 下一步：光束/丁达尔；湿沙条带边缘；测帧率；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星。
 ## 30. 第二十五轮（R25）：「太阳光芒」—— 光晕里加放射状射线（2026-12-27 凌晨）
 
 > 参考 05/03 太阳周围的放射状光芒。R22 的 glow 只有团状光晕 → 这轮在同一个 Custom 里加 **rays**（绕太阳方向的极角 × cos(N·ang)）。
@@ -2024,6 +2054,37 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 
 ---
 
+## 33. 第二十八轮（R28）：「风线」—— 天空上的细白弧线（2026-12-27 凌晨）
+
+> 参考 01/06 里天上飘着的**细白弧线（风线）**——新海诚空镜的情绪符号。在天空材质的 glow Custom 里按世界方向加两条细线。
+> 图：`docs/reports/shinkai/50`（R27→R28 前后）、`51–53`（A/B/H）；`_downloads/verify_r28.py` → OK。
+
+### 33.1 做法（`r22_sunglow.py` 的 glow Custom 里加 wind）
+
+- `d = normalize(WP)`；两条「世界方向上的曲线」：
+  `f1 = d.z − (0.125 + 0.055·sin(d.x*4.5+0.6) + 0.025·sin((d.x+d.y)*7.0))`
+  `f2 = d.z − (0.070 + 0.035·sin(d.x*3.0+2.1) + 0.02·sin(d.y*6.0+1.0))`
+  `w1 = exp(−(f1/0.0045)²)`、`w2 = exp(−(f2/0.0035)²)`；`wind = (w1 + 0.7·w2)·smoothstep(0.02, 0.12, d.z)·WIND_I`
+  → `g += wind`（暖白，进 Emissive；会被 bloom 微微放大）。
+- 默认 **WIND_I 0.45**；env `R22_WIND`（0=关）、`R22_WIND_I`。曲线在 **elev 4–10°**（画面 y≈60–150）→ 刚好在天空中部（第一版放到 9–17° 被画面顶裁掉 → 挪低）。
+- 其余 = R27（sky grade / glow / rays / PPV v3 / 倒影 grade / sparkle / 波纹 / 湿沙）。
+
+### 33.2 迭代 / 结果
+
+| 次 | 参数 | 结果 |
+|---|---|---|
+| r28a | 线在 elev 9–17°，I .35 | 线在画面顶被裁掉（只在 y<40 出现） |
+| r28b | 线挪到 elev 4–10°，粗 .008/.006，I .5 | 两条白色粗带——太粗太亮 |
+| **r28c/final** | 细 .0045/.0035，I **.45** | 两条细白弧线横过天空（A 图 50 下、B 图 52 好看）；选它 |
+
+### 33.3 验证 / 不足
+
+- `_downloads/verify_r28.py` → OK：`M_Sky_ShinkaiHDRI` 12 表达式、`M_ShallowMirror` 26 表达式；alpha .90/gain .65/lift .30；PPV contrast 1.24/sat 1.60/exposure −.45/bloom 1.50/thr .50/flare 1.20；Sun −48.5/35/4.0；76 actors。
+- 不足：风线是天空材质里的**2D 图案**（世界方向曲线）——只在天上，**不映进水里**、不随云遮挡；线型固定（2 条、不飘动、不旋转）；A 机位一条线略靠上边缘。
+- 下一步：湿沙条带边缘修；sparkle 按太阳/菲涅尔调制；测帧率；动 Ocean 水色；真·光束/丁达尔；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星。
+
+---
+
 ## 34. 第三十轮（R30）：夜 / 彗星备选（参考 02《你的名字》）（2026-12-27 凌晨）
 
 > 参考 02 的**星空 + 彗星**。做了第三个 mood 备选：夜 HDRI（Poly Haven CC0 `rogland_clear_night`）+ 程序化彗星；**默认仍是白天蓝天**（已回退，`verify_r28` OK）。
@@ -2059,64 +2120,28 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 
 ---
 
-## 33. 第二十八轮（R28）：「风线」—— 天空上的细白弧线（2026-12-27 凌晨）
+## 35. 第三十一轮（R31）：水色调研（负结果）—— 动 Ocean Scattering / 近岸 alpha 都几乎没变化（2026-12-27 凌晨）
 
-> 参考 01/06 里天上飘着的**细白弧线（风线）**——新海诚空镜的情绪符号。在天空材质的 glow Custom 里按世界方向加两条细线。
-> 图：`docs/reports/shinkai/50`（R27→R28 前后）、`51–53`（A/B/H）；`_downloads/verify_r28.py` → OK。
+> 目标：想让近岸浅水更深蓝（参考 01）。试了「改 Ocean 水色」与「抬高近岸镜面 alpha」——**都没什么效果**；记下来免得以后再试。
+> 图：`docs/reports/shinkai/60`（水区裁切 3 行对比）；`_downloads/verify_r31.py` → OK（已还原）。
 
-### 33.1 做法（`r22_sunglow.py` 的 glow Custom 里加 wind）
+### 35.1 试了什么
 
-- `d = normalize(WP)`；两条「世界方向上的曲线」：
-  `f1 = d.z − (0.125 + 0.055·sin(d.x*4.5+0.6) + 0.025·sin((d.x+d.y)*7.0))`
-  `f2 = d.z − (0.070 + 0.035·sin(d.x*3.0+2.1) + 0.02·sin(d.y*6.0+1.0))`
-  `w1 = exp(−(f1/0.0045)²)`、`w2 = exp(−(f2/0.0035)²)`；`wind = (w1 + 0.7·w2)·smoothstep(0.02, 0.12, d.z)·WIND_I`
-  → `g += wind`（暖白，进 Emissive；会被 bloom 微微放大）。
-- 默认 **WIND_I 0.45**；env `R22_WIND`（0=关）、`R22_WIND_I`。曲线在 **elev 4–10°**（画面 y≈60–150）→ 刚好在天空中部（第一版放到 9–17° 被画面顶裁掉 → 挪低）。
-- 其余 = R27（sky grade / glow / rays / PPV v3 / 倒影 grade / sparkle / 波纹 / 湿沙）。
-
-### 33.2 迭代 / 结果
-
-| 次 | 参数 | 结果 |
+| 次 | 改动（单变量） | 结果 |
 |---|---|---|
-| r28a | 线在 elev 9–17°，I .35 | 线在画面顶被裁掉（只在 y<40 出现） |
-| r28b | 线挪到 elev 4–10°，粗 .008/.006，I .5 | 两条白色粗带——太粗太亮 |
-| **r28c/final** | 细 .0045/.0035，I **.45** | 两条细白弧线横过天空（A 图 50 下、B 图 52 好看）；选它 |
+| r31a | `DREAM_MIC2="vec:Scattering=0.007,0.012,0.020,0.5"`（R13 的 .011/.019/.030 ×.64）→ `water46_tune.py` | 全图 diff **0.79** / 水区 **1.42**；水 mid 80/169/209（原来 80/170/209）→ **几乎没变** |
+| r31b | `M_ShallowMirror` 的 `fade` 底 `FADE0` .15→**.40**（`r18_mirror.py` 新 env `R18_FADE0`，`fade=FADE0+(1−FADE0)·shallow`） | 近岸区 diff **2.38** / 全图 1.29；近岸带 167/202/214（原 168/203/214）→ **几乎没变** |
 
-### 33.3 验证 / 不足
+### 35.2 为什么（结论）
 
-- `_downloads/verify_r28.py` → OK：`M_Sky_ShinkaiHDRI` 12 表达式、`M_ShallowMirror` 26 表达式；alpha .90/gain .65/lift .30；PPV contrast 1.24/sat 1.60/exposure −.45/bloom 1.50/thr .50/flare 1.20；Sun −48.5/35/4.0；76 actors。
-- 不足：风线是天空材质里的**2D 图案**（世界方向曲线）——只在天上，**不映进水里**、不随云遮挡；线型固定（2 条、不飘动、不旋转）；A 机位一条线略靠上边缘。
-- 下一步：湿沙条带边缘修；sparkle 按太阳/菲涅尔调制；测帧率；动 Ocean 水色；真·光束/丁达尔；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星。
+- 水面被 `M_ShallowMirror`（Alpha **.90**）盖住 → **Ocean 自己的颜色只透出 ~10%** → 调 Ocean 的 Scattering 等参数在画面上几乎看不出来（≥ R18 之后就是这样）。
+- 近岸「亮青」带主要来自 **`M_ShoreFilm`（AQUA 水膜）+ 浅水/湿沙反光**（film 在 mirror 下面）；单抬 mirror 近岸 alpha 底也没用（本来就 0.15→0.9 渐升，抬 .25 只影响最贴水线的一窄条）。
+- → **想改水的深浅蓝，要动的是**：`M_ShallowMirror` 的 mirror grade / gain / alpha（已调）、`M_ShoreFilm` 的 AQUA 色、或 `M_Sand_Final` 湿沙底色；**不是 Ocean 水色**。
+
+### 35.3 状态
+
+- **已全部还原**：Scattering 回 `(0.011,0.019,0.030,0.5)`、Absorption (10,150,350,8)、FADE0 回 .15（`r18_mirror.py` 的 `R18_FADE0` 参数保留，默认 .15 = 原行为）；`verify_r31` → OK（MIC Scattering/Absorption 读回正确；Mirror alpha .90/gain .65/lift .30）；`verify_r28` → OK。画面 = R28/R29 状态。
+- 顺带：docs/10 的 §29–§34 顺序整理回 29→34（之前按锚点 append 串了）。
+- 下一步：真·光束/丁达尔；湿沙边缘/sparkle 调制；暮色 06；测帧率；等用户选（3 个 mood）。
 
 ---
-
-## 29. 第二十四轮（R24）：「波光」sparkle —— 水面/湿沙上的细碎亮点（2026-12-27 凌晨）
-
-> 参考 01 水面上的反光碎光。在 `M_ShallowMirror` 的自发光里加一层 **twinkle 亮点**（世界网格 hash + Time 闪烁）；alpha 遮罩自然只留在水/湿沙。
-> 图：`docs/reports/shinkai/33`（R23→R24 前后）、`34`（特写）、`35–37`（A/B/H）；`_downloads/verify_r24.py` → OK；默认仍蓝天。
-
-### 29.1 做法（`r18_mirror.py`）
-
-- 新 Custom float3 `SPARK_CODE`（输入 WP, T）：
-  `p=WP.xy*(0.09,0.13)`（格 ~11×8cm）；`h=hash(floor(p))`；`tw=0.5+0.5·sin(T*2.2*(1+1.7h)+h*2π)`；
-  `s = step(0.96, h) · pow(tw,6) · smoothstep(0.45,0,|frac(p)−0.5|) · near`（`near=saturate((WP.y+900)/700)` → 只近景 y>−900cm）；
-  `g=s*3.2` → 暖白 `(g, .98g, .90g)`；`Add` 到 Emissive（在 `mul` 之后）。
-- env：`R18_SPKX/SPKY` 格大小、`R18_SPKTHR` 密度阈值、`R18_SPKI` 强度、`R18_SPKSPD` 闪烁速度（默认 .09/.13/.96/3.2/2.2）。
-- 其余 = R23（Time 波纹、wet 遮罩、Alpha .85/Gain .52/Lift .30、天空光晕/bloom/flare）。
-
-### 29.2 迭代 / 结果
-
-| 次 | 参数 | 结果 |
-|---|---|---|
-| r24a | 格 .07/.11，thr .93，I 2.5 | 亮点偏多（有点“沙粒/尘”感）|
-| **r24b** | **格 .09/.13，thr .96，I 3.2** | 稀疏一些、更亮 → 选它（图 33–37）|
-
-- `_downloads/verify_r24.py` → OK：`M_ShallowMirror` 23 表达式（+spark 两节点）、Alpha .85 / Gain .52 / Lift .30；`M_Sky_ShinkaiHDRI` 9 表达式；PPV contrast 1.22 / sat 1.42 / exposure −.45 / bloom 1.50 / thr .50 / flare 1.20；Sun −48.5/35/4.0；actors 同 R22（76）。
-- 观感：水/湿沙带出现细碎亮点，随 Time 闪烁（GIF 才能看出闪）；B 机位也明显（图 36）。
-
-### 29.3 不足 / 下一步
-
-- **不物理**：纯程序亮点（不是按太阳/法线算的高光），密度较均匀 → 有点像“撒亮的沙”；可再按菲涅尔/太阳方向调制。
-- 在亮青色浅水区对比度低（主要在湿沙/深色水面可见）；dry sand 不闪（near 限制在 y>−900）；只影响 `M_ShallowMirror` 的两个 actor（MirrorSheet / WetMirrorStrip）。
-- 参数可调（`R18_SPK*`）；不参与 Ocean 本体高光（Ocean 自有 specular 仍在）。
-- 下一步：光束/丁达尔；湿沙条带边缘；测帧率；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星。

@@ -30,10 +30,10 @@ ALPHA_CODE = (
     "float d = WP.y - bend;\n"
     "float mask = saturate((5.0 - d) / 30.0);\n"
     "float shallow = saturate((-d - 20.0) / 130.0);\n"
-    "float fade = 0.15 + 0.85 * shallow;\n"
+    "float fade = {f0:.3f} + {f1:.3f} * shallow;\n"
     "float wet = saturate((110.0 - d) / 20.0) * saturate((d + 5.0) / 15.0);\n"
     "return A * (mask * fade + wet * 0.55);\n"
-)
+).format(f0=envf("FADE0", 0.15), f1=1.0 - envf("FADE0", 0.15))
 REFLECT_CODE = (
     "float3 v = normalize(V);\n"
     "float3 r = float3(v.x, v.y, -v.z);\n"

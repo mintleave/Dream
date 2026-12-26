@@ -48,6 +48,8 @@
 - **R30 候选**：等用户选（蓝天/金色/切换 + 指一个 1:1 镜头 + 是否允许动水色）；不动则做夜/彗星（02）或 Ocean 水色 A/B 或湿沙边缘/sparkle 调制。
 - **R30（2026-12-27 凌晨，已完成 · 夜/彗星备选）**：HDRI Poly Haven **CC0** `rogland_clear_night`（Greg Zaal）→ `T_RoglandNightSky`；新材质 `M_Sky_ShinkaiNight`：z≥.02 采样、grade+tint 偏蓝、**低空 mask(.10→.42)→深蓝**（盖 HDRI 岩石剪影）、**程序化彗星**（头 yaw−118/elev16→尾 yaw−55/elev34，紫→蓝长尾）；Sun −40/35/.2/7200K、SkyLight .45、exposure −1.5、flare .4、dome yaw −144；镜面采夜 HDRI；夜机位 pitch +10。迭代 r30a→f（坑：z 钳 0.35→星星竖纹；不钳→岩石剪影）。**默认不改**（已回退，`verify_r28` OK）；素材/脚本入库当备选。图 `docs/reports/shinkai/57`（昼 vs 夜）、`58`（pitch 10）、`59`（pitch 6）；`docs/10` §34、`docs/11` §2.31、`docs/16` §16.24、`docs/03` CC0 credit。
 - **R31 候选**：等用户选（蓝天/金色/夜/切换）；Ocean 水色 A/B（近岸浅水更深蓝）；真·光束/丁达尔；湿沙边缘/sparkle 调制；暮色 06；测帧率。
+- **R31（2026-12-27 凌晨，已完成 · 水色调研 负结果）**：试「动 Ocean 水色」（Scattering ×.64：.007/.012/.020 → 水区 diff 1.42）与「抬近岸 mirror alpha 底」FADE0 .15→.40（近岸 diff 2.38）→ **都几乎没变化**。原因：镜面层 Alpha .90 盖住 Ocean（只透 ~10%）；近岸亮青来自 `M_ShoreFilm`（AQUA 水膜）+ 浅水。→ 要改深浅蓝得动 mirror grade/gain/alpha / ShoreFilm AQUA / 湿沙底色。已全部还原（`verify_r31` OK：Scattering (.011,.019,.030,.5)/Absorption (10,150,350,8) 读回；`verify_r28` OK）；`r18_mirror.py` 新增 env `R18_FADE0`（默认 .15）。图 `docs/reports/shinkai/60`；`docs/10` §35、`docs/11` §2.32、`docs/16` §16.25。顺带把 docs/10 §29–§34 顺序理回。
+- **R32 候选**：等用户选（蓝天/金色/夜/切换）；`M_ShoreFilm` AQUA 色 / 湿沙底色（若想让浅水更深蓝）；真·光束/丁达尔；湿沙边缘/sparkle 调制；暮色 06；测帧率。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 

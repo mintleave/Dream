@@ -68,6 +68,7 @@
 | `57-r30-day-vs-night.png` | 上 R28 白天（默认）vs 下 R30 夜/彗星（备选） | **R30 夜/彗星**：夜 HDRI + 程序化彗星；默认仍白天 |
 | `58-r30-night-pitch10.png` | R30 夜 · 机位 pitch +10（主图） | 星空+银河+彗星完整 |
 | `59-r30-night-pitch6.png` | R30 夜 · 机位 pitch +6 | 另一机位 |
+| `60-r31-watercolor-tests.png` | R31 水色调研（负结果）：水区裁切 3 行 = R28 基线 / Scattering ×.64 / FADE0 .40 | 证明「动 Ocean 水色 / 近岸 alpha」几乎无效 |
 
 ## 复现 / 脚本
 
@@ -162,3 +163,8 @@
 
 - HDRI `rogland_clear_night`（CC0）→ `T_RoglandNightSky`；`M_Sky_ShinkaiNight`（`scripts/ue/r30_night_sky.py`）：z≥.02、grade+tint、低空 mask→深蓝、程序化彗星；Sun −40/35/.2/7200K、SkyLight .45、exposure −1.5、flare .4、dome yaw −144；镜面采夜 HDRI。
 - 图 `57`（昼 vs 夜）、`58`（pitch10）、`59`（pitch6）；`_downloads/r30_compose.py`。**默认不改**（回退后 `verify_r28` OK）。
+
+## R31（水色调研 · 负结果）
+
+- Scattering ×.64 → 水区 diff 1.42；FADE0 .15→.40 → 近岸 diff 2.38：都几乎没变（镜面层 alpha .90 盖住 Ocean；近岸亮青来自 ShoreFilm）。
+- 已还原；`verify_r31` OK。图 `60`（`_downloads/r31_compose.py`）；结论 → `docs/10` §35 / `docs/11` §2.32。
