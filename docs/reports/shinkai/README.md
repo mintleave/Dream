@@ -87,6 +87,7 @@
 | `85-r43-night-meteors-A.png` | R43 夜 + 6 条小流星（pitch 10，原机位）| vs `58` 差 9.8 |
 | `86-r43-night-meteors-up.png` | R43 夜仰望（pitch 24 / yaw −100）：银河 + 大彗星 + 流星 | 最像 02 的夜空 |
 | `87-r44-meteor-anim-zoom.png` | R44 流星动起来：同位置放大 3×（上 T13.2 / 下 T13.9）| 亮段沿尾滑动（很轻）|
+| `88-r45-evolution-filmstrip-3.png` | **R45 演进长图 #3**：R14→R44，4×4（含四套 look / 仰望机位 / 流星）| 阶段盘点 |
 
 ## 复现 / 脚本
 
@@ -243,3 +244,7 @@
 
 - comet Custom 加 `T`：`uh=frac(T*(.45+.11i)+.37i)*.035`、`mseg=exp(-(mu-uh)^2/.0004)`、`mta*=(0.22+1.15*mseg)`；env `R30_METEOR_ANIM`/`R30_METEOR_SPD`。
 - 效果很轻；图 `87`（zoom）；`docs/10` §46、`docs/11` §2.43。
+
+## R45（阶段盘点 #3 · 演进长图 #3）
+
+- `88-r45-evolution-filmstrip-3.png`（R14→R44）；`_downloads/r45_compose.py`；`docs/16` §16.39。

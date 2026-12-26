@@ -76,6 +76,8 @@
 - **R44 候选**：等用户定；UI/按键切换（4 风格）；暮色深化 #2（云塔/灯/流星）；god rays 换路子；「1:1 关键帧」构图近似；流星动起来（T）。
 - **R44（2026-12-27 凌晨，已完成 · 流星动起来）**：`r30_night_sky.py` 加 `MaterialExpressionTime` → comet Custom 输入 `T`；`mu=sqrt(2(1-mh))`、`uh=frac(T*(.45+.11i)+.37i)*.035`、`mseg=exp(-(mu-uh)^2/.0004)`、`mta*=(0.22+1.15*mseg)`；env `R30_METEOR_ANIM`/`R30_METEOR_SPD`。第一版滑程 .055 → T13.2 帧偏暗 → 改 .035+提亮。效果**很轻**（T13.2 vs 13.9 流星区 diff .71–.90 vs 空白 .47；放大 3× 才看得出）。图 `docs/reports/shinkai/87`（zoom）；切回 day `verify_r31` OK。`docs/10` §46、`docs/11` §2.43、`docs/16` §16.38、`docs/17` 更新。
 - **R45 候选**：等用户定；UI/按键切换（4 风格）；暮色深化 #2（云塔/灯/流星）；god rays 换路子；「1:1 关键帧」构图近似；流星动效加强（更亮/更长滑程）。
+- **R45（2026-12-27 凌晨，已完成 · 阶段盘点 #3）**：演进长图 `docs/reports/shinkai/88-r45-evolution-filmstrip-3.png`（R14→R44，4×4，含四套 look / 仰望太阳 / 流星群；`_downloads/r45_compose.py`）；`docs/16` §16.39（R38–R44 表 / 当前快照 / 仍等 3 件事 / R46 候选）；`docs/17` 标题改 R45 快照 + 图 `88`；README 首页标题改「第四十五轮 · 阶段盘点 #3」+ 长图；README 补 R44 checklist（漏了）；reports README 加 88；不改画面（状态仍 = day）。
+- **R46 候选**：等用户定；UI/按键切换（4 风格）；暮色深化 #2（云塔/灯/流星）；god rays 换路子；「1:1 关键帧」构图近似；流星动效加强。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 

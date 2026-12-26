@@ -23,11 +23,12 @@
 
 ## 效果预览
 
-`2026-12-27` 水面（**第四十轮：画风转向新海诚三部曲 —— 四套 look**：`day` 默认蓝天（HDRI 积云 + 深蓝镜面 LIFT .45 + 光晕/光芒/风线 + 波光/湿沙）、`golden` 金色黄昏、`night` 夜·彗星、`dusk` 暮色；`scripts\Look-Switch.ps1 -Look day|golden|night|dusk` 一键切换；**WIP**）：
+`2026-12-27` 水面（**第四十五轮：画风转向新海诚三部曲 —— 四套 look · 阶段盘点 #3**：`day` 默认蓝天（HDRI 积云 + 深蓝镜面 LIFT .45 + 光晕/光芒/风线 + 波光/湿沙）、`golden` 金色黄昏、`night` 夜·彗星 + 流星群、`dusk` 暮色 + 暖光晕/风线；`scripts\Look-Switch.ps1 -Look day|golden|night|dusk` 一键切换；**WIP**）：
 
 ![day 当前 hero（机位 A，R33 状态 = 现在）](docs/reports/shinkai/70-r34-look-day.png)
 
 > **四套 look 2×2**：[`78-r38-look-switch-4looks.png`](docs/reports/shinkai/78-r38-look-switch-4looks.png)；**状态一页** → [docs/17-当前状态一页.md](docs/17-当前状态一页.md)。
+> **演进长图 #3（R14→R44）**：[`88-r45-evolution-filmstrip-3.png`](docs/reports/shinkai/88-r45-evolution-filmstrip-3.png)（16 格：含四套 look / 仰望太阳机位 / 流星群）。
 
 > **R18→R19 调色对比**：[`13-r19-grade-compare-A.png`](docs/reports/shinkai/13-r19-grade-compare-A.png)；**LIFT 三档** [`14-r19-lift-tests-A.png`](docs/reports/shinkai/14-r19-lift-tests-A.png)（0=雾白看不到云 / .30=中部云倒影现选 / .45=跑偏）；B/H 机位 [`16`](docs/reports/shinkai/16-r19-final-B.png)/[`17`](docs/reports/shinkai/17-r19-final-H.png)。
 > **R20 金色黄昏备选**（不改默认）：[`18-r20-day-vs-sunset-A.png`](docs/reports/shinkai/18-r20-day-vs-sunset-A.png)（上 R19 蓝天 默认 / 下 R20 金色黄昏）+ [`19`](docs/reports/shinkai/19-r20-sunset-A.png)/[`20`](docs/reports/shinkai/20-r20-sunset-B.png)；HDRI 换 Poly Haven CC0 `kloppenheim_06_puresky`（低太阳）+ 暖阳/暖雾；默认仍蓝天，待你选。
@@ -157,6 +158,8 @@
 - [x] **R41 暮色深化**：`r38_dusk_sky.py` 的 grade Custom 加 WP 输入 → **暖光晕**（S=太阳方向 yaw−89/elev12；`pow(cd,250)*2.0 + pow(cd,16)*0.5`；暖白 g,.84g,.62g）+ **两条风线**（同 day 公式 × .35）。R41 vs R38 差 **3.53**（只动 dusk 天空材质）；`Look-Switch -Look dusk -Shot` 走通；切回 day → `verify_r31` OK。图 `79–81`（81=前后）；`docs/10` §43、`docs/11` §2.40、`docs/16` §16.35、`docs/17` 更新。
 - [x] **R42 新机位「仰望太阳」**（不改参数）：day `-FollowCam "18,-112"` → `82`（太阳光晕在人物左后方 + 9 光芒 + 风线 + 积云、人物逆光）；`"24,-125"` → `83`；dusk `"16,-102"` → `84`（粉紫天+柔光+风线）。图 `82–84`；`docs/10` §44、`docs/11` §2.41、`docs/16` §16.36、`docs/17` 更新；切回 day，`verify_r31` OK。
 - [x] **R43 夜·流星群**：`r30_night_sky.py` 彗星 Custom 加 6 条短尾小流星（dot+exp：`mta=exp(-mn²/mw²)*exp(-(1-mh)/.00060)*smoothstep(0,.003,mt)` + 亮白头 `mhe=exp(-((1-mh)/.000004+mn²/.000010))`；env `R30_METEORS` / `R30_METEOR_I` .8）。坑：第一版 `atan2`+`pow` → 右侧灰色竖带 → 改 dot+exp 后干净。图 `85`（pitch 10，vs `58` 差 9.8）、`86`（pitch 24 / yaw −100 仰望）；`docs/10` §45、`docs/11` §2.42、`docs/16` §16.37、`docs/17` 更新；切回 day，`verify_r31` OK。
+- [x] **R44 流星动起来**：`r30_night_sky.py` 加 `MaterialExpressionTime` → comet Custom 输入 `T`；`mu=sqrt(2(1-mh))`、`uh=frac(T*(.45+.11i)+.37i)*.035`、`mseg=exp(-(mu-uh)^2/.0004)`、`mta*=(0.22+1.15*mseg)`；env `R30_METEOR_ANIM` / `R30_METEOR_SPD`。第一版滑程 .055 → T13.2 帧偏暗 → 改 .035+提亮。效果**很轻**（T13.2 vs 13.9 流星区 diff .71–.90 vs 空白 .47；放大 3× 才看得出）。图 `87`（zoom）；`docs/10` §46、`docs/11` §2.43、`docs/16` §16.38、`docs/17` 更新；切回 day，`verify_r31` OK。
+- [x] **R45 阶段盘点 #3**（不改画面）：演进长图 `88-r45-evolution-filmstrip-3.png`（R14→R44，4×4，含四套 look / 仰望太阳 / 流星群）；`docs/16` §16.39 = R38–R44 表 / 当前快照（四 look + 氛围件）/ 仍是那 3 件事 / R46 候选；`docs/17` 更新；`_downloads/r45_compose.py`。
 - [x] 自动 Play 截图（`Shot-Play.ps1`，固定机位 + 第九轮默认跟随相机 `-FollowCam`）+ 编辑器 Python 运行器（`Run-EditorScript.ps1`）
 - [x] 文档体系：踩坑手册、文档导航、逐图索引、`AGENTS.md`
 - [ ] 下一轮候选（画风主线）：**等用户定：默认风格（day/golden/night/dusk）+ 先追哪个 1:1 镜头 + 愿不愿大改** → UI/按键切换（4 风格）→ 暮色深化（云塔/灯/流星/glow）→ god rays 换路子 → 「1:1 关键帧」构图近似 → 镜像相机 RT（含人/岸）→ 具体场景物件。其余：1920 分辨率另想办法（-game 窗口被限）、真正的焦散/浅水微光、R11 大浪思路、动作气质、描边、帽子、音效、打包/发布（[docs/TODO.md](docs/TODO.md) ★ / 0t / 0s / 0 / 2b）
