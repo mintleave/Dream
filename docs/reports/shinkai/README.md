@@ -30,6 +30,7 @@
 | `01-r15-before-after-A.png` | 上：R14 现状（图 89，粉紫黄昏·无云）；下：R15 原型（机位 A 高潮） | **从粉紫黄昏 → 清新蓝 + 暖阳 + 云层 + 青绿海水**；同机位 A |
 | `02-r15-proto-A.png` | R15 原型 全图（= r12_r15m_A1320） | 当前仓库 `L_Beach` 的状态（WIP 原型） |
 | `03-r15-sky-iterations-A.png` | 4 格：① 默认云（细丝）② 蓝天但云未渲染 ③ 云过厚发灰 ④ 现选 | 迭代记录（同一机位 A） |
+| `04-r16-reflection-attempts-A.png` | 6 格：R15 基线 + R16 的 5 种反射尝试（SSR / PlanarReflection / 玻璃化水材质 / ReflectionCapture / 极端参数） | **R16 镜面水调研（负结果）**：5 种都没拿到天空/云倒影；Planar 还把云裁没。详见 `docs/10` §21、`docs/11` §2.18、`docs/16` §16.10 |
 
 ## 复现 / 脚本
 
@@ -38,3 +39,9 @@
 - 拼图：`_downloads/r15_compose.py`
 - 验证：`_downloads/verify_r15.py` → RESULT: OK
 - 备份：`_downloads/r15_backup/L_Beach.umap`（R14 状态；要回退 R14 用 `git checkout` 到 `953ddb4` 即可）
+
+## R16（镜面水调研 · 负结果）
+
+- 用户点名喜欢 **01 / 04 的水 = 镜面反射**。R16 试了 5 种（见 `04` 图）：SSR、PlanarReflection、水材质玻璃化、SphereReflectionCapture、极端参数（rough 0 / fresnel 1.5）→ **都没有云/环境倒影**；PlanarReflection 还把云裁没了；全部回退（仓库状态仍 = R15 `917730d`）。`r12_r16_final_A1320.png` 与 R15 差 0.79（=R15 状态确认）。
+- 结论与下一步：`docs/10` §21、`docs/16` §16.10 → **R17：A) HDRI/贴图天空 + 反射；B) 自建浅水镜面层（屏幕空间 SceneColor 镜像 / SceneCapture2D 镜像相机 RT）**。
+- 复现脚本：`_downloads/probe_watermat_r16.py`（MIC 92 个参数表）、`_downloads/r16_refcap.py`、`_downloads/r16_compose.py`；截图 `r12_r16a..e_*`。`scripts/ue/r16_mirror.py` 已删（试验失败）。

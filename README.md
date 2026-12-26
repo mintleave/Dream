@@ -102,9 +102,10 @@
       深水同机位前后 `87`（及膝深水里的乳白团块 → 干净青绿）、A 机位前后 `88`（岸边蕾丝泡沫+远海白线 → 只剩淡蓝水膜+湿沙）、全图 89–93；`_downloads/verify_r14.py` → OK；可恢复（`DREAM_CREST_ENABLE=1` / `DREAM_SHORE_FOAM=1`）。（[docs/10](docs/10-Water插件.md) 第 19 节；需求稿 [docs/15](docs/15-第十四轮需求-去掉乳白泡沫.md)）
 - [x] **画风转向（2026-12-26 起，长期主线）**：往新海诚三部曲偏 → 用户参考帧 6 张（`art-reference/shinkai/`，本地）+ notes「**这种蓝色的清新感**」「**01/04 的这种水**」「具体事物以后再说」→ 方向 = **清新蓝 + 镜面反射水**。
       **R15 第一版原型**：从粉紫黄昏切晴日蓝（Sun −25°/5.5/5600K、Rayleigh .045、Mie .0025、Fog 淡蓝 .0025、PPV contrast 1.10/sat 1.22/bloom 1.0/flare .3/色差 .3/grain .06）+ 新增 `ShinkaiCloud`（VolumetricCloud 2.5–7.5km）+ `MI_ShinkaiCloud`（simple 云：Ext .30/.0005/.05）→ 图 `docs/reports/shinkai/01–03`；`verify_r15.py` → OK（[docs/16](docs/16-画风转向-新海诚三部曲.md) §16.8–16.9、[docs/10](docs/10-Water插件.md) §20、[docs/11](docs/11-踩坑与经验手册.md) §2.17）。**WIP**：云还不够亮白蓬松；镜面反射水（01/04）未做 → R16。
+- [x] **R16 镜面反射水调研（负结果）**：同机位试了 SSR / PlanarReflection / 水材质玻璃化（rough .012·spec 1·fresnel 1）/ SphereReflectionCapture / 极端参数（rough 0·fresnel 1.5）→ **5 种都拿不到天空/云倒影**（Planar 还把云裁没）。结论：`ReflectionMethod=None` + 无 Lumen 时 SingleLayerWater 只有低清天光色。**全部回退**（状态 = R15，`r12_r16_final` 与 R15 差 0.79）；图 `docs/reports/shinkai/04`；[docs/10](docs/10-Water插件.md) §21、[docs/11](docs/11-踩坑与经验手册.md) §2.18、[docs/16](docs/16-画风转向-新海诚三部曲.md) §16.10。**下一步换路线**：HDRI/贴图天空 + 反射，或自建浅水镜面层（屏幕空间 SceneColor 镜像 / SceneCapture 镜像相机 RT）。
 - [x] 自动 Play 截图（`Shot-Play.ps1`，固定机位 + 第九轮默认跟随相机 `-FollowCam`）+ 编辑器 Python 运行器（`Run-EditorScript.ps1`）
 - [x] 文档体系：踩坑手册、文档导航、逐图索引、`AGENTS.md`
-- [ ] 下一轮候选（画风主线）：**镜面反射水**（用户点名 01/04：降 Water Roughness / SSR / PlanarReflection / 湿沙倒影）→ **亮白积云**（2D 云穹顶 / HDRI / 云参数）→ 金色逆光/光束/光晕 → 暮色/夜/彗星 → 以后才做具体场景物件。其余：真正的焦散/浅水微光、R11 大浪思路（飞沫并进 ribbon / Niagara、唇尖圆钝/内卷加厚）、湿沙强镜面、动作气质、描边、帽子、音效、打包/发布（[docs/TODO.md](docs/TODO.md) ★ / 0t / 0s / 0 / 2b）
+- [ ] 下一轮候选（画风主线）：**镜面反射水换路线**（A. HDRI/贴图天空 + SkyLight 反射；B. 自建浅水镜面层：屏幕空间 SceneColor 镜像 / SceneCapture2D 镜像相机 RT）→ **亮白积云**（2D 云穹顶 / HDRI / 云参数）→ 金色逆光/光束/光晕 → 暮色/夜/彗星 → 以后才做具体场景物件。其余：真正的焦散/浅水微光、R11 大浪思路（飞沫并进 ribbon / Niagara、唇尖圆钝/内卷加厚）、湿沙强镜面、动作气质、描边、帽子、音效、打包/发布（[docs/TODO.md](docs/TODO.md) ★ / 0t / 0s / 0 / 2b）
 - [ ] 开源前：VRM 许可证重导出、模板资产清理、Git LFS 决策
 
 路线图见 [docs/00-项目启动方案.md](docs/00-项目启动方案.md)；剩余待办见 [docs/TODO.md](docs/TODO.md)。

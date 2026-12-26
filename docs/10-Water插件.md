@@ -1637,3 +1637,45 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 1. **云型**：现在的云还是「软/灰白大片」，不像参考 01/05 的**亮白蓬松积云**→ 试 2D 云穹顶/手绘积云贴图、或调 simple 云的 noise/erosion/phase、或 CC0 HDRI 晴空。
 2. **镜面反射水**（用户点名 01/04）：降 `Water Roughness` / SSR / PlanarReflection / 湿沙倒影——R16 主目标。
 3. 之后：金色逆光/光束/光晕（03/04）、暮色/夜/彗星（02/06）、环境细节（「以后再说」）。
+
+---
+
+## 21. 第十六轮（R16）：镜面反射水调研 —— 5 种办法都拿不到「天空/云的倒影」（2026-12-27 凌晨）
+
+> 用户参考 01/04 的「水」= **镜面反射**（01：浅水倒映天空/云/门/人；04：湿站台倒映电车/云）→ R16 主目标。
+> 本轮**没有改成功看得到的画面**（试验全部回退；仓库状态仍 = R15 `917730d`）；只新增调研记录与图 `docs/reports/shinkai/04`。**负结果也是结果**，记下来避免下轮再踩。
+
+### 21.1 出发点 / 项目配置
+
+- R15 状态：SkyAtmosphere + `ShinkaiCloud`（simple 云）+ 水=Water 插件 **SingleLayerWater**（`MI_Ocean_Beach_Landscape`：`Water Roughness .06`、`Water Specular .65`、`Water Fresnel Specular .55`、`Water Fresnel  Exponenth 5.0`、`Water Fresnel Roughness .10`、`Critical Angle Dot .225`、`Critical Angle Width .01`）。
+- 项目配置（`DefaultEngine.ini`）：**`r.ReflectionMethod=0`（None）**、`r.DynamicGlobalIlluminationMethod=0`（None）、`r.RayTracing=False`、`r.AllowGlobalClipPlane=False`、`r.ReflectionCaptureResolution=128`、Lumen 全关（当初为赛璐璐省显存）。
+- `_downloads/probe_watermat_r16.py`：列出 MIC 的 92 个 scalar / 6 个 vector；`probe_scene_look` 级别。PPV 里 `reflection_method` 只是默认值（没 override）。
+
+### 21.2 试验（同一机位 A · T≈13.2；图 `docs/reports/shinkai/04`；数字 = 与 R15 `r12_r15m` 的逐像素平均绝对差）
+
+| # | 做法 | 结果 | 回退 |
+|---|---|---|---|
+| ① | `r.ReflectionMethod=2`（**SSR**） | `r12_r16a`：全图差 2.88、**水区差 8.87**（水略变蓝一点），但**没有云/环境倒影**——只是多了一点天空蓝色 | 改回 0 |
+| ② | **PlanarReflection**（`r.AllowGlobalClipPlane=True` + actor `MirrorWater` @ z=−10；normal_distortion 0、prefilter .02、screen 100） | `r12_r16b`：**水没变镜面**；**云被裁没了**（天空变纯渐变，天空区差 9.9）；→ 单层水不吃 Planar，还会破坏云 | 删 actor、clip plane 回 False |
+| ③ | 水材质「玻璃化」：`DREAM_MIC2` → Roughness **.012** / Spec **1.0** / Fresnel Specular **1.0** / Fresnel Expon **3.0** | `r12_r16c`：差 1.04（水区 2.28）——**基本没差**，无云倒影 | 恢复原值 |
+| ④ | **SphereReflectionCapture**（influence 8000、brightness 1，放 (250,0,−10)） | `r12_r16d`：差 0.95 —— 无变化 | 删 actor |
+| ⑤ | 极端：Roughness 0 / Spec 1.0 / Fresnel Specular 1.5 / Expon 2.0 / `Critical Angle Dot 0` / Width .5 / Fresnel Roughness 0 | `r12_r16e`：差 1.95（水区 4.17）——只是水更亮/反光一点，**仍无云倒影** | 恢复原值 |
+
+### 21.3 结论
+
+- 在本工程（`ReflectionMethod=None`、Lumen 关、GI=None）里，**SingleLayerWater 的水面反射只能拿到低清的天光/天空色**（SkyLight 实时捕获给的那点蓝色）；**体积云不进水面反射**；粗糙度/菲涅尔/临界角怎么压，也只是「更像蓝天的蓝」，不会出现 01 那种云/物体倒影。
+- PlanarReflection 对 SingleLayerWater **无效**且会裁掉云（因为全局 clip plane 影响云渲染）。
+- → **要 01/04 的镜像水，得换路线**（不是调水材质参数能解决的）。
+
+### 21.4 回退确认
+
+- 已 `git checkout -- L_Beach.umap MI_Ocean_Beach_Landscape.uasset`（恢复 R15 状态）；`DefaultEngine.ini` 无 diff；删除 `scripts/ue/r16_mirror.py`；`_downloads/r16_refcap.py` 在 ignored 目录。
+- 回退后截图 `r12_r16_final_A1320.png` 与 R15 `r12_r15m` 差 **0.79**（噪声级）= R15 状态确认。**本轮 commit 只有文档 + 图 `04`**。
+
+### 21.5 R17 候选路线（按可行性）
+
+- **A. HDRI / 贴图天空 + 反射**：把天空（连云）换成 **HDRI**（Poly Haven CC0 晴空积云，或自己画的天空贴图），SkyLight 用该 cubemap/实时捕获 → 水面通过 SkyLight specular 就有可能反出云（待验证）；同时云的形态也更像 01/05。**风险**：旧记录说过 HDRI 天空球在 SceneCapture 下不显示（现在是 `-game` 视口截图，可能可用；且 `/Game/Environment/Sky/belfast_sunset_puresky_2k` 资产还在）。
+- **B. 浅水「镜面层」**（可控）：做一个自己的 unlit 半透明片（像 `M_ShoreFilm` 那样贴地/贴水），用 **屏幕空间镜像**（SceneColor 按水平线翻转）或 **SceneCapture2D 镜像相机 RT** 采样 → 覆盖浅水带/湿沙，可做 01/04 那种真倒影感。工作量中。
+- **C. 湿沙镜面**：把 `M_Sand_Final` 湿带做成高光/反射面（仍受反射内容限制，B 更可控）。
+- **D. 换掉 SingleLayerWater 的水材质**：风险大，暂不。
+- 其它待办：亮白蓬松积云（跟 A 一起解决？）、金色逆光/光晕、暮色/夜/彗星。

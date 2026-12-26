@@ -18,6 +18,8 @@
 - **参考帧已到（12-26 23:56）**：`art-reference/shinkai/01–06 + notes.md`。用户原话：「**这种蓝色的清新感**，具体的事物以后再说」「**01和04的这种水我很喜欢**」→ 方向 = **清新蓝配色 + 镜面反射水**；门/电车/站台/天台等**先不做**。
 - **R15（2026-12-27 凌晨，第一版原型已完成）**：切晴日蓝 —— Sun −25°/5.5/5600K、Rayleigh .045/Mie .0025、Fog .0025 淡蓝、PPV contrast 1.10 / sat 1.22 / bloom 1.0 / flare .3 / 色差 .3 / grain .06；新增 `ShinkaiCloud`（VolumetricCloud，层 2.5–7.5km）+ `MI_ShinkaiCloud`（父 `m_SimpleVolumetricCloud`：Extinction .30 / WeatherUVScale .0005 / BaseNoise .05）。**坑**：Volumetrics 插件云材质不渲染（已撤插件）；WeatherUVScale 别乱动；验收用 `r12_sweep.ps1`（直接 Shot-Play -FollowCam 机位/曝光不同）。图 `docs/reports/shinkai/01–03`；`verify_r15.py` → OK；`docs/10` §20、`docs/11` §2.17、`docs/16` §16.8–16.9。
 - **R15 不足 / R16 下一步**：云还是软/灰大片，不够「亮白蓬松积云」（01/05）→ 试 2D 云穹顶 / HDRI / 云参数；**镜面反射水未做**（用户点名 01/04）→ 降 Water Roughness / SSR / PlanarReflection / 湿沙倒影 = **R16 主目标**；之后 金色逆光/光束/光晕（03/04）、暮色/夜/彗星（02/06）。
+- **R16（2026-12-27 凌晨，镜面水调研 · 负结果）**：5 种办法都没拿到天空/云倒影 —— ① SSR(`ReflectionMethod=2`)：水区差 8.9 只蓝一点；② PlanarReflection：水不镜面且云被裁没；③ 水材质玻璃化（rough .012/spec 1/fresnel 1）：没差；④ SphereReflectionCapture：没差；⑤ 极端 rough 0/fresnel 1.5：仍无云倒影。→ 本项目 ReflectionMethod=None+GI None 时 SingleLayerWater 只有低清天光色。**全部回退**（状态=R15）；图 `docs/reports/shinkai/04`；`docs/10` §21、`docs/11` §2.18、`docs/16` §16.10。
+- **R17 路线**：A) **HDRI/贴图天空 + SkyLight 反射**（同时解决云型）；B) **自建浅水镜面层**（屏幕空间 SceneColor 镜像 / SceneCapture2D 镜像相机 RT）；C) 湿沙镜面；D) 换水材质（暂不）。另：亮白积云、金色逆光/光晕、暮色/夜/彗星。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 
