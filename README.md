@@ -8,11 +8,11 @@
 > 这个项目的另一半目标是：**给第一次接触 UE5 的人一条能走通的路。**
 > 所有踩过的坑都写进 `docs/`，所有能自动化的都写进 `scripts/`。
 
-> **🧭 当前主线（2026-12-26 起）：画风转向 新海诚三部曲**（《你的名字。》《天气之子》《铃芽之旅》）——目标「关键帧 1:1 复刻」。配方拆解 / 现状审计 / 路线图 / 需要用户给什么 → [docs/16-画风转向-新海诚三部曲.md](docs/16-画风转向-新海诚三部曲.md)。
+> **🧭 当前主线（2026-12-26 起）：画风转向 新海诚三部曲**（《你的名字。》《天气之子》《铃芽之旅》）——目标「关键帧 1:1 复刻」。现状一页 → [docs/17-当前状态一页.md](docs/17-当前状态一页.md)；全记录 → [docs/16-画风转向-新海诚三部曲.md](docs/16-画风转向-新海诚三部曲.md)。
 
 ### 📚 经验文档入口
 
-- **想抄经验** → [docs/11-踩坑与经验手册.md](docs/11-踩坑与经验手册.md)：按主题提炼的 45 条速查 + Water 插件 / Landscape / 编辑器 Python 自动化 / 自动截图 / 开源合规，每条带「现象 → 原因 → 解法 → 怎么验证 → 源码 file:line」，还记录了**被推翻的误判**。
+- **想抄经验** → [docs/11-踩坑与经验手册.md](docs/11-踩坑与经验手册.md)：按主题提炼的 68 条速查 + Water 插件 / Landscape / 编辑器 Python 自动化 / 自动截图 / 开源合规，每条带「现象 → 原因 → 解法 → 怎么验证 → 源码 file:line」，还记录了**被推翻的误判**。
 - **想深挖水面** → [docs/10-Water插件.md](docs/10-Water插件.md)（完整调查日志）+ [docs/reports/water-plugin/README.md](docs/reports/water-plugin/README.md)（93 张 A/B 对比图逐张索引，含 R10/R12 动图）。
 - **用 AI 协作** → [AGENTS.md](AGENTS.md)（给 AI agent 的硬规则、命令、任务手册）。
 - **全部文档导航** → [docs/README.md](docs/README.md)。
@@ -23,9 +23,11 @@
 
 ## 效果预览
 
-`2026-12-27` 水面（**第二十九轮：画风转向新海诚三部曲 · 阶段盘点**——R15 清新蓝 → R17 HDRI 蓝天积云 → R18 浅水镜面层（云倒影）→ R21 湿沙倒影 → R22–25 太阳光晕/光芒 + 波光 → R26–27 更蓝更深（天空/倒影 grade + PPV v3）→ R28 风线；当前默认蓝天，金色黄昏（R20）为备选；**WIP**）：
+`2026-12-27` 水面（**第四十轮：画风转向新海诚三部曲 —— 四套 look**：`day` 默认蓝天（HDRI 积云 + 深蓝镜面 LIFT .45 + 光晕/光芒/风线 + 波光/湿沙）、`golden` 金色黄昏、`night` 夜·彗星、`dusk` 暮色；`scripts\Look-Switch.ps1 -Look day|golden|night|dusk` 一键切换；**WIP**）：
 
-![R29 当前 hero（机位 A）](docs/reports/shinkai/55-r29-hero-A.png)
+![day 当前 hero（机位 A，R33 状态 = 现在）](docs/reports/shinkai/70-r34-look-day.png)
+
+> **四套 look 2×2**：[`78-r38-look-switch-4looks.png`](docs/reports/shinkai/78-r38-look-switch-4looks.png)；**状态一页** → [docs/17-当前状态一页.md](docs/17-当前状态一页.md)。
 
 > **R18→R19 调色对比**：[`13-r19-grade-compare-A.png`](docs/reports/shinkai/13-r19-grade-compare-A.png)；**LIFT 三档** [`14-r19-lift-tests-A.png`](docs/reports/shinkai/14-r19-lift-tests-A.png)（0=雾白看不到云 / .30=中部云倒影现选 / .45=跑偏）；B/H 机位 [`16`](docs/reports/shinkai/16-r19-final-B.png)/[`17`](docs/reports/shinkai/17-r19-final-H.png)。
 > **R20 金色黄昏备选**（不改默认）：[`18-r20-day-vs-sunset-A.png`](docs/reports/shinkai/18-r20-day-vs-sunset-A.png)（上 R19 蓝天 默认 / 下 R20 金色黄昏）+ [`19`](docs/reports/shinkai/19-r20-sunset-A.png)/[`20`](docs/reports/shinkai/20-r20-sunset-B.png)；HDRI 换 Poly Haven CC0 `kloppenheim_06_puresky`（低太阳）+ 暖阳/暖雾；默认仍蓝天，待你选。
@@ -147,6 +149,7 @@
 - [x] **R37 阶段盘点 #2**（不改画面）：演进长图 `75`（R14→R36 16 格）；`docs/16` §16.31 = R30–R36 新增表 / 当前快照（三 look 一条命令、129.7 fps、1920 出不了）/ 差距表 / **等你定的 3 件事**（默认风格、先追哪个镜头、愿不愿大改）/ 下一步候选。
 - [x] **R38 第四套 look「dusk 暮色」**：HDRI Poly Haven CC0 `qwantani_dusk_2_puresky` → `T_QwantaniDuskSky`；新材质 `M_Sky_ShinkaiDusk`（`scripts/ue/r38_dusk_sky.py`：sample×.55 → sat 1.28 / gamma 1.12 / tint (.70,.74,1.15)）；dome yaw −126；Sun −12/−89/1.6/3600K；SkyLight .8；Fog (.46,.40,.56)/.003；exposure −.65；contrast 1.18 / sat 1.44；bloom 1.4 / thr .5 / flare .8；镜面 same sky + LIFT .30。`Look-Switch.ps1` 新增 `-Look dusk`；r38a→**r38b（选）**；`-Look dusk -Shot` 差 .92。图 `76–78`；`docs/10` §41、`docs/11` §2.38、`docs/16` §16.32。已切回 day，`verify_r31` OK。
 - [x] **R39 四风格回归验证（QA）**：新脚本 `scripts/ue/verify_looks.py`（读回 dome 材质/yaw、Sun、SkyLight、Fog、PPV、镜面 α/gain/lift、MIC Scattering、actors；`[V39]`）；day/golden/night/dusk 逐套 `Look-Switch` → 读回 → 截图对照：golden 3.36（vs R20）/ night **0.41**（vs 58）/ dusk **0.88**（vs 76）/ day 0.81（vs 66）→ 4 套都对齐。坑：`MirrorGain` 读回滞后一拍（night/dusk 读回 .52、实际 .65；以截图为准）；day/golden 重跑一次 r18_mirror 后读回正确。当前 = day，`verify_r31` OK。`docs/10` §42、`docs/11` §2.39、`docs/16` §16.33。
+- [x] **R40 状态一页 + README 首页刷新**（不改画面）：新增 [`docs/17-当前状态一页.md`](docs/17-当前状态一页.md)（四 look + 命令 + 数字 + 差距 + 3 件事 + 关键图）；README 首页主图换 `70-r34-look-day.png`、标题改「第四十轮 · 四套 look」、经验条数 45→68、加 docs/17 入口；docs/README 加 17 行；`docs/16` §16.34。
 - [x] 自动 Play 截图（`Shot-Play.ps1`，固定机位 + 第九轮默认跟随相机 `-FollowCam`）+ 编辑器 Python 运行器（`Run-EditorScript.ps1`）
 - [x] 文档体系：踩坑手册、文档导航、逐图索引、`AGENTS.md`
 - [ ] 下一轮候选（画风主线）：**等用户定：默认风格（day/golden/night/dusk）+ 先追哪个 1:1 镜头 + 愿不愿大改** → UI/按键切换（4 风格）→ 暮色深化（云塔/灯/流星/glow）→ god rays 换路子 → 「1:1 关键帧」构图近似 → 镜像相机 RT（含人/岸）→ 具体场景物件。其余：1920 分辨率另想办法（-game 窗口被限）、真正的焦散/浅水微光、R11 大浪思路、动作气质、描边、帽子、音效、打包/发布（[docs/TODO.md](docs/TODO.md) ★ / 0t / 0s / 0 / 2b）

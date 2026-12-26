@@ -66,6 +66,8 @@
 - **R39 候选**：等用户定；UI/按键切换（4 风格）；暮色深化（云塔/灯/流星/glow）；god rays 换路子；「1:1 关键帧」构图近似。
 - **R39（2026-12-27 凌晨，已完成 · 四风格回归验证 QA）**：新脚本 `scripts/ue/verify_looks.py`（读回 dome 材质/yaw、Sun、SkyLight、Fog、PPV、镜面 α/gain/lift、MIC Scattering、actors；`[V39]`）；day/golden/night/dusk 逐套 `Look-Switch` → 读回 → 截图对照：golden 3.36（vs R20）/ night **0.41**（vs 58）/ dusk **0.88**（vs 76）/ day 0.81（vs 66）→ 4 套都对齐。怪癖：`MirrorGain` 读回滞后一拍（night/dusk 读回 .52 实际 .65，以截图为准）；day/golden 重跑一次 r18_mirror 后读回正确。当前 = day；`verify_r31` OK。`docs/10` §42、`docs/11` §2.39、`docs/16` §16.33。
 - **R40 候选**：等用户定；UI/按键切换（4 风格）；暮色深化（云塔/灯/流星/glow）；god rays 换路子；「1:1 关键帧」构图近似。
+- **R40（2026-12-27 凌晨，已完成 · 状态一页 + README 首页刷新）**：新增 `docs/17-当前状态一页.md`（四 look + 命令 + 数字 + 差距 + 3 件事 + 关键图）；README 首页主图换 `70-r34-look-day.png`、标题改「第四十轮 · 四套 look」、经验条数 45→68、加 docs/17 入口；docs/README 加 17 行；不改画面（当前仍 day，`verify_r31` OK）。`docs/16` §16.34。
+- **R41 候选**：等用户定；UI/按键切换（4 风格）；暮色深化（云塔/灯/流星/glow）；god rays 换路子；「1:1 关键帧」构图近似。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 
