@@ -23,12 +23,12 @@
 
 ## 效果预览
 
-`2026-12-27` 水面（**第十七轮：画风转向新海诚三部曲 · HDRI 天空**——从粉紫黄昏 → 清新蓝（R15）→ **HDRI 蓝天 + 亮白积云**（R17）；水/岸线/湿沙/角色/道具未动；**WIP**，下一步：调色 + 自建浅水镜面层做倒影）：
+`2026-12-27` 水面（**第十八轮：画风转向新海诚三部曲 · 浅水镜面层**——粉紫黄昏 → 清新蓝（R15）→ **HDRI 蓝天 + 亮白积云**（R17）→ **天空/云的倒影进水里**（R18）+ 调色；水/岸线/湿沙/角色/道具未动；**WIP**，下一步：倒影质感/含人岸的反射 + 金色逆光等）：
 
-![R17 HDRI 天空（机位 A 高潮）](docs/reports/shinkai/07-r17-hdri-proto-A.png)
+![R18 浅水镜面层（机位 A 高潮）](docs/reports/shinkai/10-r18-final-A.png)
 
-> **R15→R17 前后对比**：[`05-r17-before-after-A.png`](docs/reports/shinkai/05-r17-before-after-A.png)（上 R15 体积云 → 下 R17 HDRI 天空）；**HDRI 迭代 6 格** [`06-r17-hdri-iterations-A.png`](docs/reports/shinkai/06-r17-hdri-iterations-A.png)；R14→R15 [`01-r15-before-after-A.png`](docs/reports/shinkai/01-r15-before-after-A.png)；参考帧解读见 [docs/reports/shinkai/README.md](docs/reports/shinkai/README.md)（参考图本地 `art-reference/shinkai/`，不入库）。
-> **R16 镜面水调研（负结果）**：`04-r16-reflection-attempts-A.png`（SSR/Planar/反射捕获/水材质都拿不到天空云倒影）→ R18 走「自建浅水镜面层」。
+> **R17→R18 前后对比**：[`08-r18-before-after-A.png`](docs/reports/shinkai/08-r18-before-after-A.png)（上 R17 无倒影 → 下 R18 云倒影进水里）；**镜面迭代 6 格** [`09-r18-mirror-iterations-A.png`](docs/reports/shinkai/09-r18-mirror-iterations-A.png)；B/H 机位 [`11`](docs/reports/shinkai/11-r18-final-B.png)/[`12`](docs/reports/shinkai/12-r18-final-H.png)。
+> **R15→R17 前后对比**：[`05-r17-before-after-A.png`](docs/reports/shinkai/05-r17-before-after-A.png)（R15 体积云 → R17 HDRI 天空）；HDRI 迭代 6 格 [`06-r17-hdri-iterations-A.png`](docs/reports/shinkai/06-r17-hdri-iterations-A.png)；R14→R15 [`01`](docs/reports/shinkai/01-r15-before-after-A.png)；R16 镜面水调研（负结果）[`04`](docs/reports/shinkai/04-r16-reflection-attempts-A.png)；参考帧解读见 [docs/reports/shinkai/README.md](docs/reports/shinkai/README.md)（参考图本地 `art-reference/shinkai/`，不入库）。
 > **R14 阶段**（暂时去掉全部乳白泡沫）的图仍保留 `87`–`93`；**R12 的 12.0s 动图**（机位 B，25 帧）仍是水膜节奏参考 [`72-r12-motion-low.gif`](docs/reports/water-plugin/72-r12-motion-low.gif)（按 R12 满量泡沫）。
 > **R11 的「大浪/浪壁」思路保留**（脚本/网格/图 61–68 都在，`DREAM_BRK_ENABLE=1` 可切回）；第十轮 4.1s 的图仍是 `53–60`。
 > 更多对比图见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md) + [docs/reports/shinkai/](docs/reports/shinkai/README.md)。
@@ -105,9 +105,10 @@
       **R15 第一版原型**：从粉紫黄昏切晴日蓝（Sun −25°/5.5/5600K、Rayleigh .045、Mie .0025、Fog 淡蓝 .0025、PPV contrast 1.10/sat 1.22/bloom 1.0/flare .3/色差 .3/grain .06）+ 新增 `ShinkaiCloud`（VolumetricCloud 2.5–7.5km）+ `MI_ShinkaiCloud`（simple 云：Ext .30/.0005/.05）→ 图 `docs/reports/shinkai/01–03`；`verify_r15.py` → OK（[docs/16](docs/16-画风转向-新海诚三部曲.md) §16.8–16.9、[docs/10](docs/10-Water插件.md) §20、[docs/11](docs/11-踩坑与经验手册.md) §2.17）。**WIP**：云还不够亮白蓬松；镜面反射水（01/04）未做 → R16。
 - [x] **R16 镜面反射水调研（负结果）**：同机位试了 SSR / PlanarReflection / 水材质玻璃化（rough .012·spec 1·fresnel 1）/ SphereReflectionCapture / 极端参数（rough 0·fresnel 1.5）→ **5 种都拿不到天空/云倒影**（Planar 还把云裁没）。结论：`ReflectionMethod=None` + 无 Lumen 时 SingleLayerWater 只有低清天光色。**全部回退**（状态 = R15，`r12_r16_final` 与 R15 差 0.79）；图 `docs/reports/shinkai/04`；[docs/10](docs/10-Water插件.md) §21、[docs/11](docs/11-踩坑与经验手册.md) §2.18、[docs/16](docs/16-画风转向-新海诚三部曲.md) §16.10。**下一步换路线**：HDRI/贴图天空 + 反射，或自建浅水镜面层（屏幕空间 SceneColor 镜像 / SceneCapture 镜像相机 RT）。
 - [x] **R17 路线 A：HDRI 天空**（Poly Haven **CC0** `kloofendal_48d_partly_cloudy_puresky` 4K）→ 蓝天 + **一朵朵亮白积云**（云型大进步，近参考 01/05）。`T_KloofendalSky`（TextureCube）+ `M_Sky_ShinkaiHDRI`（Unlit/TwoSided/IsSky；WorldPosition 当方向×.45→Emissive）+ `SkyDomeHDRI`（`SM_SkySphere` scale 10000 / 原点 / NoCollision）；撤 `SkyAtmosphere`+`ShinkaiCloud`；Sun −48.5°/yaw35/4.0/5600K；SkyLight 1.0；PPV exposure −0.45 / WhiteTemp 6500；水/岸线/湿沙/角色不动。图 `docs/reports/shinkai/05`（前后）、`06`（迭代 6 格）、`07`（全图）；`verify_r17.py` → OK；[docs/10](docs/10-Water插件.md) §22、[docs/11](docs/11-踩坑与经验手册.md) §2.19、[docs/16](docs/16-画风转向-新海诚三部曲.md) §16.11。**仍缺：水倒影**（→ R18 自建浅水镜面层）；画面偏白淡 → 调色。
+- [x] **R18 路线 B：自建「浅水镜面层」** → **天空/云的倒影进水里**（用户点名 01/04 的水）。`M_ShallowMirror`（Unlit/Translucent/TwoSided）：`V=WP−CameraPos`→`R=(V.x,V.y,−V.z)`→`+LIFT .30`→采样 `T_KloofendalSky`×MirrorGain .52→Emissive；alpha=岸线 `bend(x)` 水侧遮罩 × MirrorAlpha .85 × 近岸渐隐(0.15→1) + 小波纹扰动；`MirrorSheet`=Plane loc(250,−29900,−9.7) scale(600,602,1) NoCollision sort priority 10。调色：contrast 1.16/1.14/1.12、sat 1.32/1.22/1.26、gain (1.02,.99,1.02)。图 `08`（前后）、`09`（迭代 6 格）、`10–12`（A/B/H）；`verify_r18.py` → OK；[docs/10](docs/10-Water插件.md) §23、[docs/11](docs/11-踩坑与经验手册.md) §2.20、[docs/16](docs/16-画风转向-新海诚三部曲.md) §16.12。**是假反射**（只反 HDRI 天/云，不反人/岸/道具）；倒影偏白雾。
 - [x] 自动 Play 截图（`Shot-Play.ps1`，固定机位 + 第九轮默认跟随相机 `-FollowCam`）+ 编辑器 Python 运行器（`Run-EditorScript.ps1`）
 - [x] 文档体系：踩坑手册、文档导航、逐图索引、`AGENTS.md`
-- [ ] 下一轮候选（画风主线）：**R18 自建浅水镜面层做倒影**（屏幕空间 SceneColor 镜像 / SceneCapture2D 镜像相机 RT；浅水带/湿沙）→ **调色**（对比/饱和/蓝调 + 曝光分层）→ 金色逆光/光束/光晕 → 暮色/夜/彗星 → 以后才做具体场景物件。其余：真正的焦散/浅水微光、R11 大浪思路（飞沫并进 ribbon / Niagara、唇尖圆钝/内卷加厚）、湿沙强镜面、动作气质、描边、帽子、音效、打包/发布（[docs/TODO.md](docs/TODO.md) ★ / 0t / 0s / 0 / 2b）
+- [ ] 下一轮候选（画风主线）：**倒影质感/含人岸的反射**（alpha/lift/波纹再调；或 SceneCapture2D 镜像相机 RT 让倒影含人/岸/道具）→ 调色深化（对比/饱和/蓝调 + 曝光分层）→ 金色逆光/光束/光晕 → 暮色/夜/彗星 → 以后才做具体场景物件。其余：真正的焦散/浅水微光、R11 大浪思路（飞沫并进 ribbon / Niagara、唇尖圆钝/内卷加厚）、湿沙强镜面、动作气质、描边、帽子、音效、打包/发布（[docs/TODO.md](docs/TODO.md) ★ / 0t / 0s / 0 / 2b）
 - [ ] 开源前：VRM 许可证重导出、模板资产清理、Git LFS 决策
 
 路线图见 [docs/00-项目启动方案.md](docs/00-项目启动方案.md)；剩余待办见 [docs/TODO.md](docs/TODO.md)。

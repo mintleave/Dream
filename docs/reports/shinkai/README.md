@@ -34,6 +34,11 @@
 | `05-r17-before-after-A.png` | 上 R15（体积云）vs 下 R17（HDRI 天空） | **R17 路线 A**：体积云 → HDRI 天空（CC0）；蓝天+亮白积云；水仍无云倒影 |
 | `06-r17-hdri-iterations-A.png` | 6 格：HDRI 天空迭代（is_sky 100km→…→最终） | 踩坑记录：TextureCube 采样 / SM_SkySphere / 碰撞 / SkyAtmosphere / Sun 对齐 |
 | `07-r17-hdri-proto-A.png` | R17 最终 全图（= r12_r17_final_A1320） | 当前 `L_Beach` 的状态（WIP 原型） |
+| `08-r18-before-after-A.png` | 上 R17（无倒影）vs 下 R18（浅水镜面层） | **R18 路线 B**：天空/云的倒影进水里（+ 调色 contrast 1.16 / sat 1.32） |
+| `09-r18-mirror-iterations-A.png` | 6 格：R17 基线 + R18 的 5 版镜面（lift/alpha/近岸渐隐/波纹/调色） | R18 迭代；详见 `docs/10` §23 |
+| `10-r18-final-A.png` | R18 最终 · 机位 A | 当前 `L_Beach` 状态（WIP 原型） |
+| `11-r18-final-B.png` | R18 最终 · 机位 B | 低机位看倒影 |
+| `12-r18-final-H.png` | R18 最终 · 高机位 H | 高机位看倒影 |
 
 ## 复现 / 脚本
 
@@ -55,3 +60,11 @@
 - **撤 SkyAtmosphere + ShinkaiCloud**；Sun −48.5°/yaw 35/4.0/5600K；SkyLight 1.0；PPV exposure −0.45 / WhiteTemp 6500（R15 其它 PPV 保留）；水/岸线/湿沙/角色不动。
 - 结果：蓝天 + 一朵朵亮白积云（近参考 01/05）；**水倒影仍无** → R18 走 B：自建浅水镜面层。
 - 复现：`scripts/ue/r17_hdri_sky.py`（env `R17_*` 可调）；`_downloads/r17_compose.py`；`_downloads/verify_r17.py` → OK；HDRI 原文件/缩略图/自写解码在 `_downloads/shinkai_hdri/`（ignored）。回退 R15：`git checkout 917730d -- DreamBeach/Content/Maps/L_Beach.umap`。
+
+## R18（路线 B：自建浅水镜面层）
+
+- `M_ShallowMirror`（Unlit/Translucent/TwoSided）：`V=WP−CameraPositionWS` → `R=(V.x,V.y,−V.z)` → `normalize(R+(0,0,LIFT .30))` → `TextureSample(T_KloofendalSky, R)`×MirrorGain .52 → Emissive；alpha = `bend(x)` 水侧遮罩 × MirrorAlpha .85 × 近岸渐隐（0.15→1）；小波纹扰动。
+- `MirrorSheet` = BasicShapes/Plane，loc (250,−29900,−9.7)，scale (600,602,1)，NoCollision、cast_shadow False、translucency_sort_priority 10。
+- 调色：contrast 1.16/1.14/1.12、sat 1.32/1.22/1.26、gain (1.02,.99,1.02)（写进 `r17_hdri_sky.py`）。
+- **是假反射**：只反 HDRI 天空/云，不反人/岸/道具；云倒影位置靠 LIFT 抬高（与天空云不对应）。→ R19：调质感 / 试 SceneCapture2D 镜像相机 RT（含人/岸）。
+- 复现：`scripts/ue/r18_mirror.py`（env `R18_ALPHA/GAIN/LIFT`；`R18_MIRROR=0` 删 actor）；`_downloads/r18_compose.py`；`_downloads/verify_r18.py` → OK；调色小试 `_downloads/r18_grade.py`（已并入 r17 脚本）。

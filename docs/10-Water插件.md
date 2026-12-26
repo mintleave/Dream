@@ -1732,3 +1732,51 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 - 金色逆光/光晕（03/04）、暮色/夜/彗星（02/06）未做。
 - **回退**：R15 状态在 commit `917730d` 的 `L_Beach.umap`；`git checkout 917730d -- DreamBeach/Content/Maps/L_Beach.umap` + 删新资产即可（或直接 `git revert` 本次 commit）。
 - 许可：Poly Haven CC0 → 已在 `docs/03` 记 credit（`T_KloofendalSky`）；本地 `_downloads/shinkai_hdri/` 有 HDR 原文件与缩略图（ignored，不入库）。
+
+---
+
+## 23. 第十八轮（R18）：路线 B —— 自建「浅水镜面层」，天空/云的倒影进水里（2026-12-27 凌晨）
+
+> R16 证明水材质调不出倒影；R17 换了 HDRI 天空后，这轮用**自己的 unlit 半透明平面**把 HDRI 天空「镜像」进水里（参考 01 的镜面浅水）。**这是画出来的假反射**（只反天空/云，不反人/岸/道具），不是引擎的真实反射。
+> 图：`docs/reports/shinkai/08`（R17→R18 前后）、`09`（迭代 6 格）、`10–12`（A/B/H 全图）；脚本 `scripts/ue/r18_mirror.py`；`_downloads/verify_r18.py` → OK。
+
+### 23.1 做法
+
+- **新材质 `M_ShallowMirror`**（`/Game/Materials`；**Unlit + Translucent + TwoSided**）：
+  - 反射方向：`V = WorldPosition − CameraPositionWS` → `normalize` → `R = (V.x, V.y, −V.z)`（关于水平面镜像）。
+  - **加一点「抬升」**：`R = normalize(R + (0,0,LIFT))`（LIFT 默认 **0.30**）→ 把反射方向抬到更高的天空（否则掠射角下只能反到地平线附近的雾白，看不到云）。属**美术作弊**：倒影里的云位置不完全对得上天空。
+  - 轻微波纹扰动：`R += (0.025·sin(WP.y·0.06+WP.x·0.02), 0.025·sin(WP.x·0.05), 0)` → 倒影略有水波感。
+  - 采样：`MaterialExpressionTextureSample(T_KloofendalSky, UVs=R)` → ×`MirrorGain`（默认 **0.52**）→ Emissive。
+  - Alpha：`Custom(WP, A)`：`bend(x)=180·sin(2πx/7000+0.6)+55·sin(2πx/1900+1.1)`；`d=WP.y−bend`；`mask=saturate((5−d)/30)`（只在水侧）；`shallow=saturate((−d−20)/130)`；`fade=0.15+0.85·shallow`（近岸 0.15→1.5m 外 1.0）→ `mask·MirrorAlpha(0.85)·fade`。
+- **新 actor `MirrorSheet`**：StaticMeshActor，`/Engine/BasicShapes/Plane`，loc (250, −29900, −9.7)（`z=−9.7`，水面 z=−10 上方 0.3cm），scale (600, 602, 1) → 覆盖 x±300m、y +2…−600m 的水面；**NoCollision**、cast_shadow False、**translucency_sort_priority 10**（画在 Ocean 之后）。
+- **调色**（R18 小试；写进 `r17_hdri_sky.py`）：PPV contrast **(1.16,1.14,1.12)**（原 1.10/1.09/1.08）、sat **(1.32,1.22,1.26)**（原 1.22/1.15/1.18）、gain **(1.02,0.99,1.02)**（原 1.00,.99,1.03）；exposure −0.45 / WhiteTemp 6500 不变。
+- 其余保持 R17：HDRI 天空、Sun −48.5°/yaw35/4.0/5600K、SkyLight 1.0、无 SkyAtmosphere/ShinkaiCloud、水材质参数不变（.06/.65/.55）。
+
+### 23.2 迭代（图 `09`；同一机位 A · T≈13.2；与 R17 像素差：mean 6.1 / 水区 18.4）
+
+| 步 | 参数 | 结果 |
+|---|---|---|
+| R18a | alpha .55 / gain .45 / **lift 0**（真镜像） | 只有淡淡白雾——掠射角反到地平线雾白，**看不清云**（差小） |
+| R18b | **lift .35**（抬反射）+ alpha .7 / gain .5 | **白云倒影出来了**；但近岸一大片发白像雾 |
+| R18c | 近岸渐隐（0.35→1）+ 波纹扰动 + lift .30 / alpha .65 | 更自然（近岸水色回来） |
+| R18d | 近岸渐隐改 0.15→1 | 近岸更清 |
+| R18e | **alpha .85 / gain .52 / lift .33** | 倒影更明显（选它） |
+| **R18_final** | e + 调色 | 最终（图 10–12） |
+
+### 23.3 验证（`_downloads/verify_r18.py` → OK）
+
+- actors：`MirrorSheet=True`、`SkyDomeHDRI=True`、`SkyAtmosphere=False`、`ShinkaiCloud=False`、`ShoreFilm/Ocean=True`、`CrestFoamOverlay=False`（共 75 actors）。
+- `MirrorSheet`: mesh Plane / mat M_ShallowMirror / loc (250,−29900,−9.7) / scale (600,602,1) / collision NoCollision / cast_shadow False / sort priority 10。
+- `M_ShallowMirror`: BLEND_TRANSLUCENT / MSM_UNLIT / two_sided True；默认 `MirrorAlpha .85`、`MirrorGain .52`、`MirrorLift .30`（读回）。
+- PPV：contrast (1.16,1.14,1.12)、sat (1.32,1.22,1.26)、gain (1.02,.99,1.02)、exposure −0.45、white 6500；Sun −48.5/35/4.0；MIC .06/.65/.55。
+- 三机位：`10`（A）/`11`（B）/`12`（H 高机位）都能看到倒影（材质用 CameraPositionWS，所以换机位正确）。
+
+### 23.4 不足 / 下一步
+
+- **是假反射**：只反 HDRI 天空/云；**不反人/岸/道具**（参考 01 里有门/人的倒影；以后可做 SceneCapture2D 镜像相机 RT 方案补）。
+- 云的倒影位置靠 LIFT「抬高」作弊 → 与天空云的几何位置对不上（要更真可改用真实镜像采样 + 2D 云层）。
+- 倒影偏「白雾/云絮」；离 01 那种「清晰镜面」还有距离：alpha/抬升/噪声还可在调；近岸一圈仍略白。
+- **性能**：全屏半透明平面 600×602m；未测帧率（要量）。
+- 调色只是小试（对比/饱和 + 一点）；离「超饱和清新」还有空间。
+- 之后：金色逆光/光束/光晕（03/04）、暮色/夜/彗星（02/06）、场景物件「以后再说」。
+- **回退**：删 `MirrorSheet` + `M_ShallowMirror`（`R18_MIRROR=0` 跑 `r18_mirror.py` 删 actor）+ `git checkout 7cc9e02 -- ...`；或回 R17（commit `7cc9e02`）。

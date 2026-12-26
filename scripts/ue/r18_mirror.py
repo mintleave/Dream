@@ -1,0 +1,167 @@
+# -*- coding: utf-8 -*-
+"""R18 · 路线 B：自建「浅水镜面层」——在浅水面上盖一层 unlit 半透明平面，
+   反射方向 = 视线关于水平面镜像 → 采样 HDRI（T_KloofendalSky）→ 云/天的倒影直接出现在水里。
+   覆盖：x±300m、y +2..-600m（水面）；alpha 用岸线 bend(x) 做遮罩（只在水侧），可调。
+   env：R18_MIRROR=0 删 actor；R18_ALPHA（默认 .55）/ R18_GAIN（默认 .45）改 MIC 参数（会保存）。
+"""
+import os
+import traceback
+import unreal
+
+log = lambda m: unreal.log("[R18] {}".format(m))
+MAP = "/Game/Maps/L_Beach"
+DONE = r"D:\Project\Dream\_downloads\r18_done.txt"
+MAT_DIR = "/Game/Materials"
+MAT_NAME = "M_ShallowMirror"
+MAT_PATH = MAT_DIR + "/" + MAT_NAME
+ACTOR = "MirrorSheet"
+
+
+def envf(k, d):
+    v = os.environ.get("R18_" + k, "")
+    try:
+        return float(v) if v != "" else float(d)
+    except Exception:
+        return float(d)
+
+
+ALPHA_CODE = (
+    "float bend = 180.0*sin(6.2831853*WP.x/7000.0 + 0.6) + 55.0*sin(6.2831853*WP.x/1900.0 + 1.1);\n"
+    "float d = WP.y - bend;\n"
+    "float mask = saturate((5.0 - d) / 30.0);\n"
+    "float shallow = saturate((-d - 20.0) / 130.0);\n"
+    "float fade = 0.15 + 0.85 * shallow;\n"
+    "return mask * A * fade;\n"
+)
+REFLECT_CODE = (
+    "float3 v = normalize(V);\n"
+    "float3 r = float3(v.x, v.y, -v.z);\n"
+    "r = normalize(r + float3(0.025*sin(WP.y*0.06 + WP.x*0.02), 0.025*sin(WP.x*0.05), 0.0));\n"
+    "r = normalize(r + float3(0.0, 0.0, LIFT));\n"
+    "return r;\n"
+)
+
+
+def new_expr(mel, m, cls, x, y):
+    e = mel.create_material_expression(m, cls, x, y)
+    if e is None:
+        raise RuntimeError("create expr failed: {}".format(cls))
+    return e
+
+
+try:
+    unreal.EditorLoadingAndSavingUtils.load_map(MAP)
+    actor_sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    mel = unreal.MaterialEditingLibrary
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    actors = list(unreal.EditorLevelLibrary.get_all_level_actors())
+
+    if os.environ.get("R18_MIRROR", "1") == "0":
+        for a in actors:
+            if a.get_actor_label() == ACTOR:
+                a.destroy_actor(); log("MirrorSheet destroyed")
+        log("save -> {}".format(unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()))
+        raise SystemExit
+
+    # ---------------------------------------------------------------- 1) 材质
+    if unreal.EditorAssetLibrary.does_asset_exist(MAT_PATH):
+        m = unreal.load_asset(MAT_PATH)
+        mel.delete_all_material_expressions(m)
+    else:
+        m = tools.create_asset(MAT_NAME, MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("two_sided", True)
+
+    wp = new_expr(mel, m, unreal.MaterialExpressionWorldPosition, -1700, 0)
+    cam = new_expr(mel, m, unreal.MaterialExpressionCameraPositionWS, -1700, 250)
+    sub = new_expr(mel, m, unreal.MaterialExpressionSubtract, -1400, 50)
+    log("sub inputs: {}".format(list(mel.get_material_expression_input_names(sub))))
+    mel.connect_material_expressions(wp, "", sub, "A")
+    mel.connect_material_expressions(cam, "", sub, "B")
+
+    # 反射方向：v=normalize(WP-Cam); R=(v.x,v.y,-v.z)
+    c1 = new_expr(mel, m, unreal.MaterialExpressionCustom, -1100, 0)
+    c1.set_editor_property("code", REFLECT_CODE)
+    c1.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    c1.set_editor_property("description", "Reflect view dir about horizontal water plane")
+    ins = []
+    for nm in ("V", "WP", "LIFT"):
+        ci = unreal.CustomInput(); ci.set_editor_property("input_name", nm); ins.append(ci)
+    c1.set_editor_property("inputs", ins)
+    mel.connect_material_expressions(sub, "", c1, "V")
+    mel.connect_material_expressions(wp, "", c1, "WP")
+    lift = new_expr(mel, m, unreal.MaterialExpressionScalarParameter, -1400, 300)
+    lift.set_editor_property("parameter_name", "MirrorLift")
+    lift.set_editor_property("default_value", envf("LIFT", 0.30))
+    mel.connect_material_expressions(lift, "", c1, "LIFT")
+
+    tex = unreal.load_asset("/Game/Environment/Sky/T_KloofendalSky")
+    if tex is None:
+        raise RuntimeError("T_KloofendalSky missing")
+    ts = new_expr(mel, m, unreal.MaterialExpressionTextureSample, -800, 0)
+    ts.set_editor_property("texture", tex)
+    mel.connect_material_expressions(c1, "", ts, "UVs")
+
+    gain = new_expr(mel, m, unreal.MaterialExpressionScalarParameter, -800, 300)
+    gain.set_editor_property("parameter_name", "MirrorGain")
+    gain.set_editor_property("default_value", envf("GAIN", 0.52))
+    mul = new_expr(mel, m, unreal.MaterialExpressionMultiply, -450, 0)
+    mel.connect_material_expressions(ts, "RGB", mul, "A")
+    mel.connect_material_expressions(gain, "", mul, "B")
+    mel.connect_material_property(mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+
+    # alpha：岸线 bend(x) 遮罩 × MirrorAlpha
+    c2 = new_expr(mel, m, unreal.MaterialExpressionCustom, -800, 500)
+    c2.set_editor_property("code", ALPHA_CODE)
+    c2.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    c2.set_editor_property("description", "Mask: water side of shoreline x MirrorAlpha")
+    ins = []
+    for nm in ("WP", "A"):
+        ci = unreal.CustomInput(); ci.set_editor_property("input_name", nm); ins.append(ci)
+    c2.set_editor_property("inputs", ins)
+    mel.connect_material_expressions(wp, "", c2, "WP")
+    ap = new_expr(mel, m, unreal.MaterialExpressionScalarParameter, -800, 800)
+    ap.set_editor_property("parameter_name", "MirrorAlpha")
+    ap.set_editor_property("default_value", envf("ALPHA", 0.85))
+    mel.connect_material_expressions(ap, "", c2, "A")
+    mel.connect_material_property(c2, "", unreal.MaterialProperty.MP_OPACITY)
+
+    mel.recompile_material(m)
+    unreal.EditorAssetLibrary.save_loaded_asset(m, only_if_is_dirty=False)
+    log("material saved: {}".format(MAT_PATH))
+
+    # ---------------------------------------------------------------- 2) 平面 actor
+    plane = next((a for a in actors if a.get_actor_label() == ACTOR), None)
+    if plane is None:
+        plane = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(250.0, -29900.0, -9.7),
+                                                 unreal.Rotator(0.0, 0.0, 0.0))
+        plane.set_actor_label(ACTOR)
+    smc = plane.static_mesh_component
+    smc.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
+    smc.set_static_mesh(unreal.load_asset("/Engine/BasicShapes/Plane"))
+    smc.set_material(0, m)
+    smc.set_editor_property("cast_shadow", False)
+    try:
+        smc.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    except Exception as ex:
+        log("collision off fail: {}".format(ex))
+    try:
+        smc.set_editor_property("translucency_sort_priority", 10)
+    except Exception as ex:
+        log("sort priority fail: {}".format(ex))
+    plane.set_actor_location(unreal.Vector(250.0, -29900.0, -9.7), False, False)
+    plane.set_actor_scale3d(unreal.Vector(600.0, 602.0, 1.0))
+    log("MirrorSheet loc={} scale={}".format(plane.get_actor_location(), plane.get_actor_scale3d()))
+
+    log("save_current_level -> {}".format(unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()))
+except SystemExit:
+    pass
+except Exception:
+    log(traceback.format_exc())
+
+try:
+    open(DONE, "w").write("ok")
+except Exception:
+    pass
+log("完成")
