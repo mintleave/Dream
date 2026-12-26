@@ -20,6 +20,8 @@
 - **R15 不足 / R16 下一步**：云还是软/灰大片，不够「亮白蓬松积云」（01/05）→ 试 2D 云穹顶 / HDRI / 云参数；**镜面反射水未做**（用户点名 01/04）→ 降 Water Roughness / SSR / PlanarReflection / 湿沙倒影 = **R16 主目标**；之后 金色逆光/光束/光晕（03/04）、暮色/夜/彗星（02/06）。
 - **R16（2026-12-27 凌晨，镜面水调研 · 负结果）**：5 种办法都没拿到天空/云倒影 —— ① SSR(`ReflectionMethod=2`)：水区差 8.9 只蓝一点；② PlanarReflection：水不镜面且云被裁没；③ 水材质玻璃化（rough .012/spec 1/fresnel 1）：没差；④ SphereReflectionCapture：没差；⑤ 极端 rough 0/fresnel 1.5：仍无云倒影。→ 本项目 ReflectionMethod=None+GI None 时 SingleLayerWater 只有低清天光色。**全部回退**（状态=R15）；图 `docs/reports/shinkai/04`；`docs/10` §21、`docs/11` §2.18、`docs/16` §16.10。
 - **R17 路线**：A) **HDRI/贴图天空 + SkyLight 反射**（同时解决云型）；B) **自建浅水镜面层**（屏幕空间 SceneColor 镜像 / SceneCapture2D 镜像相机 RT）；C) 湿沙镜面；D) 换水材质（暂不）。另：亮白积云、金色逆光/光晕、暮色/夜/彗星。
+- **R17（2026-12-27 凌晨，已完成 · 路线 A）**：换 **HDRI 天空**（Poly Haven **CC0** `kloofendal_48d_partly_cloudy_puresky` 4K）→ 蓝天 + **一朵朵亮白积云**（云型大进步，近参考 01/05）。`T_KloofendalSky`（**TextureCube**）、`M_Sky_ShinkaiHDRI`（Unlit/TwoSided/IsSky；WorldPosition 当方向采样 ×.45 → Emissive）、`SkyDomeHDRI`（`/Engine/EngineSky/SM_SkySphere` scale 10000 + 原点 + NoCollision）；**撤 SkyAtmosphere + ShinkaiCloud**；Sun **−48.5°/yaw 35/4.0/5600K**；SkyLight 1.0；PPV **exposure −0.45 / WhiteTemp 6500**；水/岸线/湿沙/角色不动。坑：.hdr=TextureCube 要方向采样、IsSky 穹顶要 SM_SkySphere+scale10000、有碰撞会顶飞玩家、SkyAtmosphere 会盖穹顶、Sun 对齐 HDRI 太阳。图 `docs/reports/shinkai/05–07`；`verify_r17.py` → OK；`docs/10` §22、`docs/11` §2.19、`docs/16` §16.11；`docs/03` 记 CC0 credit。
+- **R17 不足 / R18 下一步**：**水倒影仍无**（HDRI 天上加 SphereReflectionCapture / 拉满 Fresnel 都没云倒影）→ **R18 走 B：自建浅水镜面层**（屏幕空间 SceneColor 镜像 / SceneCapture2D 镜像相机 RT；浅水带/湿沙）；画面还偏白淡 → 调色（对比/饱和/蓝调+曝光分层）；HDRI 云静态；金色逆光/光晕、暮色/夜/彗星未做。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 

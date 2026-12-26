@@ -1679,3 +1679,56 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 - **C. 湿沙镜面**：把 `M_Sand_Final` 湿带做成高光/反射面（仍受反射内容限制，B 更可控）。
 - **D. 换掉 SingleLayerWater 的水材质**：风险大，暂不。
 - 其它待办：亮白蓬松积云（跟 A 一起解决？）、金色逆光/光晕、暮色/夜/彗星。
+
+---
+
+## 22. 第十七轮（R17）：路线 A —— HDRI 天空替换体积云 → 蓝天 + 亮白积云（2026-12-27 凌晨）
+
+> R16 证明调水材质拿不到镜面水 → R17 走路线 A：**HDRI 天空**（同时想解决「云型」和「反射」）。
+> 结果：**云型大进步**（蓝天 + 一朵朵亮白积云，近参考 01/05）；**水倒影还是没有**（→ R18 走 B 自建浅水镜面层）。
+> 图：`docs/reports/shinkai/05`（R15→R17 前后）、`06`（HDRI 迭代 6 格）、`07`（R17 全图）；脚本 `scripts/ue/r17_hdri_sky.py`；`_downloads/verify_r17.py` → OK。
+
+### 22.1 HDRI 选型
+
+- 来源：**Poly Haven** `kloofendal_48d_partly_cloudy_puresky`（4K HDR，**CC0**；作者 Greg Zaal（Original）+ Jarod Guest（Sky edits））→ 文件 `_downloads/shinkai_hdri/kloofendal_48d_partly_cloudy_puresky_4k.hdr`（20.7 MB）。
+- 选它因为：明亮蓝天 + 一朵朵白积云（跟参考 01/05 的「清新蓝」最接近）；其他候选（kloppenheim 01–07、qwantani、kloofendal 38d/43d）都看过 `_downloads/shinkai_hdri/_sheet.png`。
+- 自写 Radiance 解码（`_downloads/shinkai_hdri/analyze_hdr.py`）：4096×2048；**太阳 elev≈48.5°、u≈0.596（方位≈214.5°）**；上方 mean rgb≈(0.50,0.55,0.70)、整上半天（含云）≈(1.85,1.91,1.98)；预览 `_preview_hdr.png`（确认云形）。
+- 导入：**UE 把 .hdr 导成 `TextureCube`**（不是 Texture2D！）→ `/Game/Environment/Sky/T_KloofendalSky`（srgb=False, TC_HDR_COMPRESSED）。
+
+### 22.2 迭代（图 `06`；同一机位 A · T≈13.2）
+
+| 步 | 做法 | 结果 |
+|---|---|---|
+| ① r17a | `/Engine/BasicShapes/Sphere` ×100000（100km）+ IsSky 材质 | 报 **「skydome ... does not cover that part of the screen」**，画面糊成一片蓝白 |
+| ② r17d | `SM_SkySphere` ×8000（≈4km）**非 IsSky** | 被 SkyAtmosphere 盖住 → 看不到 HDRI；但球有碰撞把玩家顶飞（见③坑）→ 画面只剩 HDRI 下半球 + 角色在半空 |
+| ③ r17f | `/Engine/EngineSky/SM_SkySphere` + IsSky + `TextureCoordinate → TextureSample` | 警告没了，但天空只是渐变 → **发现 HDR 是 TextureCube，2D UV 采样不对**；`SkyAtmosphere` 还在盖着 |
+| ④ r17i | 改成 **`WorldPosition` 当方向喂 `TextureSample(UVs)`**（立方体采样） | **HDRI 的蓝天白云出来了！**（过曝；此时 SkyAtmosphere 已撤） |
+| ⑤ r17k | Sun 对齐 HDRI：**pitch −48.5 / yaw 35**；曝光 bias −0.35；SkyGain .42 | 阴影方向与云光照一致；云更清楚；接近参考 01/05 |
+| ⑥ `r17_final` | 曝光 bias **−0.45**、SkyGain **.45** | 定稿（图 07） |
+
+### 22.3 最终配置（`r17_hdri_sky.py` 默认；`verify_r17.py` 读回 OK）
+
+- 新资产：`T_KloofendalSky`（TextureCube）；`M_Sky_ShinkaiHDRI`（**Unlit + TwoSided + IsSky**；`WorldPosition → TextureSample(T_KloofendalSky) → ×0.45 → Emissive`）；`SkyDomeHDRI`（StaticMeshActor：`/Engine/EngineSky/SM_SkySphere`，**scale 10000**（半径≈409km），loc (0,0,0)，**NoCollision**、cast_shadow False，material M_Sky_ShinkaiHDRI）。
+- **撤掉 `SkyAtmosphere` 与 `ShinkaiCloud`**（SkyAtmosphere 会盖住 IsSky 穹顶；体积云会和 HDRI 云打架）。`ShinkaiCloud` 重建：`r15_shinkai_sky.py`（但 SkyAtmosphere 得另重建/回退）。
+- Sun：**pitch −48.5° / yaw 35° / 4.0 / 5600 K**；SkyLight 1.0（realtime）；FillLight 0.18（R15 保留）。
+- PPV：**exposure bias −0.45、WhiteTemp 6500**；R15 的 contrast (1.10,1.09,1.08)、sat (1.22,1.15,1.18)、gain (1.00,.99,1.03)、Bloom 1.0/.6、flare .30、fringe .30、grain .06、vignette .25 都保留。
+- **水/岸线/湿沙/角色/道具不动**：`MI_Ocean_Beach_Landscape` 的 Water Roughness .06 / Specular .65 / Fresnel .55 已恢复 R15（`verify_r17` 读回）。R16 的 `MirrorCapture` / `MirrorWater` 都不在。
+
+### 22.4 坑（重要）
+
+- **`.hdr` → TextureCube**：直接 `TextureCoordinate→TextureSample` 只会得到一个渐变；要用 **`MaterialExpressionWorldPosition` 当方向** 喂给 TextureSample 的 UVs（穹顶以原点为中心，世界位置≈方向；若穹顶偏离原点需要减中心）。
+- **IsSky 穹顶要用 `/Engine/EngineSky/SM_SkySphere` + scale 10000 + loc 0,0,0**（半径 4096×10000）；BasicShapes Sphere 的 100km/1km 都会「不够覆盖」或糊。
+- **穹顶球有碰撞会顶飞玩家**（`-DreamPlayerAt` 的地面定位/角色被影响 → 角色悬空、画面只剩 HDRI 下半球）→ `set_collision_enabled(NO_COLLISION)`。
+- **SkyAtmosphere 会盖住 IsSky 穹顶** → HDRI 模式撤 SkyAtmosphere（雾/空气感就只剩 HeightFog；天光靠 SkyLight 实时捕获 HDRI）。
+- **Sun 要对齐 HDRI 太阳**：elev≈48.5° / az≈214.5° → yaw≈35°（R15 是 95°）；否则阴影/云的光照方向看起来别扭。
+- **HDRI 亮度**（天空 ~1–2，太阳 7000+）：SkyGain .45 + 曝光 bias −0.45 才不过曝、沙不发白；还要继续调。
+- 试过给 `SkyLight realtime capture` 下加 `SphereReflectionCapture`、把水 Fresnel 拉满（`Water Fresnel Specular 1.5 / Expon 2 / CriticalAngleDot 0`）→ **水面仍无云倒影**（水只是更亮青绿）。→ 水倒影得走 B。
+
+### 22.5 不足 / 下一步（R18）
+
+- 云是 **HDRI 静态贴图**：不会动、没有体积光/光束、不能遮太阳；以后要动态 → 2D 云层 shader/视差（或再回体积云 + 更好的云材质）。
+- 画面整体还偏白偏淡（沙近白、天空中等蓝），不到参考 01 的「超饱和清新」→ 下一轮可配 调色（对比/饱和/蓝调）+ 曝光分层（天空/地面分开调）。
+- **水面倒影仍缺** → **R18 走 B：自建浅水镜面层**（屏幕空间 SceneColor 镜像 / SceneCapture2D 镜像相机 RT；浅水带/湿沙）。
+- 金色逆光/光晕（03/04）、暮色/夜/彗星（02/06）未做。
+- **回退**：R15 状态在 commit `917730d` 的 `L_Beach.umap`；`git checkout 917730d -- DreamBeach/Content/Maps/L_Beach.umap` + 删新资产即可（或直接 `git revert` 本次 commit）。
+- 许可：Poly Haven CC0 → 已在 `docs/03` 记 credit（`T_KloofendalSky`）；本地 `_downloads/shinkai_hdri/` 有 HDR 原文件与缩略图（ignored，不入库）。

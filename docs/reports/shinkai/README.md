@@ -31,6 +31,9 @@
 | `02-r15-proto-A.png` | R15 原型 全图（= r12_r15m_A1320） | 当前仓库 `L_Beach` 的状态（WIP 原型） |
 | `03-r15-sky-iterations-A.png` | 4 格：① 默认云（细丝）② 蓝天但云未渲染 ③ 云过厚发灰 ④ 现选 | 迭代记录（同一机位 A） |
 | `04-r16-reflection-attempts-A.png` | 6 格：R15 基线 + R16 的 5 种反射尝试（SSR / PlanarReflection / 玻璃化水材质 / ReflectionCapture / 极端参数） | **R16 镜面水调研（负结果）**：5 种都没拿到天空/云倒影；Planar 还把云裁没。详见 `docs/10` §21、`docs/11` §2.18、`docs/16` §16.10 |
+| `05-r17-before-after-A.png` | 上 R15（体积云）vs 下 R17（HDRI 天空） | **R17 路线 A**：体积云 → HDRI 天空（CC0）；蓝天+亮白积云；水仍无云倒影 |
+| `06-r17-hdri-iterations-A.png` | 6 格：HDRI 天空迭代（is_sky 100km→…→最终） | 踩坑记录：TextureCube 采样 / SM_SkySphere / 碰撞 / SkyAtmosphere / Sun 对齐 |
+| `07-r17-hdri-proto-A.png` | R17 最终 全图（= r12_r17_final_A1320） | 当前 `L_Beach` 的状态（WIP 原型） |
 
 ## 复现 / 脚本
 
@@ -45,3 +48,10 @@
 - 用户点名喜欢 **01 / 04 的水 = 镜面反射**。R16 试了 5 种（见 `04` 图）：SSR、PlanarReflection、水材质玻璃化、SphereReflectionCapture、极端参数（rough 0 / fresnel 1.5）→ **都没有云/环境倒影**；PlanarReflection 还把云裁没了；全部回退（仓库状态仍 = R15 `917730d`）。`r12_r16_final_A1320.png` 与 R15 差 0.79（=R15 状态确认）。
 - 结论与下一步：`docs/10` §21、`docs/16` §16.10 → **R17：A) HDRI/贴图天空 + 反射；B) 自建浅水镜面层（屏幕空间 SceneColor 镜像 / SceneCapture2D 镜像相机 RT）**。
 - 复现脚本：`_downloads/probe_watermat_r16.py`（MIC 92 个参数表）、`_downloads/r16_refcap.py`、`_downloads/r16_compose.py`；截图 `r12_r16a..e_*`。`scripts/ue/r16_mirror.py` 已删（试验失败）。
+
+## R17（路线 A：HDRI 天空）
+
+- Poly Haven **CC0** `kloofendal_48d_partly_cloudy_puresky` 4K（Greg Zaal / Jarod Guest）→ `T_KloofendalSky`（**TextureCube**）、`M_Sky_ShinkaiHDRI`（Unlit/TwoSided/IsSky；WorldPosition→TextureSample×.45→Emissive）、`SkyDomeHDRI`（`SM_SkySphere` scale 10000 / 原点 / NoCollision）。
+- **撤 SkyAtmosphere + ShinkaiCloud**；Sun −48.5°/yaw 35/4.0/5600K；SkyLight 1.0；PPV exposure −0.45 / WhiteTemp 6500（R15 其它 PPV 保留）；水/岸线/湿沙/角色不动。
+- 结果：蓝天 + 一朵朵亮白积云（近参考 01/05）；**水倒影仍无** → R18 走 B：自建浅水镜面层。
+- 复现：`scripts/ue/r17_hdri_sky.py`（env `R17_*` 可调）；`_downloads/r17_compose.py`；`_downloads/verify_r17.py` → OK；HDRI 原文件/缩略图/自写解码在 `_downloads/shinkai_hdri/`（ignored）。回退 R15：`git checkout 917730d -- DreamBeach/Content/Maps/L_Beach.umap`。
