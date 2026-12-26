@@ -82,6 +82,8 @@
 | `78-r38-look-switch-4looks.png` | **R38 四风格 2×2**：day / golden / night / dusk | 现有 4 套 mood |
 | `79-r41-dusk-v2-A.png` / `80-r41-dusk-v2-B.png` | R41 dusk 深化（暖光晕 + 风线）A / B 机位 | dusk 最新状态 |
 | `81-r41-dusk-v1-vs-v2.png` | R41 前后：上 R38 原版 / 下 R41（暖光晕 + 风线） | 差 3.53 |
+| `82-r42-sun-hero-A.png` / `83-r42-sun-hero-B.png` | **R42「仰望太阳」**：day pitch 18/yaw −112、pitch 24/yaw −125 | 太阳光晕 + 光芒 + 风线 + 积云；逆光 |
+| `84-r42-dusk-up.png` | R42 dusk 仰望（pitch 16 / yaw −102）| 粉紫天 + 柔光 + 风线 |
 
 ## 复现 / 脚本
 
@@ -224,3 +226,7 @@
 
 - `r38_dusk_sky.py` grade Custom 加 WP 输入：glow `pow(cd,250)*2.0+pow(cd,16)*0.5`（S=yaw−89/elev12，暖白 g,.84g,.62g）；wind 同 day 公式 × .35。
 - R41 vs R38 差 3.53；图 `79`（A）、`80`（B）、`81`（前后）；`docs/10` §43、`docs/11` §2.40。
+
+## R42（新机位「仰望太阳」）
+
+- 不改参数，只抬镜头：day `18,-112` / `24,-125`；dusk `16,-102`。图 `82–84`；`docs/10` §44、`docs/11` §2.41。
