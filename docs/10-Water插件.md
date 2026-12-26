@@ -1999,6 +1999,31 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 
 ---
 
+## 32. 第二十七轮（R27）：倒影也做 sky grade —— 水的蓝更深（更近参考 01 的深蓝镜面）（2026-12-27 凌晨）
+
+> R26 给天空材质加了 grade（SAT 1.5/gamma 1.18），但**倒影采样的是未调色的 cube 纹理** → 倒影比真天淡、水偏浅。这轮给倒影也加同样的 grade。
+> 图：`docs/reports/shinkai/46`（R26→R27 前后）、`47–49`（A/B/H）；`_downloads/verify_r27.py` → OK。
+
+### 32.1 做法（`r18_mirror.py`）
+
+- 在 `[TextureSample(T_KloofendalSky, R) × MirrorGain]` 之后插 **mirror grade** Custom：
+  `lum=dot(c,(.299,.587,.114))`；`c=lerp(lum,c,MSAT)`；`c=pow(c,MGAM)`。默认 **MSAT 1.5 / MGAM 1.18**（与天空 sky grade 同一组，env `R18_MSAT / R18_MGAM`）。
+- 之后照旧 → Add sparkle → Emissive。其它 = R26。
+
+### 32.2 结果 / 验证
+
+- 水色（同机位 A，水区 y 290–340 mean）：R26 **106/174/203** → R27 **80/170/209**（参考 01 水 mid 约 **91/149/204**：更接近）；远水 44/167/212→**31/164/215**；湿沙带 163/164/186→157/162/190；天空/沙不变（diff sky .63 / sand .47）。
+- 与 R26 差：全图 mean 3.41 / 水区 9.56 / 湿沙带 4.36。
+- 试过更强（r27b：MSAT 1.65/MGAM 1.22 → waterMid 75/168/210）只是略深 → 没选；保留与天空同 grade 的 **1.5/1.18**。
+- `_downloads/verify_r27.py` → OK：`M_ShallowMirror` 26 表达式、alpha .90 / gain .65 / lift .30；`M_Sky_ShinkaiHDRI` 11 表达式；PPV contrast 1.24 / sat 1.60 / exposure −.45 / bloom 1.50 / thr .50 / flare 1.20；Sun −48.5/35/4.0；actors 76。
+
+### 32.3 不足 / 下一步
+
+- 水更蓝了，但**离 01 的深蓝镜面还差**：近岸浅水还是亮青绿（Ocean 的散射/吸收没动）；`mirror grade` 是 2D 调色，不是真的水色。
+- 下一步：湿沙条带边缘修；sparkle 按太阳/菲涅尔调制；测帧率；动 Ocean 水色（Scattering/Absorption）或深蓝滤镜；等用户选默认（蓝天/金色/切换）；暮色/夜/彗星。
+
+---
+
 ## 29. 第二十四轮（R24）：「波光」sparkle —— 水面/湿沙上的细碎亮点（2026-12-27 凌晨）
 
 > 参考 01 水面上的反光碎光。在 `M_ShallowMirror` 的自发光里加一层 **twinkle 亮点**（世界网格 hash + Time 闪烁）；alpha 遮罩自然只留在水/湿沙。

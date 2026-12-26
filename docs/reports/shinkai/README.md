@@ -59,6 +59,8 @@
 | `39-r25-final-A.png` / `40-r25-final-B.png` / `41-r25-final-H.png` | R25 最终 A / B / H 全图 | 当前 `L_Beach` 状态 |
 | `42-r26-before-after-A.png` | 上 R25（天偏灰蓝）vs 下 R26（更蓝更深） | **R26 调色 v3**：天空 grade + PPV 饱和 + 镜面加深 + 光晕收敛 |
 | `43-r26-final-A.png` / `44-r26-final-B.png` / `45-r26-final-H.png` | R26 最终 A / B / H 全图 | 当前 `L_Beach` 状态 |
+| `46-r27-before-after-A.png` | 上 R26（倒影淡、水偏浅）vs 下 R27（倒影同 sky grade → 深蓝镜面） | **R27 倒影 grade**：水更蓝 |
+| `47-r27-final-A.png` / `48-r27-final-B.png` / `49-r27-final-H.png` | R27 最终 A / B / H 全图 | 当前 `L_Beach` 状态 |
 
 ## 复现 / 脚本
 
@@ -133,3 +135,8 @@
 
 - 天空材质加 sky grade（SAT 1.5 / GAMMA 1.18）；glow I1 4.0 / I2 .65 / rays .5；PPV contrast 1.24 / sat 1.60/1.46/1.52；MirrorGain .65 / Alpha .90。
 - 图 `42`（前后）、`43–45`（A/B/H）；`_downloads/r26_compose.py`；`_downloads/verify_r26.py` → OK（`M_Sky_ShinkaiHDRI` 11 表达式）。
+
+## R27（倒影也做 sky grade · 水更蓝）
+
+- `r18_mirror.py` 在 `[ts×Gain]` 后加 mirror grade Custom：`lerp(lum,c,MSAT)` → `pow(c,MGAM)`，默认 MSAT 1.5 / MGAM 1.18（env `R18_MSAT/MGAM`）。
+- 图 `46`（前后）、`47–49`（A/B/H）；`_downloads/r27_compose.py`；`_downloads/verify_r27.py` → OK（`M_ShallowMirror` 26 表达式）。

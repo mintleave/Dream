@@ -126,6 +126,23 @@ try:
     mul = new_expr(mel, m, unreal.MaterialExpressionMultiply, -450, 0)
     mel.connect_material_expressions(ts, "RGB", mul, "A")
     mel.connect_material_expressions(gain, "", mul, "B")
+    # R27: 倒影 grade（与天空的 sky grade 对齐：同样 SAT/gamma）→ 倒影里的天跟真天一样蓝
+    mg_code = (
+        "float3 c = C;\n"
+        "float lum = dot(c, float3(0.299, 0.587, 0.114));\n"
+        "c = lerp(float3(lum, lum, lum), c, {:.3f});\n"
+        "c = max(c, float3(0.0, 0.0, 0.0));\n"
+        "c = pow(max(c, float3(1e-4, 1e-4, 1e-4)), {:.3f});\n"
+        "return c;\n"
+    ).format(envf("MSAT", 1.5), envf("MGAM", 1.18))
+    mg = new_expr(mel, m, unreal.MaterialExpressionCustom, -330, -120)
+    mg.set_editor_property("code", mg_code)
+    mg.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    mg.set_editor_property("description", "Mirror reflection grade (match sky grade)")
+    ins = []
+    ci = unreal.CustomInput(); ci.set_editor_property("input_name", "C"); ins.append(ci)
+    mg.set_editor_property("inputs", ins)
+    mel.connect_material_expressions(mul, "", mg, "C")
     # R24 波光 sparkle（稀疏亮点闪烁）→ Add 进 Emissive
     spk = new_expr(mel, m, unreal.MaterialExpressionCustom, -450, 380)
     spk.set_editor_property("code", SPARK_CODE)
@@ -138,7 +155,7 @@ try:
     mel.connect_material_expressions(wp, "", spk, "WP")
     mel.connect_material_expressions(tm, "", spk, "T")
     add_em = new_expr(mel, m, unreal.MaterialExpressionAdd, -200, 0)
-    mel.connect_material_expressions(mul, "", add_em, "A")
+    mel.connect_material_expressions(mg, "", add_em, "A")
     mel.connect_material_expressions(spk, "", add_em, "B")
     mel.connect_material_property(add_em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 
