@@ -30,11 +30,12 @@
 | [07-动画蓝图搭建](07-动画蓝图搭建.md) | 重定向 + BlendSpace + AnimBP 手工步骤 | 手册 |
 | [08-海面与地平线修复](08-海面与地平线修复.md) | 地平线硬带、雾、曝光、材质节点坑（自建海时期） | 历史阶段 |
 | [09-M5交互实现](09-M5交互实现.md) | 三个 C++ 类、E 键、躺姿实现 | 已实现 |
-| [10-Water插件](10-Water插件.md) | **Water 插件完整调查日志**（18 节，按时间顺序）：从完全看不见 → 冰凌 → 真凶（spline 岛洞）→ Landscape → 清澈 → 淡紫远水 → 朝岸长涌浪/浪尖白沫 → 第九轮水线重做 → 第十轮近岸浪壁（卷唇/白水）→ 第十一轮做软/8s/接岸（含飞沫失败记录）→ 第十二轮**平静海面**（撤浪壁/12s 慢水膜/细纹）→ 第十三轮**泡沫时有时无 + 浅水更平静/更清澈** | **核心记录** |
+| [10-Water插件](10-Water插件.md) | **Water 插件完整调查日志**（19 节，按时间顺序）：从完全看不见 → 冰凌 → 真凶（spline 岛洞）→ Landscape → 清澈 → 淡紫远水 → 朝岸长涌浪/浪尖白沫 → 第九轮水线重做 → 第十轮近岸浪壁（卷唇/白水）→ 第十一轮做软/8s/接岸（含飞沫失败记录）→ 第十二轮**平静海面** → 第十三轮**泡沫时有时无 + 浅水更平静/更清澈** → 第十四轮**暂时去掉全部乳白泡沫** | **核心记录** |
 | [11-踩坑与经验手册](11-踩坑与经验手册.md) | **按主题提炼的可复用经验**（Water/Landscape/编辑器自动化/截图/合规/AI 清单 + 误判修正史 + 源码索引） | **核心记录** |
 | [12-素材研究-SoStylized](12-素材研究-SoStylized.md) | 淘宝购入的第三方水体素材 **SoStylized「Stylized Water」** 调研：包内容 / 170 个参数 / 试装（会淹我们的沙滩）/ 编译问题 / 为什么暂不替换 R11（付费素材，不入库） | 调研（本地素材） |
 | [13-第十二轮需求-平静海面](13-第十二轮需求-平静海面.md) | **R12 需求确认稿**：用户转向「不做大浪、要平静海」；Q1–Q6 逐项拍板（远海原样 / 细纹+缓波 / 潮前缘薄泡沫+退潮消失 / 12s / 素材只当参考 / 保留 R11） | 已确认 → 已实施（`10` §17） |
 | [14-第十三轮需求-泡沫时有时无与浅水更清澈](14-第十三轮需求-泡沫时有时无与浅水更清澈.md) | **R13 需求稿**：用户看 R12 的 5 条反馈 → 泡沫 36s 慢门（半量/没有/满量）+ 浅水 mask 650 / Scattering×.55 / 水侧水膜 α .55；节奏/细纹/远海不动 | 已确认 → 已实施（`10` §18） |
+| [15-第十四轮需求-去掉乳白泡沫](15-第十四轮需求-去掉乳白泡沫.md) | **R14 需求稿**：用户「这种乳白色的效果暂时先全都去掉吧，还有岸边的那部分」→ `water52` 撤 `CrestFoamOverlay`（`DREAM_CREST_ENABLE` 默认 0）+ `water53` `SHORE_FOAM_ENABLE` 默认 0（水膜/湿沙保留）；可恢复 | 已确认 → 已实施（`10` §19） |
 | [TODO](TODO.md) | 待办、已知问题、优先级 | 持续更新 |
 | [reports/](reports/) | 各阶段截图与自检存档；[reports/water-plugin/](reports/water-plugin/README.md) 有逐图索引 | 证据 |
 
@@ -49,9 +50,9 @@
 | `scripts/ue/water44_landscape.py` | **重建水面+地形+材质+岸线水膜+浪冠白沫+浪壁+湿沙**（要重来一遍就跑它；末尾自动调用 `water53`、`water52`、`water54`；**R12**：涟漪 6 条/细、MIC 近景法线 .60/380；**R13**：mask 650、`Scattering=(0.011,0.019,0.030,.5)`；`water54` 默认只删浪壁） |
 | `scripts/ue/water46_tune.py` | 改水材质/浪/衰减（环境变量参数） |
 | `scripts/ue/water47_restore_custom.py` | 回退到「自建海」旧基线 |
-| `scripts/ue/water53_shorefilm.py` | **第九轮岸线水膜**：导入 `T_FoamClump`/`T_ShoreNoise`/`SM_ShoreFilmStrip` → `M_ShoreFilm` → `ShoreFilm`（删旧 `ShoreFoam`）；**R12**：12s 慢涨退（e 30→75cm）、泡沫只在前缘窄带 + 活跃度包络（退潮消失）、`RESIDUAL/TRAIL=0`；**R13**：泡沫 36s 慢门（半量/没有/满量）、水侧水膜 `FILM_SEA_OP=.55` |
+| `scripts/ue/water53_shorefilm.py` | **第九轮岸线水膜**：导入 `T_FoamClump`/`T_ShoreNoise`/`SM_ShoreFilmStrip` → `M_ShoreFilm` → `ShoreFilm`（删旧 `ShoreFoam`）；**R12**：12s 慢涨退（e 30→75cm）、泡沫只在前缘窄带 + 活跃度包络（退潮消失）、`RESIDUAL/TRAIL=0`；**R13**：泡沫 36s 慢门（半量/没有/满量）、水侧水膜 `FILM_SEA_OP=.55`；**R14：`SHORE_FOAM_ENABLE` 默认 0 → 岸边泡沫全关（水膜/湿沙/前缘保留）；`DREAM_SHORE_FOAM=1` 恢复** |
 | `scripts/ue/water50_shorefoam.py` | 旧岸线白沫平面（回退用；第九轮起不调用）：`T_FoamMask` → `M_ShoreFoam` → `ShoreFoam` |
-| `scripts/ue/water52_crestfoam.py` | 浪冠白沫覆盖层：`SM_CrestFoamGrid` → `M_CrestFoam`（第九轮：`T_FoamClump` 团块白沫）→ `CrestFoamOverlay` |
+| `scripts/ue/water52_crestfoam.py` | 浪冠白沫覆盖层：`SM_CrestFoamGrid` → `M_CrestFoam`（第九轮：`T_FoamClump` 团块白沫）→ `CrestFoamOverlay`；**R14：默认 `DREAM_CREST_ENABLE != 1` 时只删 actor、不建材质**（`=1` 恢复） |
 | `scripts/ue/water54_breaker.py` | **第十轮/十一轮近岸浪壁（R12 起默认撤下）**：导入 `SM_BreakerRibbon` → `M_BreakerWall`（WPO + 主着色；卷唇/下砸/白水）→ `BreakerWall`；**R12**：`DREAM_BRK_ENABLE`（默认 0）只删 actor、不建材质；`=1` 切回（完整 R11 = 提交 `d78f95b`）；飞沫带 `DREAM_BRK_SPRAY=1` 才建（默认关，白幕问题见 docs/10 §16.5） |
 | `scripts/gen_foam_clump.py` / `gen_shore_noise.py` / `gen_shore_strip_obj.py` | 第九轮：菜花团泡沫贴图 / 前缘 1D 噪声 / 贴地岸线条带（numpy/纯 Python，无 UE 依赖） |
 | `scripts/gen_breaker_ribbon_obj.py` | 第十轮/十一轮：浪壁 ribbon 网格 `SM_BreakerRibbon.obj`（**R11：x±250m×0.5m × 40 行 u → 40,040 顶点**；**UV.y = 截面参数 u**） |

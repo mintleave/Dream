@@ -21,15 +21,16 @@
 
 ## 效果预览
 
-`2026-12-22` 水面（**第十三轮：平静海面 · 微调**——泡沫「时有时无」（36s 慢门：半量→没有→满量）+ 浅水区更平静/更清澈（mask 650 / Scattering×.55 / 水侧水膜更透）；12s 慢涨慢退与细纹不变；默认第三人称跟随相机 Play 截图）：
+`2026-12-26` 水面（**第十四轮：暂时去掉全部乳白泡沫**——浪冠白沫覆盖层 `M_CrestFoam` 与岸边 `M_ShoreFilm` 的泡沫都关掉；只剩干净水色 + 细纹 + 淡蓝水膜 + 湿沙；12s 慢涨慢退/浅水通透/调色都不变；默认第三人称跟随相机 Play 截图）：
 
-![R13 平静海面·机位 A 高潮（满量轮）：细碎小波纹 + 缓波 + 薄软蕾丝泡沫边](docs/reports/water-plugin/81-r13-calm-peak-A.png)
-![R13 平静海面·机位 B 高潮（满量轮）](docs/reports/water-plugin/84-r13-calm-peak-B.png)
+![R14 平静海面·机位 A 高潮（无泡沫）：干净水色 + 细纹 + 淡蓝水膜边](docs/reports/water-plugin/89-r14-nofoam-A-peak.png)
+![R14 平静海面·机位 B 高潮（无泡沫）](docs/reports/water-plugin/91-r14-nofoam-B-peak.png)
 
-> **R13「泡沫时有时无」**：`79-r13-foam-sometimes-A.png`（2×2：半量 / **没有** / 满量 / 低潮）；**浅水更清澈前后对比** `80-r13-shallow-before-after.png`；无泡沫那一轮高潮 `82`/`85`、低潮 `83`/`86`。
-> **R12 的 12.0s 动图**（机位 B，25 帧）仍是水膜节奏参考：[`72-r12-motion-low.gif`](docs/reports/water-plugin/72-r12-motion-low.gif)（泡沫按 R12 满量）；R12 相位 `69`/`70`、岸线特写 `71`、R11→R12 对比 `73`。
+> **R14 前后对比**：`87-r14-before-after-deep.png`（走到及膝深水里：一大片乳白团块 → 干净青绿水）；`88-r14-before-after-A.png`（岸边蕾丝泡沫 + 远海白线 → 只剩水膜 + 湿沙）。
+> **可恢复**：`DREAM_CREST_ENABLE=1` 跑 `water52_crestfoam.py`（浪冠白沫回来）；`DREAM_SHORE_FOAM=1` 跑 `water53_shorefilm.py`（岸边泡沫回来）。
+> R13 的「泡沫时有时无 / 浅水更清澈」图仍保留：`79`–`86`；**R12 的 12.0s 动图**（机位 B，25 帧）仍是水膜节奏参考 [`72-r12-motion-low.gif`](docs/reports/water-plugin/72-r12-motion-low.gif)（按 R12 满量泡沫）。
 > **R11 的「大浪/浪壁」思路保留**（脚本/网格/图 61–68 都在，`DREAM_BRK_ENABLE=1` 可切回）；第十轮 4.1s 的图仍是 `53–60`。
-> 更多对比图（冰凌伪影 → 干净 → 淡紫远水 → 弧形岸线/白沫带/高光 → 长涌浪/浪尖白沫 → 水线重做 → 近岸浪壁 → 做软/放慢/接岸 → 平静海面 → 泡沫时有时无/浅水更清澈）见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md)。
+> 更多对比图（冰凌伪影 → 干净 → 淡紫远水 → 弧形岸线/白沫带/高光 → 长涌浪/浪尖白沫 → 水线重做 → 近岸浪壁 → 做软/放慢/接岸 → 平静海面 → 泡沫时有时无/浅水更清澈 → 去掉乳白泡沫）见 [docs/reports/water-plugin/](docs/reports/water-plugin/README.md)。
 
 ## 当前状态
 
@@ -97,9 +98,11 @@
       动图 72（25 帧=12.0s）+ 相位 69/70 + 岸线特写 71 + R11→R12 对比 73 + 全图 74–78（[docs/10](docs/10-Water插件.md) 第 17 节；需求稿 [docs/13](docs/13-第十二轮需求-平静海面.md)；待用户实机验收）。
 - [x] 水面第十三轮（R13 微调）：按用户看 R12 的反馈（节奏「现在挺合适」/ 泡沫「某些时候干脆没有」/ 浅水「再平静一点，清澈一点」）：
       **泡沫 36s 慢门**（3 个高潮：半量 → 完全没有 → 满量；`FOAM_GATE_PERIOD=36`）→ 图 79；**浅水更平静/更清澈**：`target_wave_mask_depth 450→650` + `Scattering×.55` + 水侧水膜 alpha 1.0→0.55（`FILM_SEA_OP`）→ 图 80；细纹/远海/主涌浪/调色不动；图 79–86（[docs/10](docs/10-Water插件.md) 第 18 节；需求稿 [docs/14](docs/14-第十三轮需求-泡沫时有时无与浅水更清澈.md)）。
+- [x] 水面第十四轮（R14）：按用户「这种乳白色的效果暂时先全都去掉吧，还有岸边的那部分」→ **关掉全部泡沫**：`water52_crestfoam.py` 加 `DREAM_CREST_ENABLE`（默认 0 → 只删 `CrestFoamOverlay` actor、不建材质）；`water53_shorefilm.py` 加 `SHORE_FOAM_ENABLE`（默认 0 → `act*=0`，岸边泡沫全关；水膜/湿沙/前缘保留）。
+      深水同机位前后 `87`（及膝深水里的乳白团块 → 干净青绿）、A 机位前后 `88`（岸边蕾丝泡沫+远海白线 → 只剩淡蓝水膜+湿沙）、全图 89–93；`_downloads/verify_r14.py` → OK；可恢复（`DREAM_CREST_ENABLE=1` / `DREAM_SHORE_FOAM=1`）。（[docs/10](docs/10-Water插件.md) 第 19 节；需求稿 [docs/15](docs/15-第十四轮需求-去掉乳白泡沫.md)）
 - [x] 自动 Play 截图（`Shot-Play.ps1`，固定机位 + 第九轮默认跟随相机 `-FollowCam`）+ 编辑器 Python 运行器（`Run-EditorScript.ps1`）
 - [x] 文档体系：踩坑手册、文档导航、逐图索引、`AGENTS.md`
-- [ ] 下一轮候选：平静海面细调（真正的焦散/浅水微光？泡沫密度/慢门频率？中景缓波再平一点？）；R11 大浪思路仍在（飞沫并进 ribbon / Niagara、唇尖圆钝/内卷加厚）；水膜真实反射、湿沙强镜面；动作气质、描边、帽子；音效 / 打包 / 发布（[docs/TODO.md](docs/TODO.md) 0s / 0r / 0 / 2b）
+- [ ] 下一轮候选：平静海面细调（真正的焦散/浅水微光？要不要只恢复很轻的岸边泡沫 / 浪冠白沫只留远海？中景缓波再平一点？）；R11 大浪思路仍在（飞沫并进 ribbon / Niagara、唇尖圆钝/内卷加厚）；水膜真实反射、湿沙强镜面；动作气质、描边、帽子；音效 / 打包 / 发布（[docs/TODO.md](docs/TODO.md) 0t / 0s / 0r / 0 / 2b）
 - [ ] 开源前：VRM 许可证重导出、模板资产清理、Git LFS 决策
 
 路线图见 [docs/00-项目启动方案.md](docs/00-项目启动方案.md)；剩余待办见 [docs/TODO.md](docs/TODO.md)。

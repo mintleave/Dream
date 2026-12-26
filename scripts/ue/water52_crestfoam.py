@@ -420,12 +420,26 @@ def place_actor(mesh, mat):
 
 try:
     unreal.EditorLoadingAndSavingUtils.load_map(MAP)
-    terms = wave_terms()
-    log("waves: " + "; ".join("L={:.0f} A={:.1f} S={:.2f} dir=({:.3f},{:.3f})".format(t["L"], t["A"], t["S"], t["dx"], t["dy"]) for t in terms))
-    mesh = import_mesh()
-    mat = make_material(terms)
-    place_actor(mesh, mat)
-    log("save_current_level -> {}".format(unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()))
+    # ------------------------------------------------------------------
+    # R14（2026-12-26 用户：「这种乳白色的效果暂时先全都去掉吧」）：
+    # 默认从场景撤下浪冠白沫覆盖层（水面上那大片乳白泡沫 = 它）；脚本/材质/网格/图保留。
+    # 想恢复：$env:DREAM_CREST_ENABLE="1"; 跑本脚本（会重读 Ocean 波列并重建 CrestFoamOverlay）。
+    # ------------------------------------------------------------------
+    if os.environ.get("DREAM_CREST_ENABLE", "0") != "1":
+        n_rm = 0
+        for a in list(unreal.EditorLevelLibrary.get_all_level_actors()):
+            if a.get_actor_label() == "CrestFoamOverlay":
+                a.destroy_actor(); n_rm += 1
+        log("R14 crest foam DISABLED (DREAM_CREST_ENABLE!=1); removed actors: {}".format(n_rm))
+        if n_rm > 0:
+            log("save_current_level -> {}".format(unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()))
+    else:
+        terms = wave_terms()
+        log("waves: " + "; ".join("L={:.0f} A={:.1f} S={:.2f} dir=({:.3f},{:.3f})".format(t["L"], t["A"], t["S"], t["dx"], t["dy"]) for t in terms))
+        mesh = import_mesh()
+        mat = make_material(terms)
+        place_actor(mesh, mat)
+        log("save_current_level -> {}".format(unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()))
 except Exception:
     log(traceback.format_exc())
 

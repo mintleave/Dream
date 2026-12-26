@@ -103,6 +103,13 @@
 | `84-r13-calm-peak-B.png` | 第十三轮 **最终** | 机位 B，T≈37.2s 高潮·满量 全图 | 低机位：薄软泡沫边 / 更透的浅水 |
 | `85-r13-calm-no-foam-B.png` | 第十三轮 **最终** | 机位 B，T≈25.2s 高潮·无泡沫 全图 | 低机位「没有泡沫」那一轮 |
 | `86-r13-calm-low-B.png` | 第十三轮 **最终** | 机位 B，T≈34.68s 低潮 全图 | 低机位低潮 |
+| `87-r14-before-after-deep.png` | 第十四轮 **最终** | 深水同机位 `-FollowCam "-16,-90" -PlayerAt "250,-1500" -Delay 12.59`：上 R13（有 `M_CrestFoam`）/ 下 R14（撤掉） | **R14 去掉「乳白色效果」①**：水面上的浪冠白沫覆盖层——走到及膝深水里的一整片乳白团块（用户截图那种）→ 干净青绿水 + 细纹 |
+| `88-r14-before-after-A.png` | 第十四轮 **最终** | 机位 A 高潮：上 `81`（R13 满量）/ 下 R14 A 高潮 | **R14 去掉「乳白色效果」②**：岸边 `M_ShoreFilm` 泡沫（蕾丝边）+ 远海浪冠白线 → 只剩淡蓝水膜 + 湿沙；远海白线也没了 |
+| `89-r14-nofoam-A-peak.png` | 第十四轮 **最终** | 机位 A，T≈13.2 高潮 全图（无任何泡沫） | R14 主静帧：纯净水色 + 细纹 + 淡蓝水膜边 |
+| `90-r14-nofoam-A-low.png` | 第十四轮 **最终** | 机位 A，T≈10.68 低潮 全图 | 低潮无泡沫（水膜边 + 湿沙） |
+| `91-r14-nofoam-B-peak.png` | 第十四轮 **最终** | 机位 B，T≈13.2 高潮 全图 | 低机位无泡沫 |
+| `92-r14-nofoam-H.png` | 第十四轮 **最终** | 高机位 `-View "250,800,165,-8,-90,90"`，T≈13.2 | 高机位无泡沫 |
+| `93-r14-nofoam-shallow.png` | 第十四轮 **最终** | 浅水近景 `-FollowCam "-16,-90" -PlayerAt "250,-160"`，T≈13.2 | 浅水近景：没有泡沫团块，只剩水与细纹+水膜 |
 
 ## 复现 / 重拍
 
@@ -181,6 +188,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -Follo
 #         （Delay=T−0.61；T=37.2 → Delay 36.6 → 截图耗时 ~48s）
 #   python _downloads\r13_compose.py（79–86）；verify：_downloads\verify_r13.py（mask 650 / Scattering / actors）
 #   本轮没拍新 GIF（36s 慢门 + 静态通透用静帧更合适；R12 GIF 72 仍作 12s 水膜节奏参考）
+
+# 1e5) R14（第十四轮，2026-12-26 夜）：「乳白色效果暂时先全都去掉」——只两个默认关的开关
+#   water52_crestfoam.py：DREAM_CREST_ENABLE（默认 0）→ 只删 CrestFoamOverlay actor、不建材质；=1 重建（读 12 波）
+#   water53_shorefilm.py：SHORE_FOAM_ENABLE=1.0 if DREAM_SHORE_FOAM=="1" else 0.0（默认 0）→ act*=0，岸边泡沫全关；水膜/湿沙/前缘保留
+#   复现用户截图机位：-FollowCam "-16,-90" -PlayerAt "250,-1500" -Delay 12.59（及膝深）
+#   拍 before：$env:DREAM_CREST_ENABLE="1"; water52 → 拍 → 不带 env 再跑 water52（撤）
+#   拍 after：r12_sweep.ps1 -Cam A/B/H -Times "13.2"(A 加 10.68) -Tag r14；Shot-Play -PlayerAt "250,-1500"/"250,-160"
+#   python _downloads\r14_compose.py → 87/88 + 89–93；verify：_downloads\verify_r14.py
+#   恢复：DREAM_CREST_ENABLE=1 → water52；DREAM_SHORE_FOAM=1 → water53
 
 # 1f) 调浪/ mask / MIC 的单步调参器（env 驱动；例：换涌浪参数、改 mask）—— 不会重建地形
 $env:DREAM_SWELL="swell_wavelength=2600;swell_amplitude=60;swell_steepness=0.32"

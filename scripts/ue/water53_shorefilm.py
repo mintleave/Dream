@@ -133,6 +133,10 @@ BUB_GAIN = 0.85
 FOAM_GATE_PERIOD = envf("FOAM_GATE_PERIOD", 36.0)
 FOAM_GATE_PHASE = envf("FOAM_GATE_PHASE", 0.9)
 FOAM_GATE_X = envf("FOAM_GATE_X", 2400.0)   # 沿 x 的相位偏移（cm）→ 南/北段不同时出现
+# R14（2026-12-26 用户：「这种乳白色的效果暂时先全都去掉吧，还有岸边的那部分」）：
+# 默认 **0** → 岸边泡沫（前缘蕾丝边 + 残沫）全部关掉；水膜（AQUA）/湿沙/前缘 e 都保留。
+# 想恢复 R13 的泡沫：$env:DREAM_SHORE_FOAM="1"（或把默认改回 1.0）再跑本脚本。
+SHORE_FOAM_ENABLE = 1.0 if os.environ.get("DREAM_SHORE_FOAM", "0") == "1" else 0.0
 FOAM_DEBUG = os.environ.get("DREAM_FILM_DEBUG", "")
 
 
@@ -190,6 +194,7 @@ def main_code():
         # R13：慢门 → 某些高潮干脆没有泡沫（36s 周期 ≈ 3 轮：无 / 半 / 满）
         "float gate = smoothstep(0.30, 0.62, 0.5 + 0.5*sin(6.2831853*T/%.2f + %.3f + WP.x/%.1f));\n"
         "act *= gate;\n"
+        "act *= %.1f;\n"
         "covFront *= act;\n"
         "float covTrail = %.3f * saturate(1.0 - (u - %.1f) / %.1f) * saturate(u / 18.0);\n"
         "float res = %.3f * saturate(1.0 + u / %.1f) * saturate(-u / 8.0);\n"
@@ -218,6 +223,7 @@ def main_code():
          FOAM_EDGE_AHEAD, FOAM_EDGE_RAMP, FOAM_TAIL_START, FOAM_TAIL,
          EDGE_MIN, EDGE_SPAN,
          FOAM_GATE_PERIOD, FOAM_GATE_PHASE, FOAM_GATE_X,
+         SHORE_FOAM_ENABLE,
          FOAM_TRAIL_GAIN, FOAM_TRAIL_START, FOAM_TRAIL_LEN,
          RESIDUAL, RESIDUAL_LEN, FOAM_THR, FOAM_SOFT,
          FOAM_HOLE0, FOAM_HOLE1, BUB_GAIN, FOAM_OPACITY,

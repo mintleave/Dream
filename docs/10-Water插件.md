@@ -1547,3 +1547,40 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 - 浅水「清澈」主要是**水膜更透 + 浅水浪更小**；Scattering 改动的画面贡献很小。没引入真正焦散/浅水微光（Q5 A）。
 - mask 650 让远海略浅亮一点（远带差 ~7，白线仍在）；若觉得远海变了可试 550。
 - 未做仍同 R12：水膜真实反射、湿沙强镜面、焦散；「细纹」主要靠法线 + 3cm 细涟漪；主涌浪仍 60cm（保远海）。
+
+---
+
+## 19. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜）
+
+> 用户 12-26 22:48 发来一张截图：人走到及膝深的水里，水面一大片乳白团块泡沫 + 岸边一条白泡沫边 → **「这种乳白色的效果暂时先全都去掉吧，还有岸边的那部分」**。
+> 需求稿：[`15-第十四轮需求-去掉乳白泡沫.md`](15-第十四轮需求-去掉乳白泡沫.md)。**只做减法**：关掉浪冠白沫 + 岸边泡沫；水色/水膜/湿沙/节奏/调色不动；**可恢复**。
+
+### 19.1 诊断：截图里的乳白是什么
+
+- **水面上大片乳白团块 = `M_CrestFoam` + `CrestFoamOverlay`**（第九轮的浪冠白沫覆盖层，600m×96m，2m 一格）。
+  从岸边 A 机位看只是**远处几条白线**；走到水里 / 低角度看就铺成一整片乳白团块（复现：`-FollowCam "-16,-90" -PlayerAt "250,-1500"` → 图 87 上半；R13 用 `DREAM_CREST_ENABLE=1` 重开 `water52` 复现，再关回）。
+- **岸边那一条白泡沫边 = `M_ShoreFilm` 的泡沫**（R13 的前缘薄蕾丝边 + 随 `act`/`gate` 的零散泡沫）。
+- 远海的几条浪冠白线也是同一个 `M_CrestFoam` → 随「全都去掉」一并关掉。
+
+### 19.2 改动（两个默认关的开关）
+
+| 文件 | 开关 | 默认行为 | 恢复 |
+|---|---|---|---|
+| `water52_crestfoam.py` | `DREAM_CREST_ENABLE`（默认 `"0"`） | 加载地图 → **删 `CrestFoamOverlay` actor** → 保存；不重建材质/网格；日志 `R14 crest foam DISABLED ... removed actors: 1` | `$env:DREAM_CREST_ENABLE="1"` 跑 `water52_crestfoam.py` → 重读 12 波、重建 `M_CrestFoam`/`SM_CrestFoamGrid`/`CrestFoamOverlay` |
+| `water53_shorefilm.py` | `SHORE_FOAM_ENABLE = 1.0 if DREAM_SHORE_FOAM=="1" else 0.0` | main_code 里 `act *= %.1f`（=0）→ `covFront`/`foam` 全 0 → 前缘蕾丝边 / 残沫 / 小泡都不画；**水膜 AQUA / 前缘 e(t) / THIN / FILM_SEA_OP / 湿沙全保留** | `$env:DREAM_SHORE_FOAM="1"` 跑 `water53_shorefilm.py` → R13 的 36s 慢门泡沫回来 |
+
+**不动**：`MI_Ocean_Beach_Landscape`（mask 650 / Scattering .011,.019,.030 / Near .60/380 / Spec .65 / Fresnel .55 / Roughness .06）、Ocean 涌浪 2600/60/.32 + 涟漪 6/150–520/3.0/.08/40、`M_BreakerWall/SM_BreakerRibbon` 仍隐藏（`DREAM_BRK_ENABLE` 默认 0）、调色/曝光/湿沙/水膜。
+
+### 19.3 验收（图 87–93；`_downloads/verify_r14.py`）
+
+- **87** `r14-before-after-deep.png`：**深水同机位**（`-FollowCam "-16,-90" -PlayerAt "250,-1500"`，T≈13.2）上 R13（浪冠白沫 → 一大片乳白团块，正是用户截图那种）vs 下 R14（撤掉 → 干净青绿水 + 细纹）。
+- **88** `r14-before-after-A.png`：机位 A 高潮 上 R13（图 81：岸边蕾丝泡沫 + 远海白线）vs 下 R14（岸线只剩淡蓝水膜 + 湿沙；远海白线也没了）。
+- **89–93**：89 A 高潮无泡沫 / 90 A 低潮 / 91 B 高潮 / 92 高机位 H / 93 浅水近景（`PlayerAt 250,-160`）全图。
+- `_downloads/verify_r14.py`（新进程读回，**RESULT: OK**）：`CrestFoamOverlay=False`、`BreakerWall=False`、`ShoreFilm/Ocean/WaterZone=True`；`M_CrestFoam`/`SM_CrestFoamGrid`/`M_ShoreFilm`/`SM_ShoreFilmStrip`/`M_BreakerWall`/`SM_BreakerRibbon` 资产都在。
+- 拍法：`$env:DREAM_CREST_ENABLE="1"`→`water52`（拍 before）→ `water52` 默认（撤）→ `Shot-Play.ps1 -FollowCam "-16,-90" -PlayerAt "250,-1500" -Name r14_post_deep -Delay 12.59`；其余 `r12_sweep.ps1 -Cam A/B/H -Times "13.2" -Tag r14`；`_downloads/r14_compose.py` 拼 87/88 + 复制 89–93。**本轮未拍新 GIF**（去掉类变化，前后对比静帧更直观）。
+
+### 19.4 备注 / 可选下一步
+
+- 现在**所有白泡沫都没有了**（浪冠白沫 + 岸边泡沫）；水膜（淡蓝）、湿沙、细纹、12s 慢涨退、浅水通透都还在。
+- 如果之后觉得「水线太干净、少点水感」：可只开 `DREAM_SHORE_FOAM=1` 恢复**很轻的岸边泡沫**（并把 `FOAM_OPACITY/THR` 再调淡），别开浪冠白沫。
+- 「乳白团块」的根因是浪冠白沫从低角度/水里看覆盖整片；以后若想「只在远海出现」可给 `M_CrestFoam` 加距离/深度 gate，而不是整片开关——这次按「暂时先全都去掉」处理。
