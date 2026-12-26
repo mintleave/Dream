@@ -2264,6 +2264,35 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 
 ---
 
+## 41. 第三十八轮（R38）：第四套 look「dusk 暮色」（参考 06）（2026-12-27 凌晨）
+
+> 参考 06（《你的名字》黄昏/蓝紫暮色）。用 Poly Haven **CC0** `qwantani_dusk_2_puresky`（粉紫暮色 + 低太阳 12°）做第四套 look：`dusk`。
+> 图：`78-r38-look-switch-4looks.png`（4 风格 2×2）、`76`（dusk A）、`77`（dusk B）；脚本 `scripts/ue/r38_dusk_sky.py`。
+
+### 41.1 做法（`r38_dusk_sky.py`，默认=选定值）
+
+- HDRI `qwantani_dusk_2_puresky` 4K（CC0）→ `T_QwantaniDuskSky`（TextureCube）。
+- 新材质 **`M_Sky_ShinkaiDusk`**（Unlit/TwoSided/IsSky）：方向采样 × **gain .55** → grade（`lerp(lum,c,1.28)` → `pow 1.12` → `× tint (0.70,0.74,1.15)` 偏蓝紫）→ Emissive。**无 glow/rays/wind**（dusk 材质是简单的）、无彗星。
+- `SkyDomeHDRI` 材质 → 新材质，**yaw −126°**（把 HDRI 的橙光/低太阳转到画面右侧）；**Sun pitch −12°/yaw −89°/int 1.6/3600K**（与旋转后的 HDRI 太阳方向对齐）；`SkyLight .8`；`Fog (.46,.40,.56)/.003`；`exposure −.65`；PPV contrast 1.18 / sat 1.44 / gain 1 / **bloom 1.4 / thr .5 / flare .8**。
+- 倒影：`R18_SKY_TEX=/Game/Environment/Sky/T_QwantaniDuskSky` 跑 `r18_mirror.py` + `R18_LIFT=.30`（gain .65 / alpha .90 / mirror grade 1.5·1.18 默认）。
+- **`Look-Switch.ps1` 增加 `-Look dusk`**（`r38_dusk_sky.py` → env → `r18_mirror.py`；不需要 extras）。
+
+### 41.2 迭代 / 结果
+
+| 次 | 调整 | 观感 |
+|---|---|---|
+| r38a | tint (.82,.80,1.12) / sat 1.3 / gamma 1.08 / exp −.6 | 粉紫很艳、沙偏紫、天顶偏洋红 |
+| **r38b（选）** | tint **(0.70,0.74,1.15)** / sat 1.28 / gamma 1.12 / exp −.65 | 蓝紫多一点；夕阳橙在右侧；水面反射粉紫；沙暗紫；逆光剪影感 → **76 / 77** |
+| `-Look dusk -Shot` | 走 Look-Switch | r34_dusk vs r38b 差 **0.92** ✓；4 风格 2×2 图 `78` |
+
+### 41.3 不足 / 状态
+
+- 06 参考是「深蓝→紫→橙的层次 + 大积云塔 + 城市灯 + 湖面倒影 + 流星」；我们只是**一张暮色 HDRI + tint/grade**：有粉紫晚霞/橙边/水面反色，但没有云塔、城市灯、彗尾；云是 HDRI 静态；没有 glow/rays/wind；人物是逆光暗剪影。当「第四套 mood」够，但离 06「1:1」很远。
+- 已切回 day 并 `verify_r31` → **OK**（alpha .90/gain .65/lift .45；MIC R13 值）；`Look-Switch` 现在支持 **day|golden|night|dusk**。
+- 下一步：UI/按键切换；暮色深化（云塔/灯/流星）；或等用户选。
+
+---
+
 ## 36. 第三十二轮（R32）：LIFT .45 复测（新 grade 下）+ 近岸亮带成因普查（2026-12-27 凌晨）
 
 > R31 之后继续追「近岸亮青带到底是什么」：试了 ShoreFilm AQUA、FADE0 上下限 → 都不是；最后确认**亮带 = 低空镜面反射**（那片本来就几乎全被镜面层盖着）。顺手在新 grade 下复测 **LIFT .45** → 比 .30 更深蓝、云倒影更大 → **改用 .45**。

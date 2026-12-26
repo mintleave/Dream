@@ -62,6 +62,8 @@
 - **R37 候选**：等用户选（用 `Look-Switch.ps1` 试三风格）；暮色 06；UI/按键切换；god rays 换路子（ViewportUV 正确接法 / 屏幕空间条带网格）；等。
 - **R37（2026-12-27 凌晨，已完成 · 阶段盘点 #2）**：不改画面；演进长图 `75`（R14→R36 16 格，含 R34 三风格）；`docs/16` §16.31 = R30–R36 新增 / 当前快照（三 look、129.7 fps、1920 出不了、资产脚本）/ 差距表（水 44/151/206 vs 91/149/204；天 112/149/187 vs 83/169/231；缺真光束/真反射/物件/手绘感）/ **等用户定的 3 件事**（默认风格、先追哪个镜头、愿不愿大改）/ 下一步候选。
 - **R38 候选**：等用户定（三风格选一个；选 1:1 镜头；大改方向）；不动则做暮色 06 / UI 切换 / god rays v2 / 「1:1 关键帧」构图近似。
+- **R38（2026-12-27 凌晨，已完成 · 第四套 look dusk 暮色）**：HDRI Poly Haven **CC0** `qwantani_dusk_2_puresky`（Greg Zaal/Jarod Guest）→ `T_QwantaniDuskSky`；新材质 `M_Sky_ShinkaiDusk`（`scripts/ue/r38_dusk_sky.py`）：sample×.55 → sat 1.28 / gamma 1.12 / tint (.70,.74,1.15)；dome yaw −126；Sun −12/−89/1.6/3600K；SkyLight .8；Fog (.46,.40,.56)/.003；exposure −.65；contrast 1.18 / sat 1.44；bloom 1.4 / thr .5 / flare .8；镜面 T_QwantaniDuskSky + LIFT .30。`Look-Switch.ps1` 新增 `-Look dusk`（r38 → r18）。r38a→**r38b（选）**；`-Look dusk -Shot` 差 .92。图 `docs/reports/shinkai/76–78`（78=4 风格 2×2）；`docs/10` §41、`docs/11` §2.38、`docs/16` §16.32、`docs/03` CC0 credit。已切回 day，`verify_r31` OK。
+- **R39 候选**：等用户定；UI/按键切换（4 风格）；暮色深化（云塔/灯/流星/glow）；god rays 换路子；「1:1 关键帧」构图近似。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 

@@ -78,6 +78,8 @@
 | `73-r35-fps-windows.png` | **R35 性能实测**：`-DreamFpsLog` 60 帧窗口 avg fps 曲线（day / night，1366×768） | day overall 129.7 fps / night 141.6 fps（含预热；截图处凹口）|
 | `74-r36-godrays-fail.png` | R36 后处理 god rays 尝试失败（上基准 / 下 M_PP_GodRays 编译失败→默认材质） | 负结果存档；已还原 |
 | `75-r37-evolution-filmstrip-2.png` | **R37 演进长图 #2**：R14→R36 共 16 格（含 R34 三风格） | 第二次阶段盘点 |
+| `76-r38-dusk-A.png` / `77-r38-dusk-B.png` | R38 第四套 look「dusk 暮色」A / B 机位 | `Look-Switch.ps1 -Look dusk` |
+| `78-r38-look-switch-4looks.png` | **R38 四风格 2×2**：day / golden / night / dusk | 现有 4 套 mood |
 
 ## 复现 / 脚本
 
@@ -210,3 +212,8 @@
 
 - 演进长图 `75`（R14→R36 16 格）+ 状态/差距/待用户定的 3 件事 → `docs/16` §16.31。
 - `_downloads/r37_compose.py`；当前默认 = `70-r34-look-day.png`（= R33 最终，R36 后未变）。
+
+## R38（第四套 look：dusk 暮色）
+
+- HDRI `qwantani_dusk_2_puresky`（CC0）+ 新材质 `M_Sky_ShinkaiDusk`；`Look-Switch.ps1` 支持 `-Look dusk`。
+- r38a→r38b（选，偏蓝紫）；图 `76`（A）、`77`（B）、`78`（4 风格 2×2）；`_downloads/r38_compose.py`；`docs/10` §41、`docs/11` §2.38。

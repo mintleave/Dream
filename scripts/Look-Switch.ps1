@@ -8,8 +8,9 @@
 #   day    = R33 default: HDRI kloofendal blue + sky grade/glow/rays/wind + mirror lift .45 (r17 + r22 + r18_mirror)
 #   golden = R20 sunset: HDRI kloppenheim_06 + warm sun/fog + mirror lift .30 / gain .52 / alpha .85 (no mirror grade)
 #   night  = R30 night+comet: HDRI rogland_clear_night + comet + mask (r30) + mirror lift .30 (no mirror grade change)
+#   dusk   = R38 dusk: HDRI qwantani_dusk_2_puresky + tint/grade (r38) + mirror lift .30
 param(
-  [ValidateSet('day', 'golden', 'night')]
+  [ValidateSet('day', 'golden', 'night', 'dusk')]
   [string]$Look = 'day',
   [switch]$Shot,
   [string]$Name = '',
@@ -54,6 +55,14 @@ elseif ($Look -eq 'night') {
   Run-UE 'scripts\ue\r34_look_extras.py' '_downloads\r34_done.txt'
   Remove-Item env:R34_LOOK -ErrorAction SilentlyContinue
   $env:R18_SKY_TEX = '/Game/Environment/Sky/T_RoglandNightSky'
+  $env:R18_LIFT = '0.30'
+  Run-UE 'scripts\ue\r18_mirror.py' '_downloads\r18_done.txt'
+  foreach ($k in 'R18_SKY_TEX', 'R18_LIFT') { Remove-Item "env:$k" -ErrorAction SilentlyContinue }
+}
+elseif ($Look -eq 'dusk') {
+  # R38: dusk look - r38 sets sky material / sun / skylight / fog / PPV itself (no extras needed)
+  Run-UE 'scripts\ue\r38_dusk_sky.py' '_downloads\r38_done.txt'
+  $env:R18_SKY_TEX = '/Game/Environment/Sky/T_QwantaniDuskSky'
   $env:R18_LIFT = '0.30'
   Run-UE 'scripts\ue\r18_mirror.py' '_downloads\r18_done.txt'
   foreach ($k in 'R18_SKY_TEX', 'R18_LIFT') { Remove-Item "env:$k" -ErrorAction SilentlyContinue }
