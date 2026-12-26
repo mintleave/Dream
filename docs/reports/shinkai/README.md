@@ -44,6 +44,9 @@
 | `15-r19-final-A.png` / `16-r19-final-B.png` / `17-r19-final-H.png` | R19 最终 A / B / H 全图 | 当前 `L_Beach` 状态（WIP 原型） |
 | `18-r20-day-vs-sunset-A.png` | 上 R19 蓝天（默认）vs 下 R20 金色黄昏（备选） | **R20 备选**：HDRI `kloppenheim_06_puresky`（CC0，低太阳）+ 暖阳/暖雾；不改默认 |
 | `19-r20-sunset-A.png` / `20-r20-sunset-B.png` | R20 金色黄昏 A / B 全图 | 备选方案静帧（默认仍是 R19 蓝天） |
+| `21-r21-before-after-A.png` | 上 R19（湿沙哑光）vs 下 R21（湿沙反天空/云） | **R21 湿沙带倒影**：贴地条带 `WetMirrorStrip` + M_ShallowMirror wet 遮罩 |
+| `22-r21-wet-closeup.png` | 湿沙带特写（裁剪 y 330–510）before/after | 看湿沙的镜面光 |
+| `23-r21-final-A.png` / `24-r21-final-B.png` / `25-r21-final-H.png` | R21 最终 A / B / H 全图 | 当前 `L_Beach` 状态（WIP 原型；默认仍 R19 蓝天 + R21 湿沙） |
 
 ## 复现 / 脚本
 
@@ -86,3 +89,9 @@
 - Sun −14°/yaw39/10/3000K；SkyLight .55；exposure −0.35；Fog 暖 (0.80,0.62,0.52)/.003；调色 v2 保留。
 - 图 `18`（日/暮对比）、`19/20`（金色 A/B）；`scripts/ue/r20_sunset_sky.py`；`_downloads/r20_compose.py`。
 - **默认已回退 R19 蓝天**（`verify_r19` OK）；金色为备选（素材+脚本入库）；待用户选默认要哪个。
+
+## R21（湿沙带倒影 · WetMirrorStrip）
+
+- 试错：给 M_ShallowMirror 加 wet alpha + 加长 MirrorSheet → 湿沙无变化（平面 z=−9.7 比湿沙低，被沙面挡）。
+- 解法：复用贴地条带 `SM_ShoreFilmStrip` → actor **`WetMirrorStrip`**（mat `M_ShallowMirror`、sort 11、NoCollision；`scripts/ue/r21_wetmirror.py`；`R21_WET=0` 删）；alpha 加 wet 遮罩 `wet=saturate((110−d)/20)·saturate((d+5)/15)`，`A·(mask·fade+wet·.55)`；MirrorSheet loc −29750/scale 605。
+- 图 `21`（前后）、`22`（特写）、`23–25`（最终 A/B/H）；`_downloads/r21_compose.py`；`_downloads/verify_r21.py` → OK（76 actors）。

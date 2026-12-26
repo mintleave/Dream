@@ -1850,3 +1850,32 @@ dropfac = .08 + .19·smoothstep(.40,.82,sw) + .38·brk;  DROP = min(dropfac·(H+
 - **金色版保留为备选**：素材 `T_KloppenheimSky` / `M_Sky_ShinkaiSunset` + 脚本 `r20_sunset_sky.py` 已入库；复现：跑 `r20_sunset_sky.py`（默认 = r20c 调好的值）→ `$env:R18_SKY_TEX="/Game/Environment/Sky/T_KloppenheimSky"` 跑 `r18_mirror.py`。回蓝天：再跑 `r17_hdri_sky.py` + `r18_mirror.py`（默认）即可（或 git checkout）。
 - 说明：R20 金色只是「色调/天空/光」的备选；没做专门的**光束/丁达尔/光晕**（太阳在云后，lens flare 仍 .3 没看出明显）；倒影仍假反射；未测性能。
 - **待用户选**：默认要蓝天（现选）还是金色黄昏？或两个都要（可做白天/黄昏切换）。
+
+---
+
+## 26. 第二十一轮（R21）：湿沙带也做镜面反射 —— 贴地条带 WetMirrorStrip（04 的湿地面倒影）（2026-12-27 凌晨）
+
+> 目标：参考 04 的「湿地面反天空/电车」；R19 只有水面（MirrorSheet 平面）有云倒影，**湿沙带还是哑光**。
+> 图：`docs/reports/shinkai/21`（R19→R21 前后）、`22`（特写）、`23–25`（A/B/H）；脚本 `scripts/ue/r21_wetmirror.py`（+ `r18_mirror.py` 改 alpha/平面）；`_downloads/verify_r21.py` → OK；默认仍 = R19 蓝天。
+
+### 26.1 试错：为什么直接放宽 alpha 没用
+
+- 先把 `M_ShallowMirror` 的 alpha 加 wet 遮罩、`MirrorSheet` 的 y 覆盖加长（loc −29750 / scale 605 → y +5m…−600m）→ 截图 **湿沙带仍无变化**（diff 0.7 = 噪声）。
+- **原因**：`MirrorSheet` 是一张 z=−9.7 的大平面；**湿沙比它高**（z 从 −10 往上）→ 在湿沙处平面被沙面深度挡住，画不出来。
+- → 湿沙这层要**贴地的网格**：复用岸线水膜的地形条带 `SM_ShoreFilmStrip`（`d∈[−170,180]`，贴 profile+2.5）当 actor，材质用 `M_ShallowMirror`。
+
+### 26.2 做法
+
+- 新 actor **`WetMirrorStrip`**（`scripts/ue/r21_wetmirror.py`；可 `R21_WET=0` 删）：StaticMeshActor，mesh `SM_ShoreFilmStrip`，material `M_ShallowMirror`，loc (0,0,0)，NoCollision、cast_shadow False、**translucency_sort_priority 11**（画在 `MirrorSheet` 之后）。
+- `M_ShallowMirror` 的 alpha（`r18_mirror.py` 的 ALPHA_CODE）加 wet 遮罩：
+  `wet = saturate((110−d)/20) · saturate((d+5)/15)`；`return A · (mask·fade + wet·0.55)` → 水侧照旧、湿沙带 d∈[5..110] 有 0~0.47 的镜面反射（渐隐）。
+- `MirrorSheet` 加长到覆盖 y +5m（loc −29750 / scale 605）——只为 alpha 计算连续，实际湿沙由条带负责。
+- 其余 = R19 蓝天版（Sun −48.5/35/4.0/5600、PPV v2、Mirror alpha/gain/lift .85/.52/.30）。
+
+### 26.3 结果 / 验证
+
+- 湿沙带出现**反天空/云的镜面光**（像 04 的湿地面）；水面近岸带因两层叠加（MirrorSheet + 条带）反射更强一点。B 机位看更明显（图 24）。
+- 对比：R19 vs R21 water/shore 区域差分明显（图 21/22 可见）；`_downloads/verify_r21.py` → OK（76 actors；WetMirrorStrip mesh/mat/sort 11；MirrorSheet loc/scale；Alpha .85/Gain .52/Lift .30；PPV/Sun 同 R19）。
+- 不足：仍是**假反射**（只反 HDRI 天空/云；不反人/岸）；条带两端（d 110→180）用 alpha 渐隐，但靠近沙面处可能有一点硬边/白纹（图 22 左右）；湿沙反射强度 0.55 还可调；性能未测。
+- 回退：`R21_WET=0` 删 WetMirrorStrip；或 `git checkout 55cd4ef --`（R19 状态）。
+- 下一步：光束/光晕；镜像相机 RT（含人/岸）；湿沙条带边缘再修；Time 波纹；性能。

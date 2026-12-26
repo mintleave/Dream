@@ -31,7 +31,8 @@ ALPHA_CODE = (
     "float mask = saturate((5.0 - d) / 30.0);\n"
     "float shallow = saturate((-d - 20.0) / 130.0);\n"
     "float fade = 0.15 + 0.85 * shallow;\n"
-    "return mask * A * fade;\n"
+    "float wet = saturate((110.0 - d) / 20.0) * saturate((d + 5.0) / 15.0);\n"
+    "return A * (mask * fade + wet * 0.55);\n"
 )
 REFLECT_CODE = (
     "float3 v = normalize(V);\n"
@@ -136,7 +137,7 @@ try:
     # ---------------------------------------------------------------- 2) 平面 actor
     plane = next((a for a in actors if a.get_actor_label() == ACTOR), None)
     if plane is None:
-        plane = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(250.0, -29900.0, -9.7),
+        plane = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(250.0, -29750.0, -9.7),
                                                  unreal.Rotator(0.0, 0.0, 0.0))
         plane.set_actor_label(ACTOR)
     smc = plane.static_mesh_component
@@ -152,8 +153,8 @@ try:
         smc.set_editor_property("translucency_sort_priority", 10)
     except Exception as ex:
         log("sort priority fail: {}".format(ex))
-    plane.set_actor_location(unreal.Vector(250.0, -29900.0, -9.7), False, False)
-    plane.set_actor_scale3d(unreal.Vector(600.0, 602.0, 1.0))
+    plane.set_actor_location(unreal.Vector(250.0, -29750.0, -9.7), False, False)
+    plane.set_actor_scale3d(unreal.Vector(600.0, 605.0, 1.0))
     log("MirrorSheet loc={} scale={}".format(plane.get_actor_location(), plane.get_actor_scale3d()))
 
     log("save_current_level -> {}".format(unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()))
