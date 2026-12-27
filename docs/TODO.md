@@ -82,6 +82,8 @@
 - **R47 候选**：等用户定；UI/按键切换（4 风格）；暮色深化 #2（云塔/灯/流星）；god rays 换路子；「1:1 关键帧」构图近似；流星动效加强。
 - **R47（2026-12-27 凌晨，已完成 · 运行时切 look）**：`r18_mirror.py` 加 `R18_MATNAME` → 预生成 `M_ShallowMirror_Golden/Night/Dusk`（各自天空 cube + 参数烤进材质）；C++ `ADreamBeachGameMode::ApplyLook(0..3)` + `GLookDefs[4]`（day/golden/night/dusk 的 sky/mirror 材质、dome yaw、Sun、SkyLight、Fog、PPV），按 actor label 找 7 个 actor 运行时改；`-DreamLook=day|golden|night|dusk`（启动 0.6s 后）+ Tick 里 `EKeys::One..Four` + HUD 3.5s 提示 + `Shot-Play.ps1 -Look`。验证 `-DreamLook=`：day .77 / golden .84 / night .45 / dusk .96（vs 70/71/72/79）；`[DreamLook] applied X (touched=7)`；图 `93`。**按键未验证成功**（SendKeys '2' 无日志、仍 day）→ 待实机确认。保存状态 = day（verify OK）。`docs/10` §48、`docs/11` §2.45、`docs/16` §16.41、`docs/17` 更新。
 - **R48 候选**：等用户定；按键实机确认/修（若 1–4 不灵）；暮色深化 #2（云塔/灯/流星）；god rays 换路子；「1:1 关键帧」构图近似；流星动效加强；打包版 actor 查找（不靠 GetActorLabel）。
+- **R48（2026-12-27 晚，已完成 · 「01 关键帧」v1：白门 + 残垣）**：用户「按你的建议来吧，1-4 键有效果」→ 默认 day；`scripts/ue/r48_door.py`：28 个 `/Engine/BasicShapes/Cube` actor（门：框3+板1+门芯6+把手2+藤蔓5，中心 (10,30)，底 z=−9.7；残垣 11 + 石 1）+ 6 个 Unlit 纯色材质 `M_Ruin_Door/DoorPanel/DoorFrame/Concrete/Vine/Handle`。坑：Lit → 全黑（太阳在海侧、+Y 面背光）→ Unlit；门 x=150 挡少女 → x=10；门芯同色看不出 → 单独亮色。机位 `-FollowCam "-8,-90" -PlayerAt "250,430"`；图 `docs/reports/shinkai/95`（v1）、`96`（前后）；A 机位也进画面（旧 66–70 过期）。`docs/10` §49、`docs/11` §2.46、`docs/16` §16.42、`docs/17` 更新。**1–4 键已被用户确认有效**。
+- **R49 候选**：**01 关键帧 v2**（门/残垣 倒影、位置/比例/细节：门框线脚、石纹、草、星云/彗星映水）；暮色深化 #2；god rays；人物描边/赛璐璐；按键/UI 打磨；打包版 actor 查找。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 

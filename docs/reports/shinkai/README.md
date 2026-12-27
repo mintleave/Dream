@@ -92,6 +92,8 @@
 | `91-r46-golden-beachside.png` | R46 golden 沙滩侧（pitch 16 / yaw 45）| 棕榈树/太阳伞/躺椅/橙色岩石 |
 | `92-r46-4looks-sun-hero-2x2.png` | R46 四套 look 的仰望 2×2（day 82 / golden 89 / night 86 / dusk 84）| — |
 | `93-r47-runtime-look-switch-4looks.png` | R47 运行时切 look（`-DreamLook=` 四套 2×2，vs 70/71/72/79 差 .77/.84/.45/.96）| 同一份 L_Beach |
+| `95-r48-01-door-v1.png` | **R48「01 关键帧」v1**：白门 + 残垣（`-FollowCam "-8,-90" -PlayerAt "250,430"`）| 01 构图近似 |
+| `96-r48-before-after-01.png` | R48 前后：上 R47 空沙滩 / 下 R48 白门 + 残垣 | — |
 
 ## 复现 / 脚本
 
@@ -261,3 +263,9 @@
 
 - 镜面变体 `M_ShallowMirror_Golden/Night/Dusk` + C++ `ApplyLook`；`-DreamLook=` 四套对齐（图 `93`）；按键待实机确认。
 - `docs/10` §48、`docs/11` §2.45、`docs/16` §16.41。
+
+## R48（「01 关键帧」v1：白门 + 残垣）
+
+- `scripts/ue/r48_door.py`：28 个 Cube + 6 个 Unlit 纯色材质；门 (10,30) 底 z=−9.7；残垣 11 + 石 1。
+- 图 `95`（v1）、`96`（前后）；机位 `-FollowCam "-8,-90" -PlayerAt "250,430"`；`docs/10` §49、`docs/11` §2.46。
+- 注意：A 机位（−16,−90 / 250,480）也会看到门 → 旧图 66–70 不再是当前画面。

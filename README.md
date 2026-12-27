@@ -23,9 +23,11 @@
 
 ## 效果预览
 
-`2026-12-27` 水面（**第四十五轮：画风转向新海诚三部曲 —— 四套 look · 阶段盘点 #3**：`day` 默认蓝天（HDRI 积云 + 深蓝镜面 LIFT .45 + 光晕/光芒/风线 + 波光/湿沙）、`golden` 金色黄昏、`night` 夜·彗星 + 流星群、`dusk` 暮色 + 暖光晕/风线；`scripts\Look-Switch.ps1 -Look day|golden|night|dusk` 一键切换；**WIP**）：
+`2026-12-27 晚`（**第四十八轮：画风转向新海诚三部曲 —— 「01 关键帧」v1：白门 + 残垣**；四套 look：`day` 默认蓝天、`golden`、`night`、`dusk`；运行时 `-DreamLook=` + 游戏内 1–4 键切 look；**WIP**）：
 
-![day 当前 hero（机位 A，R33 状态 = 现在）](docs/reports/shinkai/70-r34-look-day.png)
+![R48「01 关键帧」v1（day · -8/-90 · PlayerAt 250,430）](docs/reports/shinkai/95-r48-01-door-v1.png)
+
+> **R48 前后**：[`96-r48-before-after-01.png`](docs/reports/shinkai/96-r48-before-after-01.png)（上 R47 空沙滩 → 下 R48 白门 + 残垣）；旧 A 机位图 66–70 已不是当前画面（现在会看到门）。
 
 > **四套 look 2×2**：[`78-r38-look-switch-4looks.png`](docs/reports/shinkai/78-r38-look-switch-4looks.png)；**状态一页** → [docs/17-当前状态一页.md](docs/17-当前状态一页.md)。
 > **演进长图 #3（R14→R44）**：[`88-r45-evolution-filmstrip-3.png`](docs/reports/shinkai/88-r45-evolution-filmstrip-3.png)（16 格：含四套 look / 仰望太阳机位 / 流星群）。
@@ -56,6 +58,7 @@
 > **R44 流星动起来**：[`87-r44-meteor-anim-zoom.png`](docs/reports/shinkai/87-r44-meteor-anim-zoom.png)（放大 3×：T13.2 vs T13.9 亮段沿尾滑动，很轻）；`R30_METEOR_ANIM`。
 > **R46 golden 仰望 + 沙滩侧**：[`89-r46-golden-up-A.png`](docs/reports/shinkai/89-r46-golden-up-A.png)（pitch 16 / yaw −90：落日暖云 + 金色日光）+ [`90`](docs/reports/shinkai/90-r46-golden-up-B.png)（pitch 22 / yaw −100）+ [`91`](docs/reports/shinkai/91-r46-golden-beachside.png)（yaw 45 沙滩侧：棕榈/太阳伞/躺椅/岩石）+ [`92`](docs/reports/shinkai/92-r46-4looks-sun-hero-2x2.png)（四 look 仰望 2×2）。
 > **R47 运行时切 look**：[`93-r47-runtime-look-switch-4looks.png`](docs/reports/shinkai/93-r47-runtime-look-switch-4looks.png)（同一份 L_Beach，`-DreamLook=` 四套 2×2，全部对齐参考）；游戏内 1–4 键（待实机确认）；详见 `docs/10` §48。
+> **R48「01 关键帧」v1**：[`95-r48-01-door-v1.png`](docs/reports/shinkai/95-r48-01-door-v1.png) + [`96`](docs/reports/shinkai/96-r48-before-after-01.png)（前/后）；28 个 Cube：白门 + 残垣，`scripts/ue/r48_door.py`。
 > **R17→R18 前后对比**：[`08-r18-before-after-A.png`](docs/reports/shinkai/08-r18-before-after-A.png)（上 R17 无倒影 → 下 R18 云倒影进水里）；**镜面迭代 6 格** [`09-r18-mirror-iterations-A.png`](docs/reports/shinkai/09-r18-mirror-iterations-A.png)；R18 全图 `10`/`11`/`12`。
 > **R15→R17 前后对比**：[`05-r17-before-after-A.png`](docs/reports/shinkai/05-r17-before-after-A.png)（R15 体积云 → R17 HDRI 天空）；HDRI 迭代 6 格 [`06-r17-hdri-iterations-A.png`](docs/reports/shinkai/06-r17-hdri-iterations-A.png)；R14→R15 [`01`](docs/reports/shinkai/01-r15-before-after-A.png)；R16 镜面水调研（负结果）[`04`](docs/reports/shinkai/04-r16-reflection-attempts-A.png)；参考帧解读见 [docs/reports/shinkai/README.md](docs/reports/shinkai/README.md)（参考图本地 `art-reference/shinkai/`，不入库）。
 > **R14 阶段**（暂时去掉全部乳白泡沫）的图仍保留 `87`–`93`；**R12 的 12.0s 动图**（机位 B，25 帧）仍是水膜节奏参考 [`72-r12-motion-low.gif`](docs/reports/water-plugin/72-r12-motion-low.gif)（按 R12 满量泡沫）。
@@ -164,6 +167,7 @@
 - [x] **R45 阶段盘点 #3**（不改画面）：演进长图 `88-r45-evolution-filmstrip-3.png`（R14→R44，4×4，含四套 look / 仰望太阳 / 流星群）；`docs/16` §16.39 = R38–R44 表 / 当前快照（四 look + 氛围件）/ 仍是那 3 件事 / R46 候选；`docs/17` 更新；`_downloads/r45_compose.py`。
 - [x] **R46 golden 仰望 + 沙滩侧**（不改参数）：golden `-FollowCam "16,-90"` → `89`（落日暖云 + 金色日光 + 大积云）；`"22,-100"` → `90`（云更高）；`"16,45"` → `91`（**沙滩侧**：棕榈树/太阳伞/躺椅/橙色岩石）+ `92` 四 look 仰望 2×2；`docs/10` §47、`docs/11` §2.44、`docs/16` §16.40；回 day 后 r18 跑两次（gain 读回 .52 → 再跑 → .65），`verify_r31` OK。
 - [x] **R47 运行时切 look**（`-DreamLook=` + 游戏内 1–4 键）：`r18_mirror.py` 加 `R18_MATNAME` → 镜面变体 `M_ShallowMirror_Golden/Night/Dusk`；C++ `ADreamBeachGameMode::ApplyLook(0..3)`（`GLookDefs[4]` 数值表）按 actor label 换 dome/镜面材质 + Sun/SkyLight/HeightFog/GlobalPPL 数值；`-DreamLook=day|golden|night|dusk`（启动 0.6s 后）+ Tick 里 `EKeys::One..Four` + HUD 提示 3.5s + `Shot-Play.ps1 -Look`。验证：`-DreamLook=` 四套 vs 70/71/72/79 = **.77/.84/.45/.96**，日志 `[DreamLook] applied X (touched=7)`，图 `93`；**按键路径未验证成功**（SendKeys 试按 '2' 无日志、仍 day）→ 待实机确认。保存状态仍 day（`verify_r31` + `verify_looks` OK）。`docs/10` §48、`docs/11` §2.45、`docs/16` §16.41。
+- [x] **R48「01 关键帧」v1（白门 + 残垣）**：用户「按你的建议来吧，1-4 键有效果」→ 默认 day；`scripts/ue/r48_door.py`：28 个 Cube（门：框3+板1+门芯6+把手2+藤蔓5，中心 (10,30)，底 z=−9.7；残垣 11 + 石 1）+ 6 个 **Unlit 纯色**材质 `M_Ruin_Door/DoorPanel/DoorFrame/Concrete/Vine/Handle`。坑：Lit 全黑（太阳在海侧、+Y 面背光）→ Unlit；门 x=150 挡少女 → x=10；门芯同色看不出 → 单独亮色。机位 `-FollowCam "-8,-90" -PlayerAt "250,430"`；图 `95`（v1）、`96`（前后）；A 机位也进画面（旧 66–70 过期）。`docs/10` §49、`docs/11` §2.46、`docs/16` §16.42、`docs/17` 更新。1–4 键已由用户实机确认有效。
 - [x] 自动 Play 截图（`Shot-Play.ps1`，固定机位 + 第九轮默认跟随相机 `-FollowCam`）+ 编辑器 Python 运行器（`Run-EditorScript.ps1`）
 - [x] 文档体系：踩坑手册、文档导航、逐图索引、`AGENTS.md`
 - [ ] 下一轮候选（画风主线）：**等用户定：默认风格（day/golden/night/dusk）+ 先追哪个 1:1 镜头 + 愿不愿大改** → UI/按键切换（4 风格）→ 暮色深化（云塔/灯/流星/glow）→ god rays 换路子 → 「1:1 关键帧」构图近似 → 镜像相机 RT（含人/岸）→ 具体场景物件。其余：1920 分辨率另想办法（-game 窗口被限）、真正的焦散/浅水微光、R11 大浪思路、动作气质、描边、帽子、音效、打包/发布（[docs/TODO.md](docs/TODO.md) ★ / 0t / 0s / 0 / 2b）
