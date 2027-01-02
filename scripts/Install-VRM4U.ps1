@@ -7,7 +7,7 @@
     解压到 DreamBeach\Plugins\VRM4U。
     插件体积约 175MB，不放进 Git 仓库，由本脚本负责安装。
 .PARAMETER EngineVersion
-    引擎版本，例如 5.4。默认自动从 DreamBeach.uproject 读取。
+    引擎版本，例如 5.9。默认自动从 DreamBeach.uproject 读取。
 .PARAMETER Proxy
     代理地址，例如 http://127.0.0.1:7897。默认自动探测常见的 Clash 端口。
 .PARAMETER Force
@@ -49,7 +49,7 @@ if (-not $EngineVersion) {
     }
     catch { }
 }
-if (-not $EngineVersion) { $EngineVersion = '5.4' }
+if (-not $EngineVersion) { $EngineVersion = '5.9' }
 $verKey = 'VRM4U_' + ($EngineVersion -replace '\.', '_')
 Write-Step "目标引擎版本：$EngineVersion"
 

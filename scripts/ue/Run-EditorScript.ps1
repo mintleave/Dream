@@ -21,7 +21,7 @@ param(
 $ErrorActionPreference = 'Continue'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $proj = Join-Path $root 'DreamBeach\DreamBeach.uproject'
-$ue = 'D:\Epic Games\UE_5.4\Engine\Binaries\Win64\UnrealEditor.exe'
+$ue = 'D:\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe'
 $log = Join-Path $root 'DreamBeach\Saved\Logs\DreamBeach.log'
 if (-not [System.IO.Path]::IsPathRooted($Script)) { $Script = Join-Path $root $Script }
 if (-not [System.IO.Path]::IsPathRooted($DoneFile)) { $DoneFile = Join-Path $root $DoneFile }

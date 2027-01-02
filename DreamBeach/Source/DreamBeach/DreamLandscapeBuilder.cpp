@@ -137,7 +137,7 @@ ALandscape* UDreamLandscapeBuilder::CreateLandscapeFromYProfile(
 		return nullptr;
 	}
 
-	Landscape->bCanHaveLayersContent = false;
+	// R49 / UE5.9: bCanHaveLayersContent is deprecated (new landscapes default to no layers content)
 	Landscape->LandscapeMaterial = Material;
 	Landscape->SetActorRelativeScale3D(FVector(XYScale, XYScale, ZScale));
 	const uint32 SizeXU = static_cast<uint32>(SizeX);
@@ -157,7 +157,8 @@ ALandscape* UDreamLandscapeBuilder::CreateLandscapeFromYProfile(
 		HeightDataPerLayers,
 		TEXT(""),
 		MaterialLayerDataPerLayers,
-		ELandscapeImportAlphamapType::Additive);
+		ELandscapeImportAlphamapType::Additive,
+		TArray<FLandscapeLayer>());  // R49 / UE5.9: Import() gained InImportLayers
 
 	ULandscapeInfo* LandscapeInfo = Landscape->GetLandscapeInfo();
 	if (LandscapeInfo != nullptr)

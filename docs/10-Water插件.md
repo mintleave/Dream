@@ -2587,3 +2587,45 @@ Shot-Play.ps1 -FollowCam "16,45"   -PlayerAt "250,480" -Name r46_golden_up  -Del
 - 下一步：真·光束/丁达尔；湿沙边缘/sparkle 调制；暮色 06；测帧率；等用户选（3 个 mood）。
 
 ---
+
+---
+
+## 50. 第四十九轮（R49）：主线迁移到 UE 5.9（2027-01-02）
+
+> 用户装了 UE 5.9 + DSH 的 unreal MCP 桥（`@local/dsh-unreal-mcp-link`，`http://127.0.0.1:8000/mcp`）→ 5.9 的官方 Unreal MCP 可用（115 个 toolset）。先做「副本试跑」（`D:\Project\Dream_UE59`），再切主线（本轮）。**回退点：tag `ue54-r48`**（= `4cbf03a`，5.4 最后一版）；5.4 的 VRM4U 插件备份在 `D:\Project\Dream_UE59\_downloads\VRM4U_54_backup_main`。
+> 图：`97`（5.9 四 look 2×2，试跑副本）、`98`（5.4 vs 5.9 同机位 A）。
+
+### 50.1 改了什么（5.4 → 5.9）
+
+| 项 | 改动 |
+|---|---|
+| `DreamBeach.uproject` | `EngineAssociation` 5.4 → **5.9**；Description |
+| `VRM4U` 插件 | 本地 5.4.0 → **5.9 版**（GitHub release `v1.2026.12.11` 的 `VRM4U_5_9_20261211.zip`，sha256 `48f6a29c…`；解压覆盖 `DreamBeach/Plugins/VRM4U`）。插件在 .gitignore 里，不进 git。 |
+| `Source/DreamBeach.Target.cs` / `DreamBeachEditor.Target.cs` | `DefaultBuildSettings` V5 → **V8**；`IncludeOrderVersion` Unreal5_4 → **Unreal5_9**（不改会被 UBT 拒：`ReturnTypeWarningLevel Off != Error` is not allowed …） |
+| `DreamBeachGameMode.cpp` | Water API：`GetDynamicWaterInfoCenter()` → `GetDynamicWaterInfoCenter(0, Center)`；`WaterInfoTexture`（2D RT）→ `WaterInfoTextureArray`（2D array RT）+ `WaterInfoTextureArrayNumSlices`；加 `#include "Engine/TextureRenderTarget2DArray.h"`。**`-DreamWaterDump` 的 PNG 导出 / 像素采样暂未适配（只打日志）** —— 仅调试用、不影响画面。 |
+| `DreamLandscapeBuilder.cpp` | `ALandscape::bCanHaveLayersContent` 已废弃 → 删掉该赋值；`ALandscapeProxy::Import(...)` 多了一个 `TArrayView<const FLandscapeLayer> InImportLayers` → 传空 `TArray<FLandscapeLayer>()`。 |
+| `scripts/*` | 引擎路径 `D:\Epic Games\UE_5.4\` → `UE_5.9\`：`Run-EditorScript.ps1`、`Shot-Play.ps1`、`Open-Project.cmd`；`Check-UE5Environment.ps1` 改查 `UE_5.9`；`Install-VRM4U.ps1` 默认 5.9；`Rebuild-Project.ps1` 提示文字。 |
+| `L_Beach.umap` | 用 5.9 保存一次（升到 5.9 格式；只有 map 被重写，其余资产没有被 dirty） |
+
+### 50.2 验证（主线，5.9）
+
+- `Rebuild-Project.ps1 -Force` → **编译耗时 165.7 s，退出码 0**。
+- `Run-EditorScript.ps1 -Script _downloads\verify_r31.py` → **RESULT: OK**（MIC (.011,.019,.030,.5) / Absorption (10,150,350,8) / M_ShallowMirror expr=26 α .90 gain .65 lift .45）。
+- `verify_looks.py` → **OK**（dome M_Sky_ShinkaiHDRI yaw 0 / sun −48.5,35,4,5600 / skylight 1.00 / fog (.50,.66,.88)/.0025 / PPV −.45, 1.24, 1.60, 1.50, .50, 1.20 / mirror .90/.65/.45 / MIC）。
+- 5.9 编辑器打开 `L_Beach`：**104 actors**（28 个 `Ruin*` + Sun/SkyLight/HeightFog/GlobalPPL/SkyDomeHDRI/MirrorSheet/WetMirrorStrip/ShoreFilm/BeachLandscape/Ocean/WaterZone…）；日志 **0 个 `Failed to compile`、0 个 AssetLog warning**（只有引擎自带 automation test / 弃用 cvar 的噪声）。
+- **保存 → 重开**：MCP `save_current_level()` → true；`save_dirty_packages(True,True)` → true（git 里只有 `L_Beach.umap` 变动）；重开：104 actors / 28 Ruin / PPV exp −0.45 · contrast (1.24,1.22,1.20)；0 Failed compile。保存后 `-game` 截图 vs 保存前 5.9 差 **0.86**（T 相位）→ 保存没改画面。
+- `-game` 四套 `-DreamLook=`：day / golden / night / dusk 都出图（图 97 为试跑副本；主线同）。
+- MCP：`EditorToolset.LevelToolset.GetCurrentLevel` → `/Game/Maps/L_Beach`；`PythonScriptingTools.execute_python` 读 actor / PPV；`SceneCaptureToolset.CaptureEditorViewport` 抓编辑器视口；`list_toolsets` 115 个。
+- **未在 5.9 复测**：1–4 键（5.4 已确认、5.9 代码同、未按）；`-DreamWaterDump` 的 RT 导出；打包发布。
+
+### 50.3 和 5.4 的色差（R50 待调）
+
+同机位同日 A 机位：5.4 `r49_ref54_A` vs 5.9 `r49m_A` → **mean 5.05**；**天空 0.91（几乎一致）**；水 mid 5.67；沙 7.43：
+
+| 区域 | 5.4 均值 RGB | 5.9 均值 RGB |
+|---|---|---|
+| 天空 | 95 / 139 / 187 | 96 / 140 / 187 |
+| 沙（干沙）| 222 / 206 / 207（偏粉）| 229 / 217 / 205（偏奶黄；G +11）|
+| 水（A 机位中段）| 94 / 161 / 194 | 100 / 167 / 193 |
+
+→ 观感还是那个 look（门 / 残垣 / 人物 / 云 / 光晕 / 风线都对），但**沙偏暖、水略亮** → **R50 先重调沙色 / 水色 / PPV**（或微调 MI）。

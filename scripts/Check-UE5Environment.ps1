@@ -319,7 +319,7 @@ if ($dotnet) {
     $sdks = & dotnet --list-sdks 2>$null
     $hasNet8 = $sdks | Where-Object { $_ -match '^8\.' }
     $hasNet8Runtime = (& dotnet --list-runtimes 2>$null) | Where-Object { $_ -match 'Microsoft.NETCore.App 8\.' }
-    if ($hasNet8 -or $hasNet8Runtime) { Add-Result '开发工具' '.NET 8' 'OK' '已安装（UE5.4 编译 C++ 需要 .NET 8）' }
+    if ($hasNet8 -or $hasNet8Runtime) { Add-Result '开发工具' '.NET 8' 'OK' '已安装（UE5.9 编译 C++ 需要 .NET 8）' }
     else { Add-Result '开发工具' '.NET 8' 'WARN' '未检测到 .NET 8' '安装 .NET 8 SDK：https://dotnet.microsoft.com/download/dotnet/8.0' }
 }
 
@@ -348,11 +348,11 @@ if ($ueList -and $ueList.Count -gt 0) {
         $exists = Test-Path $loc -ErrorAction SilentlyContinue
         Add-Result '虚幻引擎' ("UE " + $ver) 'OK' ("$loc" + $(if ($exists) { '' } else { '（路径暂不可读）' }))
     }
-    $has54 = $ueList | Where-Object { $_.AppName -match '^UE_5\.4' }
-    if ($has54) { Add-Result '虚幻引擎' '本项目推荐版本' 'OK' 'UE 5.4 已就位，符合本项目选型' }
+    $has54 = $ueList | Where-Object { $_.AppName -match '^UE_5\.9' }
+    if ($has54) { Add-Result '虚幻引擎' '本项目推荐版本' 'OK' 'UE 5.9 已就位，符合本项目选型' }
 }
 else {
-    Add-Result '虚幻引擎' '引擎安装' 'FAIL' '未检测到已安装的 UE 版本' '打开 Epic Games Launcher -> 虚幻引擎 -> 安装 5.4'
+    Add-Result '虚幻引擎' '引擎安装' 'FAIL' '未检测到已安装的 UE 版本' '打开 Epic Games Launcher -> 虚幻引擎 -> 安装 5.9'
 }
 if (-not (Get-Process -Name 'EpicGamesLauncher' -ErrorAction SilentlyContinue)) {
     Add-Result '虚幻引擎' 'Epic 启动器进程' 'INFO' '当前未运行（下载资产时才需要打开）'

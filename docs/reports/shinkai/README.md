@@ -94,6 +94,8 @@
 | `93-r47-runtime-look-switch-4looks.png` | R47 运行时切 look（`-DreamLook=` 四套 2×2，vs 70/71/72/79 差 .77/.84/.45/.96）| 同一份 L_Beach |
 | `95-r48-01-door-v1.png` | **R48「01 关键帧」v1**：白门 + 残垣（`-FollowCam "-8,-90" -PlayerAt "250,430"`）| 01 构图近似 |
 | `96-r48-before-after-01.png` | R48 前后：上 R47 空沙滩 / 下 R48 白门 + 残垣 | — |
+| `97-r49-ue59-trial-4looks.png` | R49：5.9 试跑副本的四 look（-DreamLook= day/golden/night/dusk）| 迁移验证 |
+| `98-r49-54-vs-59-A.png` | R49：同机位 5.4（上）vs 5.9（下）—— mean 5.05，天空 0.91，沙偏奶黄 | 色差对比 |
 
 ## 复现 / 脚本
 
@@ -269,3 +271,8 @@
 - `scripts/ue/r48_door.py`：28 个 Cube + 6 个 Unlit 纯色材质；门 (10,30) 底 z=−9.7；残垣 11 + 石 1。
 - 图 `95`（v1）、`96`（前后）；机位 `-FollowCam "-8,-90" -PlayerAt "250,430"`；`docs/10` §49、`docs/11` §2.46。
 - 注意：A 机位（−16,−90 / 250,480）也会看到门 → 旧图 66–70 不再是当前画面。
+
+## R49（主线迁移到 UE 5.9）
+
+- 5.9 试跑（副本）+ 主线切换：构建 165.7s OK；`verify_r31`/`verify_looks` OK；104 actors；0 Failed compile；保存→重开 OK；`-DreamLook=` 四 look 出图。
+- 图 `97`（5.9 四 look 2×2）、`98`（5.4 vs 5.9 同机位，mean 5.05）。`docs/10` §50、`docs/11` §2.47、`docs/16` §16.43。

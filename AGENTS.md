@@ -1,6 +1,6 @@
 # AGENTS.md · 给 AI / 自动化协作者的仓库指南
 
-> 这是一个 **UE 5.4.4 C++ 工程（DreamBeach）+ 大量自动化脚本 + 中文文档** 的开源项目（Windows 11）。
+> 这是一个 **UE 5.9.0 C++ 工程（DreamBeach，R49 起由 5.4.4 迁来）+ 大量自动化脚本 + 中文文档** 的开源项目（Windows 11）。
 > 本文件是给 AI agent / 新贡献者的「最短路径 + 硬约束」。**动手前先读它；改水之前再读 `docs/11` 第 2 节与 `docs/10` 第 8–15 节。**
 
 ## 项目一句话
@@ -25,7 +25,7 @@
 
 ## 环境事实（本机；换机先看 `docs/06`）
 
-- 引擎：`D:\Epic Games\UE_5.4\Engine\Binaries\Win64\UnrealEditor.exe`（**必须 5.4**；本机 `.uproject` 双击关联到 5.7 会误报编译失败 → 用 `scripts\Open-Project.cmd`）
+- 引擎：`D:\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe`（**R49 起 = 5.9.0**；5.4 仍装在 `UE_5.4`，回退 tag `ue54-r48`）。本机还装着 5.7；`.uproject` 双击若关联到别的版本会报编译失败 → 用 `scripts\Open-Project.cmd`。**官方 Unreal MCP**（5.8+）：编辑器开着时 `mcp__unreal__*` 可用（先 `list_toolsets`）
 - 工程：`D:\Project\Dream\DreamBeach\DreamBeach.uproject`；默认地图 `/Game/Maps/L_Beach`
 - 源码：`DreamBeach/Source/DreamBeach/`；内容：`DreamBeach/Content/`
 - 16GB RAM / RTX 5070 Laptop 8GB：**别同时开多个 UE / Blender / 浏览器**；只允许一个 `UnrealEditor` 进程
@@ -138,7 +138,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Shot-Play.ps1 -Follo
 - **R46 已完成（golden 仰望 + 沙滩侧机位 · 不改参数）**：golden `-FollowCam "16,-90"` → `89`（落日暖云 + 金色日光 + 大积云）；`"22,-100"` → `90`（云更高更大）；`"16,45"` → `91`（**背向海 = 沙滩侧**：棕榈树 ×2 / 太阳伞 / 躺椅 / 橙色岩石）；`92` = 四 look 仰望 2×2（day 82 / golden 89 / night 86 / dusk 84）。golden 无 glow/rays/wind；回 day 时 `r18_mirror` 跑两次才读回 gain .65（老怪癖复现：第一次 .52）→ `verify_r31` OK。`docs/10` §47、`docs/11` §2.44、`docs/16` §16.40、`docs/17` 更新。
 - **R47 已完成（运行时切 look · `-DreamLook=` + 1–4 键）**：`r18_mirror.py` 加 `R18_MATNAME` → 预生成 `M_ShallowMirror_Golden/Night/Dusk`（各自天空 cube + GAIN/ALPHA/LIFT/MSAT/MGAM 烤进材质）；C++ `ADreamBeachGameMode::ApplyLook(0..3)` + `GLookDefs[4]`（见 `docs/10` §48.4）按 actor label 找 SkyDomeHDRI / MirrorSheet / WetMirrorStrip / Sun / SkyLight / HeightFog / GlobalPPL 运行时换材质 + 改 rot/int/temp/fog/PPV；`-DreamLook=day|golden|night|dusk`（启动 0.6s 后）、Tick 里 `PC->WasInputKeyJustPressed(EKeys::One..Four)`、HUD 左上 3.5s 提示、`Shot-Play.ps1 -Look`。**验证**：`-DreamLook=` → day .77 / golden .84 / night .45 / dusk .96（vs 70/71/72/79）；日志 `[DreamLook] applied X (touched=7)`；图 `93`。**按键未验证成功**（SendKeys '2' 无日志、仍 day）→ 待实机确认；`GetActorLabel()` 仅 editor binary 可用（打包版要改按类找）。保存状态 = day（`verify_r31`+`verify_looks` OK）。`docs/10` §48、`docs/11` §2.45、`docs/16` §16.41、`docs/17` 更新。
 - **R48 已完成（「01 关键帧」v1：白门 + 残垣）**：用户「按你的建议来吧，1-4 键有效果」→ 默认 day；`scripts/ue/r48_door.py`：28 个 Cube（门：框3+板1+门芯6+把手2+藤蔓5，中心 (10,30)，底 z=−9.7；残垣 11 + 石 1）+ 6 个 **Unlit 纯色**材质 `M_Ruin_Door/DoorPanel/DoorFrame/Concrete/Vine/Handle`。**坑**：Lit 材质全黑（Sun pitch −48.5/yaw 35 光从海侧来，+Y 面背光）→ 改 Unlit；门 x=150 与少女重叠 → x=10；门芯同色看不出 → 单独亮色。机位 `-FollowCam "-8,-90" -PlayerAt "250,430"`；图 `95`（v1）、`96`（前后）；**A 机位（−16,−90 / 250,480）现在也会看到门 → 旧 66–70 不再是当前画面**。`docs/10` §49、`docs/11` §2.46、`docs/16` §16.42、`docs/17` 更新。1–4 键已由用户实机确认有效。
-- **R49 候选**：**01 关键帧 v2**（门的倒影 / 比例位置 / 门框线脚 / 石纹 / 草 / 星云映水）；暮色深化 #2；god rays；人物描边/赛璐璐；UI 打磨；打包版 actor 查找。回退 R47：`git checkout 26c04bb -- DreamBeach/Content/Maps/L_Beach.umap`（+ M_ShallowMirror* / M_Sky_Shinkai*）；回退 R46：`git checkout fed02af -- DreamBeach/Content/Maps/L_Beach.umap`。
+- **R49 已完成（主线迁移到 UE 5.9 · 2027-01-02）**：5.9 试跑副本（`D:\Project\Dream_UE59`）→ 切主线。改动：`DreamBeach.uproject` EngineAssociation 5.9；`Target.cs` V8 + Unreal5_9；`DreamBeachGameMode.cpp` 的 Water API（`GetDynamicWaterInfoCenter(0, Center)`、`WaterInfoTextureArray` + include）；`DreamLandscapeBuilder.cpp`（删 `bCanHaveLayersContent`、`Import(..., TArray<FLandscapeLayer>())`）；VRM4U 换 5.9 版（插件不在 git）；脚本引擎路径 → UE_5.9；`L_Beach.umap` 5.9 存一次。验证：build 165.7s OK、`verify_r31` OK、`verify_looks` OK、104 actors、0 Failed compile、保存→重开 OK、`-DreamLook=` 四 look。**色差** mean 5.05（天空 0.91；沙 7.43 偏奶黄；水 5.67）→ 待调。回退 tag `ue54-r48`。`docs/10` §50、`docs/11` §2.47、`docs/16` §16.43；图 `97`/`98`。
+- **R50 候选**：**先重调 5.9 色差**（沙偏奶黄 / 水略亮 → M_Sand_Final / PPV / mirror grade，对 5.4 参考 `98`）；然后 **01 关键帧 v2**（门的倒影 / 门框线脚 / 石纹 / 草 / 星云映水）；暮色深化 #2；god rays；人物描边/赛璐璐；UI 打磨；打包版 actor 查找。回退 5.9→5.4：`git checkout ue54-r48 -- DreamBeach/Content DreamBeach/Source DreamBeach/DreamBeach.uproject scripts` + 把 `Dream_UE59\_downloads\VRM4U_54_backup_main` 复制回 `DreamBeach\Plugins\VRM4U`。
 - **验收**：固定机位 A（`r12_sweep.ps1 -Cam A -Times "13.2"` = FollowCam −16,−90 / PlayerAt 250,480）+ 参考帧并排；A/B 记 `docs/10` §20 与 `docs/reports/shinkai/`；参数落盘（`_downloads/verify_r15.py`）。性能要量（16GB RAM / 8GB 显存）。
 
 ### A. 调水/画面

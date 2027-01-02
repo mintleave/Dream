@@ -1,4 +1,4 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+﻿// Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "DreamBeachGameMode.h"
 #include "DreamBeachCharacter.h"
@@ -8,6 +8,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "Engine/TextureRenderTarget2DArray.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/PostProcessVolume.h"
@@ -56,66 +57,16 @@ namespace
 		{
 			AWaterZone* Zone = *It;
 			++ZoneCount;
-			const FVector Center = Zone->GetDynamicWaterInfoCenter();
+			FVector Center = FVector::ZeroVector;
+			Zone->GetDynamicWaterInfoCenter(0, Center);
 			const FVector Extent = Zone->GetDynamicWaterInfoExtent();
 			const FVector2f H = Zone->GetWaterHeightExtents();
-			UE_LOG(LogTemp, Log, TEXT("[DreamWater] Zone=%s idx=%d center=(%.0f,%.0f,%.0f) extent=(%.0f,%.0f,%.0f) groundZMin=%.1f height=(%.1f,%.1f) rt=%s"),
+			UE_LOG(LogTemp, Log, TEXT("[DreamWater] Zone=%s idx=%d center=(%.0f,%.0f,%.0f) extent=(%.0f,%.0f,%.0f) groundZMin=%.1f height=(%.1f,%.1f) rtArray=%s slices=%d"),
 				*Zone->GetName(), Zone->GetWaterZoneIndex(), Center.X, Center.Y, Center.Z, Extent.X, Extent.Y, Extent.Z,
-				Zone->GetGroundZMin(), H.X, H.Y, Zone->WaterInfoTexture ? *Zone->WaterInfoTexture->GetName() : TEXT("NULL"));
-
-			if (UTextureRenderTarget2D* RT = Zone->WaterInfoTexture)
-			{
-				UE_LOG(LogTemp, Log, TEXT("[DreamWater] RT %dx%d format=%d"), RT->SizeX, RT->SizeY, static_cast<int32>(RT->RenderTargetFormat));
-				const FString Dir = FPaths::ProjectSavedDir() / TEXT("WaterDump");
-				IFileManager::Get().MakeDirectory(*Dir, true);
-				TArray<uint8> Png;
-				FMemoryWriter Writer(Png);
-				if (FImageUtils::ExportRenderTarget2DAsPNG(RT, Writer))
-				{
-					const FString File = FPaths::ConvertRelativePathToFull(Dir / TEXT("waterinfo.png"));
-					FFileHelper::SaveArrayToFile(Png, *File);
-					UE_LOG(LogTemp, Log, TEXT("[DreamWater] dumped RT -> %s (%d bytes)"), *File, Png.Num());
-				}
-				else
-				{
-					UE_LOG(LogTemp, Warning, TEXT("[DreamWater] RT export failed"));
-				}
-
-				// 数值采样：直接读 RT 的 RGBA（R,G=速度编码；B=归一化水面 Z；A=归一化地面 Z），
-				// 反解成世界 Z，用来确认 WaterInfo 里到底写进了什么。
-				TArray<FFloat16Color> Pixels;
-				FTextureRenderTargetResource* RTRes = RT->GameThread_GetRenderTargetResource();
-				if (RTRes && RTRes->ReadFloat16Pixels(Pixels) && Pixels.Num() == RT->SizeX * RT->SizeY)
-				{
-					const float GroundZMin = Zone->GetGroundZMin();
-					const FVector InfoCenter = Zone->GetDynamicWaterInfoCenter();
-					const FVector InfoExtent = Zone->GetDynamicWaterInfoExtent();
-					auto Sample = [&](float X, float Y)
-					{
-						const int32 PX = FMath::Clamp(FMath::RoundToInt(((X - (InfoCenter.X - InfoExtent.X * 0.5f)) / InfoExtent.X) * RT->SizeX), 0, RT->SizeX - 1);
-						const int32 PY = FMath::Clamp(FMath::RoundToInt(((Y - (InfoCenter.Y - InfoExtent.Y * 0.5f)) / InfoExtent.Y) * RT->SizeY), 0, RT->SizeY - 1);
-						const FFloat16Color& P = Pixels[PY * RT->SizeX + PX];
-						const float R = P.R;
-						const float G = P.G;
-						const float B = P.B;
-						const float A = P.A;
-						const float GroundZ = A * (H.Y - GroundZMin) + GroundZMin;
-						const float WaterZ = (B > 0.f) ? (B * (H.Y - H.X) + H.X) : (GroundZ - 256.f);
-						UE_LOG(LogTemp, Log, TEXT("[DreamWater] sample x=%.0f y=%.0f px=(%d,%d) rgba=(%.3f,%.3f,%.3f,%.3f) groundZ=%.1f waterZ=%.1f depth=%.1f"),
-							X, Y, PX, PY, R, G, B, A, GroundZ, WaterZ, WaterZ - GroundZ);
-					};
-					for (float Y : { -90000.f, -60000.f, -30000.f, -10000.f, -5000.f, -1000.f, 0.f, 1000.f, 5000.f, 30000.f })
-					{
-						Sample(0.f, Y);
-					}
-					Sample(-50000.f, -5000.f);
-					Sample(50000.f, -5000.f);
-				}
-				else
-				{
-					UE_LOG(LogTemp, Warning, TEXT("[DreamWater] ReadFloat16Pixels failed"));
-				}
-			}
+				Zone->GetGroundZMin(), H.X, H.Y,
+				Zone->WaterInfoTextureArray ? *Zone->WaterInfoTextureArray->GetName() : TEXT("NULL"), Zone->WaterInfoTextureArrayNumSlices);
+			// R49 / UE5.9: WaterInfoTexture (2D RT) -> WaterInfoTextureArray (2D array RT);
+			// the old PNG export + pixel sampling of -DreamWaterDump is not adapted yet (logs only).
 
 			if (const UWaterMeshComponent* WMC = Zone->GetWaterMeshComponent())
 			{

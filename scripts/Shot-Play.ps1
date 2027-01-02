@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     自动运行游戏（-game）并截一张固定机位的 Play 画面。
@@ -32,7 +32,7 @@ param(
 $ErrorActionPreference = 'Continue'
 $root = Split-Path $PSScriptRoot -Parent
 $proj = Join-Path $root 'DreamBeach\DreamBeach.uproject'
-$ue = 'D:\Epic Games\UE_5.4\Engine\Binaries\Win64\UnrealEditor.exe'
+$ue = 'D:\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe'
 $shotRoot = Join-Path $root 'DreamBeach\Saved\Screenshots'
 $outFile = Join-Path $shotRoot ('WindowsEditor\' + $Name + '.png')
 if (-not (Test-Path (Split-Path $outFile -Parent))) { $outFile = Join-Path $shotRoot ('Windows\' + $Name + '.png') }

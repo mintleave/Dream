@@ -1,6 +1,6 @@
 # Dream · 二次元少女的海滩漫步
 
-一个用 **Unreal Engine 5.4** 制作的「二次元风格角色在海滩自由漫步」的可交互演示工程。
+一个用 **Unreal Engine 5.9** 制作的「二次元风格角色在海滩自由漫步」的可交互演示工程（R49 起从 UE 5.4.4 迁到 5.9.0；历史记录按当时版本写）。
 
 角色由 **VRoid Studio** 制作，通过 **VRM4U** 导入引擎，采用赛璐璐卡通渲染；
 场景里有一把沙滩躺椅，走到跟前按 **E** 就能躺下休息。
@@ -59,6 +59,7 @@
 > **R46 golden 仰望 + 沙滩侧**：[`89-r46-golden-up-A.png`](docs/reports/shinkai/89-r46-golden-up-A.png)（pitch 16 / yaw −90：落日暖云 + 金色日光）+ [`90`](docs/reports/shinkai/90-r46-golden-up-B.png)（pitch 22 / yaw −100）+ [`91`](docs/reports/shinkai/91-r46-golden-beachside.png)（yaw 45 沙滩侧：棕榈/太阳伞/躺椅/岩石）+ [`92`](docs/reports/shinkai/92-r46-4looks-sun-hero-2x2.png)（四 look 仰望 2×2）。
 > **R47 运行时切 look**：[`93-r47-runtime-look-switch-4looks.png`](docs/reports/shinkai/93-r47-runtime-look-switch-4looks.png)（同一份 L_Beach，`-DreamLook=` 四套 2×2，全部对齐参考）；游戏内 1–4 键（待实机确认）；详见 `docs/10` §48。
 > **R48「01 关键帧」v1**：[`95-r48-01-door-v1.png`](docs/reports/shinkai/95-r48-01-door-v1.png) + [`96`](docs/reports/shinkai/96-r48-before-after-01.png)（前/后）；28 个 Cube：白门 + 残垣，`scripts/ue/r48_door.py`。
+> **R49 迁 UE 5.9**：[`98-r49-54-vs-59-A.png`](docs/reports/shinkai/98-r49-54-vs-59-A.png)（同机位 5.4 vs 5.9）+ [`97`](docs/reports/shinkai/97-r49-ue59-trial-4looks.png)（5.9 四 look）。
 > **R17→R18 前后对比**：[`08-r18-before-after-A.png`](docs/reports/shinkai/08-r18-before-after-A.png)（上 R17 无倒影 → 下 R18 云倒影进水里）；**镜面迭代 6 格** [`09-r18-mirror-iterations-A.png`](docs/reports/shinkai/09-r18-mirror-iterations-A.png)；R18 全图 `10`/`11`/`12`。
 > **R15→R17 前后对比**：[`05-r17-before-after-A.png`](docs/reports/shinkai/05-r17-before-after-A.png)（R15 体积云 → R17 HDRI 天空）；HDRI 迭代 6 格 [`06-r17-hdri-iterations-A.png`](docs/reports/shinkai/06-r17-hdri-iterations-A.png)；R14→R15 [`01`](docs/reports/shinkai/01-r15-before-after-A.png)；R16 镜面水调研（负结果）[`04`](docs/reports/shinkai/04-r16-reflection-attempts-A.png)；参考帧解读见 [docs/reports/shinkai/README.md](docs/reports/shinkai/README.md)（参考图本地 `art-reference/shinkai/`，不入库）。
 > **R14 阶段**（暂时去掉全部乳白泡沫）的图仍保留 `87`–`93`；**R12 的 12.0s 动图**（机位 B，25 帧）仍是水膜节奏参考 [`72-r12-motion-low.gif`](docs/reports/water-plugin/72-r12-motion-low.gif)（按 R12 满量泡沫）。
@@ -168,6 +169,7 @@
 - [x] **R46 golden 仰望 + 沙滩侧**（不改参数）：golden `-FollowCam "16,-90"` → `89`（落日暖云 + 金色日光 + 大积云）；`"22,-100"` → `90`（云更高）；`"16,45"` → `91`（**沙滩侧**：棕榈树/太阳伞/躺椅/橙色岩石）+ `92` 四 look 仰望 2×2；`docs/10` §47、`docs/11` §2.44、`docs/16` §16.40；回 day 后 r18 跑两次（gain 读回 .52 → 再跑 → .65），`verify_r31` OK。
 - [x] **R47 运行时切 look**（`-DreamLook=` + 游戏内 1–4 键）：`r18_mirror.py` 加 `R18_MATNAME` → 镜面变体 `M_ShallowMirror_Golden/Night/Dusk`；C++ `ADreamBeachGameMode::ApplyLook(0..3)`（`GLookDefs[4]` 数值表）按 actor label 换 dome/镜面材质 + Sun/SkyLight/HeightFog/GlobalPPL 数值；`-DreamLook=day|golden|night|dusk`（启动 0.6s 后）+ Tick 里 `EKeys::One..Four` + HUD 提示 3.5s + `Shot-Play.ps1 -Look`。验证：`-DreamLook=` 四套 vs 70/71/72/79 = **.77/.84/.45/.96**，日志 `[DreamLook] applied X (touched=7)`，图 `93`；**按键路径未验证成功**（SendKeys 试按 '2' 无日志、仍 day）→ 待实机确认。保存状态仍 day（`verify_r31` + `verify_looks` OK）。`docs/10` §48、`docs/11` §2.45、`docs/16` §16.41。
 - [x] **R48「01 关键帧」v1（白门 + 残垣）**：用户「按你的建议来吧，1-4 键有效果」→ 默认 day；`scripts/ue/r48_door.py`：28 个 Cube（门：框3+板1+门芯6+把手2+藤蔓5，中心 (10,30)，底 z=−9.7；残垣 11 + 石 1）+ 6 个 **Unlit 纯色**材质 `M_Ruin_Door/DoorPanel/DoorFrame/Concrete/Vine/Handle`。坑：Lit 全黑（太阳在海侧、+Y 面背光）→ Unlit；门 x=150 挡少女 → x=10；门芯同色看不出 → 单独亮色。机位 `-FollowCam "-8,-90" -PlayerAt "250,430"`；图 `95`（v1）、`96`（前后）；A 机位也进画面（旧 66–70 过期）。`docs/10` §49、`docs/11` §2.46、`docs/16` §16.42、`docs/17` 更新。1–4 键已由用户实机确认有效。
+- [x] **R49 主线迁移到 UE 5.9**：5.9 试跑副本 → 切主线。`Target.cs` V8 + Unreal5_9；Water `GetDynamicWaterInfoCenter(0, Center)` / `WaterInfoTextureArray`；Landscape `Import(..., InImportLayers)`、删 `bCanHaveLayersContent`；VRM4U 5.9 插件（release v1.2026.12.11）；脚本引擎路径 → UE_5.9；`L_Beach.umap` 5.9 存一次。验证：构建 165.7s OK、`verify_r31` OK、`verify_looks` OK、104 actors、0 Failed compile、保存→重开 OK、`-DreamLook=` 四 look 出图。**色差** mean 5.05（天空 0.91、沙 7.43 偏奶黄、水 5.67）→ R50 重调。回退 tag `ue54-r48`。图 `97`/`98`；`docs/10` §50、`docs/11` §2.47、`docs/16` §16.43。
 - [x] 自动 Play 截图（`Shot-Play.ps1`，固定机位 + 第九轮默认跟随相机 `-FollowCam`）+ 编辑器 Python 运行器（`Run-EditorScript.ps1`）
 - [x] 文档体系：踩坑手册、文档导航、逐图索引、`AGENTS.md`
 - [ ] 下一轮候选（画风主线）：**等用户定：默认风格（day/golden/night/dusk）+ 先追哪个 1:1 镜头 + 愿不愿大改** → UI/按键切换（4 风格）→ 暮色深化（云塔/灯/流星/glow）→ god rays 换路子 → 「1:1 关键帧」构图近似 → 镜像相机 RT（含人/岸）→ 具体场景物件。其余：1920 分辨率另想办法（-game 窗口被限）、真正的焦散/浅水微光、R11 大浪思路、动作气质、描边、帽子、音效、打包/发布（[docs/TODO.md](docs/TODO.md) ★ / 0t / 0s / 0 / 2b）

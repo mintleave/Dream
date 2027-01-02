@@ -47,7 +47,7 @@ try {
 catch { }
 if (-not $engineRoot) {
     Say '无法定位引擎安装目录。请手动设置 $env:UE_ROOT 指向引擎根目录，例如：' 'Red'
-    Say '  $env:UE_ROOT = "D:\Epic Games\UE_5.4"' 'Yellow'
+    Say '  $env:UE_ROOT = "D:\Epic Games\UE_5.9"' 'Yellow'
     if ($env:UE_ROOT) { $engineRoot = $env:UE_ROOT } else { exit 1 }
 }
 Say "引擎：$engineRoot" 'Cyan'

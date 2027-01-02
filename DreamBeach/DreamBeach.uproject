@@ -1,8 +1,8 @@
-{
+﻿{
 	"FileVersion": 3,
-	"EngineAssociation": "5.4",
+	"EngineAssociation": "5.9",
 	"Category": "",
-	"Description": "Dream - an anime-style girl walking freely on a beach (UE 5.4)",
+	"Description": "Dream - an anime-style girl walking freely on a beach (UE 5.9)",
 	"Modules": [
 		{
 			"Name": "DreamBeach",

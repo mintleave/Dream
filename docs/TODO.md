@@ -84,6 +84,8 @@
 - **R48 候选**：等用户定；按键实机确认/修（若 1–4 不灵）；暮色深化 #2（云塔/灯/流星）；god rays 换路子；「1:1 关键帧」构图近似；流星动效加强；打包版 actor 查找（不靠 GetActorLabel）。
 - **R48（2026-12-27 晚，已完成 · 「01 关键帧」v1：白门 + 残垣）**：用户「按你的建议来吧，1-4 键有效果」→ 默认 day；`scripts/ue/r48_door.py`：28 个 `/Engine/BasicShapes/Cube` actor（门：框3+板1+门芯6+把手2+藤蔓5，中心 (10,30)，底 z=−9.7；残垣 11 + 石 1）+ 6 个 Unlit 纯色材质 `M_Ruin_Door/DoorPanel/DoorFrame/Concrete/Vine/Handle`。坑：Lit → 全黑（太阳在海侧、+Y 面背光）→ Unlit；门 x=150 挡少女 → x=10；门芯同色看不出 → 单独亮色。机位 `-FollowCam "-8,-90" -PlayerAt "250,430"`；图 `docs/reports/shinkai/95`（v1）、`96`（前后）；A 机位也进画面（旧 66–70 过期）。`docs/10` §49、`docs/11` §2.46、`docs/16` §16.42、`docs/17` 更新。**1–4 键已被用户确认有效**。
 - **R49 候选**：**01 关键帧 v2**（门/残垣 倒影、位置/比例/细节：门框线脚、石纹、草、星云/彗星映水）；暮色深化 #2；god rays；人物描边/赛璐璐；按键/UI 打磨；打包版 actor 查找。
+- **R49（2027-01-02，已完成 · 主线迁移到 UE 5.9）**：5.9 试跑副本 → 切主线（回退 tag `ue54-r48`）。改：uproject EngineAssociation 5.9；Target.cs V8 + Unreal5_9；Water API（GetDynamicWaterInfoCenter(0,Center)、WaterInfoTextureArray、include）；Landscape（删 bCanHaveLayersContent、Import 加 InImportLayers）；VRM4U 5.9（release v1.2026.12.11）；脚本引擎路径→UE_5.9；`L_Beach.umap` 5.9 存一次。验证：build 165.7s OK、verify_r31 OK、verify_looks OK、104 actors、0 Failed compile、保存→重开 OK、`-DreamLook=` 四 look 出图。**色差** mean 5.05（天空 0.91、沙 7.43 偏奶黄、水 5.67）→ R50 重调。图 `97`/`98`。`docs/10` §50、`docs/11` §2.47、`docs/16` §16.43、`docs/17`。
+- **R50 候选**：**重调 5.9 色差**（沙/水/PPV，对齐 5.4 参考）；01 关键帧 v2（门倒影/线脚/石纹/草/星云）；暮色深化 #2；god rays；人物描边/赛璐璐；打包版 actor 查找。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 

@@ -1,7 +1,7 @@
 @echo off
 setlocal
-title Open DreamBeach with UE 5.4
-set "UE=D:\Epic Games\UE_5.4\Engine\Binaries\Win64\UnrealEditor.exe"
+title Open DreamBeach with UE 5.9
+set "UE=D:\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe"
 set "PROJ=%~dp0..\DreamBeach\DreamBeach.uproject"
 
 if not exist "%UE%" (
@@ -18,6 +18,6 @@ if not exist "%PROJ%" (
     exit /b 1
 )
 
-echo Opening DreamBeach with UE 5.4 ...
+echo Opening DreamBeach with UE 5.9 ...
 start "" "%UE%" "%PROJ%"
 exit /b 0
