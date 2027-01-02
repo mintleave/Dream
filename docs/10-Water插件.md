@@ -2629,3 +2629,31 @@ Shot-Play.ps1 -FollowCam "16,45"   -PlayerAt "250,480" -Name r46_golden_up  -Del
 | 水（A 机位中段）| 94 / 161 / 194 | 100 / 167 / 193 |
 
 → 观感还是那个 look（门 / 残垣 / 人物 / 云 / 光晕 / 风线都对），但**沙偏暖、水略亮** → **R50 先重调沙色 / 水色 / PPV**（或微调 MI）。
+
+---
+
+## 51. 第五十轮（R50）：5.9 上手 —— MCP 在 PIE 里验 1–4 键 + 5.9 色差诊断（2027-01-02）
+
+> 迁到 5.9 之后第一轮「试 5.9 的效果」：① 用 5.9 官方 MCP 在 PIE 里真的按了一次 1–4 键（5.4 时 SendKeys 验不成）；② 追查 5.4↔5.9 那 5.05 的色差来源（试验后已还原，画面/地图保持 R49 状态）。
+
+### 51.1 MCP 驱动 PIE 输入：1–4 键在 5.9 下有效 ✓
+
+- 流程：`ue.ps1 open -McpPort 8000` → `EditorToolset.EditorAppToolset.StartPIE`（默认 PIE、2s warmup）→ `InputToolset.InputToolset.ApplyInput`（keyName `Two`，hold 0.2s）→ 日志 **`[DreamLook] applied golden (touched=7)`**；再按 `Four` → **`[DreamLook] applied dusk (touched=7)`** → `StopPIE` → `ExitEditor`。
+- 注：`ApplyInput` 返回 `heldTicks=12, handledTicks=0, mappedTo=[], bHasHandler=false` —— 因为我们的按键是 `Tick` 里 **poll `WasInputKeyJustPressed`**（不是 InputComponent 绑定），工具不把它算 handler；**以日志为准**（确实应用了）。
+- 结论：5.4 时 SendKeys 验不成是「输入没进游戏窗口」，不是键位逻辑问题；**5.9 下 1–4 键（day/golden/night/dusk）实测有效**。
+- 顺带：5.9 编辑器开着时 `mcp__unreal__*` 可用（`list_toolsets` → 115 个；`GetCurrentLevel` → `/Game/Maps/L_Beach`；`execute_python` 直接读 actor/PPV；`CaptureEditorViewport` 抓视口；`StartPIE`/`StopPIE`/`ApplyInput`）。**编辑器的修改要 `LevelEditorSubsystem.save_current_level()` 才落到 map**（MCP 的 python 直接改内存，不自动存）。
+
+### 51.2 色差诊断（5.4 vs 5.9 mean 5.05）
+
+- **排除 Lumen**：读回 5.9 PPV 的 `dynamic_global_illumination_method=LUMEN` / `reflection_method=LUMEN`（**5.9 的 FPostProcessSettings 默认值改成了 Lumen**，`Scene.cpp` 588/655）——但这两项 `override=False`，且 cvar `r.DynamicGlobalIlluminationMethod=0`、`r.ReflectionMethod=0` → Lumen 没开。
+- **排除曝光/色调曲线**：天空（自发光）5.4 95/139/187 vs 5.9 96/140/187 → 基本一样。
+- 差异集中在「被照亮的东西」：沙（+7,+11,−2）、湿沙、近水、人物；远海/天几乎不变。
+- **试验 SkyLight 1.0 → 0.85**（存盘 → 截图 `r50_sky085` → 读回 → 已还原 1.0）：沙 (229,217,205)→(227,213,199)，而 5.4 目标是 (222,206,207) → **B 反而更低，方向不对**；阴影样点：5.4 (146,156,192) 蓝紫 → 5.9 (181,188,189) 亮灰 → skylight .85 后 (169,177,178) 仍不蓝 → 5.4 的蓝紫阴影在 5.9 里变弱了（天空光捕获/雾一类，不是「环境光太强」）。
+- **不硬凑**：离线试算全局 PPV gain 最优 (0.97,0.95,1.00) 可把 mean 5.05→3.30，但天空 diff 0.9→4.2（把天也带偏）→ 不做。
+- **结论**：保持 5.9 现状为基线（沙更暖更亮、阴影更淡）；R51 再决定：调 SkyLight 颜色/雾色、查 5.9 天空光捕获参数、或接受新观感。
+- 还原：skylight 回 1.0；`L_Beach.umap` `git checkout` 回 R49 版；工作树干净（`4fa876e`）。
+
+### 51.3 清理
+
+- 试跑副本 `D:\Project\Dream_UE59` 已删。
+- VRM4U 备份移到 `_downloads\vrm4u_backup\`（`VRM4U_54_main`、`VRM4U_54_copy`、`VRM4U_5_9_20261211.zip`）；试跑截图在 `_downloads\r49_trial_shots\`。
