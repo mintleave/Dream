@@ -164,7 +164,9 @@ try:
     sl = next((a for a in actors if a.get_actor_label() == "SkyLight"), None)
     if sl is not None:
         kc = sl.get_component_by_class(unreal.SkyLightComponent)
-        kc.set_editor_property("intensity", envf("SKY_INT", 1.0))
+    kc.set_editor_property("intensity", envf("SKY_INT", 1.0))
+    # R51: UE 5.9 下要这层蓝 tint 才能复现 5.4 的蓝紫阴影（5.4 默认 200,215,255 在 5.9 效果变弱；165,180,255 与 5.4 参考最接近）
+    kc.set_editor_property("light_color", unreal.Color(r=165, g=180, b=255, a=255))
         try:
             kc.set_editor_property("real_time_capture", True)
         except Exception:

@@ -25,6 +25,8 @@ try:
     log("dome_mat={} dome_yaw={:.0f}".format(dm.get_name() if dm else None, dr.yaw))
     log("sun pitch={:.1f} yaw={:.1f} int={:.2f} temp={:.0f}".format(sr.pitch, sr.yaw, sc.get_editor_property("intensity"), sc.get_editor_property("temperature")))
     log("skylight={:.2f} fog=({:.2f},{:.2f},{:.2f})/{:.4f}".format(kc.get_editor_property("intensity"), fog.r, fog.g, fog.b, fg.get_editor_property("fog_density")))
+    _lc = kc.get_editor_property("light_color")
+    log("skylight light_color=({},{},{})".format(_lc.r, _lc.g, _lc.b))  # R51: 5.9 的蓝 tint（5.4 的等效默认是 200,215,255；现在 165,180,255）
     log("ppv exp={:.2f} contrast={:.2f} sat={:.2f} bloom={:.2f} thr={:.2f} flare={:.2f}".format(
         st.get_editor_property("auto_exposure_bias"), c.x, s.x, st.get_editor_property("bloom_intensity"), st.get_editor_property("bloom_threshold"), st.get_editor_property("lens_flare_intensity")))
     log("mirror expr={} alpha={:.2f} gain={:.2f} lift={:.2f} | mic Scattering=({:.4f},{:.4f},{:.4f})".format(

@@ -86,7 +86,8 @@
 - **R49 候选**：**01 关键帧 v2**（门/残垣 倒影、位置/比例/细节：门框线脚、石纹、草、星云/彗星映水）；暮色深化 #2；god rays；人物描边/赛璐璐；按键/UI 打磨；打包版 actor 查找。
 - **R49（2027-01-02，已完成 · 主线迁移到 UE 5.9）**：5.9 试跑副本 → 切主线（回退 tag `ue54-r48`）。改：uproject EngineAssociation 5.9；Target.cs V8 + Unreal5_9；Water API（GetDynamicWaterInfoCenter(0,Center)、WaterInfoTextureArray、include）；Landscape（删 bCanHaveLayersContent、Import 加 InImportLayers）；VRM4U 5.9（release v1.2026.12.11）；脚本引擎路径→UE_5.9；`L_Beach.umap` 5.9 存一次。验证：build 165.7s OK、verify_r31 OK、verify_looks OK、104 actors、0 Failed compile、保存→重开 OK、`-DreamLook=` 四 look 出图。**色差** mean 5.05（天空 0.91、沙 7.43 偏奶黄、水 5.67）→ R50 重调。图 `97`/`98`。`docs/10` §50、`docs/11` §2.47、`docs/16` §16.43、`docs/17`。
 - **R50（2027-01-02，已完成 · 5.9 上手）**：MCP `StartPIE` + `InputToolset.ApplyInput` 在 PIE 里按 2→`[DreamLook] applied golden`、4→`applied dusk` → **1–4 键 5.9 有效**；色差诊断（排除 Lumen/曝光；SkyLight .85 试验方向不对→还原；蓝紫阴影变弱）；不做全局 gain 硬凑；试跑副本已删（备份 `_downloads\vrm4u_backup\`）；树干净 `4fa876e`。`docs/10` §51、`docs/11` §2.48、`docs/16` §16.44、`docs/17`。
-- **R51 候选**：5.9 色差继续（SkyLight 颜色/雾色/5.9 天空光捕获参数，或接受新观感）；**01 关键帧 v2**（门倒影/线脚/石纹/草/星云）；暮色深化 #2；god rays；人物描边/赛璐璐；打包版 actor 查找。
+- **R51（2027-01-02，已完成 · 5.9 色差收回）**：SkyLight `light_color=(165,180,255)`。A 机位 vs 5.4：mean 5.05→2.32（沙 7.43→1.82、水 5.67→3.95、天空 0.92）；门机位 vs 95 = 2.31；四 look 正常。写入 r17/r20/r30/r38 四脚本；verify_looks 增打 light_color → OK。图 `99–101`。`docs/10` §52、`docs/11` §2.49、`docs/16` §16.45、`docs/17`。
+- **R52 候选**：**01 关键帧 v2**（门倒影/线脚/石纹/草/星云）；复核 golden/night/dusk 5.9 色彩；暮色深化 #2；god rays；人物描边；打包版 actor 查找。
 
 ### 0t. 第十四轮（R14）：把乳白色泡沫「暂时先全都去掉」（2026-12-26 夜 **已完成**，待用户实机验收）
 

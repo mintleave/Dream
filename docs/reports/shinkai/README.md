@@ -96,6 +96,9 @@
 | `96-r48-before-after-01.png` | R48 前后：上 R47 空沙滩 / 下 R48 白门 + 残垣 | — |
 | `97-r49-ue59-trial-4looks.png` | R49：5.9 试跑副本的四 look（-DreamLook= day/golden/night/dusk）| 迁移验证 |
 | `98-r49-54-vs-59-A.png` | R49：同机位 5.4（上）vs 5.9（下）—— mean 5.05，天空 0.91，沙偏奶黄 | 色差对比 |
+| `99-r51-5.9-skylight-tint-A.png` | R51：5.9 + SkyLight light_color (165,180,255)，day A 机位 | 与 5.4 差 2.32 |
+| `100-r51-54-vs-59-tinted-A.png` | R51：上 5.4 / 下 5.9-tint（mean 5.05→2.32，沙 7.43→1.82）| 色差收回 |
+| `101-r51-4looks-tinted.png` | R51：tint 后的四 look（day/golden/dusk + day door）| 检查 |
 
 ## 复现 / 脚本
 
@@ -276,3 +279,8 @@
 
 - 5.9 试跑（副本）+ 主线切换：构建 165.7s OK；`verify_r31`/`verify_looks` OK；104 actors；0 Failed compile；保存→重开 OK；`-DreamLook=` 四 look 出图。
 - 图 `97`（5.9 四 look 2×2）、`98`（5.4 vs 5.9 同机位，mean 5.05）。`docs/10` §50、`docs/11` §2.47、`docs/16` §16.43。
+
+## R51（5.9 色差收回：SkyLight light_color 165,180,255）
+
+- 试验 200→5.05 / 120→6.33 / 160→2.60 / **165→2.32** / 170→2.46；沙 7.43→1.82；门机位 95 → 2.31。写进 r17/r20/r30/r38。
+- 图 `99`（day A）、`100`（5.4 vs 5.9-tint）、`101`（四 look）；`docs/10` §52、`docs/11` §2.49。

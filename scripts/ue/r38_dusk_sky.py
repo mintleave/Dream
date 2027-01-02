@@ -149,6 +149,8 @@ try:
     sl = next(a for a in actors if a.get_actor_label() == "SkyLight")
     kc = sl.get_component_by_class(unreal.SkyLightComponent)
     kc.set_editor_property("intensity", envf("SKY_INT", 0.8))
+    # R51: 5.9 的 SkyLight 蓝 tint（与 r17 一致）
+    kc.set_editor_property("light_color", unreal.Color(r=165, g=180, b=255, a=255))
 
     fg = next(a for a in actors if a.get_actor_label() == "HeightFog")
     fc = fg.get_component_by_class(unreal.ExponentialHeightFogComponent)
